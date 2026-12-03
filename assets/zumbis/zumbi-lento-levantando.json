@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-03-sprite-zumbi-lento-levantando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.424,
+  1.455,
+  1.545,
+  1.528,
+  1.353
+ ],
+ "quadro": [
+  441,
+  280
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  210.63636363636363,
+  275.54545454545456
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

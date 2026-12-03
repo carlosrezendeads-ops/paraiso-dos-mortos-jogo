@@ -1,0 +1,536 @@
+// Paraíso dos Mortos — PROTÓTIPO JOGÁVEL (Rafael andando no trecho Cacau Show)
+// Cenário = peças da montagem (imagens/montagens/trecho-cacau-show) preparadas por jogo/ferramentas/preparar_cena.py
+// Mundo em metros: x = oeste -> leste (0 = frente do lote do GP), y = rumo ao SUL (0 = borda sul da rua lateral)
+'use strict';
+
+const CFG = {
+  metrosNaTela: 24,      // quantos metros cabem na largura da tela (deitada)
+  alturaRafael: 2.13,    // altura do Rafael EM PÉ PARADO na tela, em metros (todas as folhas têm a mesma régua)
+  andar: 3.2, correr: 5.8, // m/s
+  raio: 0.3,             // raio do Rafael pra colisão (m)
+  passo: 0.42,           // metros por quadro da animação (andando)
+  passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)
+  escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
+  agachado: 1.5,         // m/s andando agachado
+  tempoSoco: 0.3,        // s de um soco (estica e recolhe)
+  guarda: 3,             // s em posição de luta depois de socar (se ficar parado)
+  passoAgachado: 0.3,    // metros por quadro agachado
+  estamina: { max: 100, gastoCorrendo: 18, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
+  limites: [-40, 52, -39, 84],
+  martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
+  moedasPorTabua: 25,   // norte/sul: fim do cenário montado (as barricadas ainda não estão no trecho)
+};
+
+const tela = document.getElementById('tela');
+const ctx = tela.getContext('2d');
+const info = document.getElementById('info'), elMoedas = document.querySelector('#moedas span'), barra = document.querySelector('#estamina i');
+const ehToque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+if (ehToque) document.body.classList.add('toque');
+
+let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
+// folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
+// '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
+const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando'], FOL = {};
+// imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
+async function carregar(src) {
+  const r = await fetch(src); if (!r.ok) throw src;
+  const url = URL.createObjectURL(await r.blob());
+  return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = url; });
+}
+
+// ---------- projeção ----------
+let EX, EY, EZ, O, det;
+const telaDe = (x, y, z = 0) => [O[0] + x * EX[0] + y * EY[0] + z * EZ[0], O[1] + x * EX[1] + y * EY[1] + z * EZ[1]];
+function mundoDaDirecaoTela(sx, sy) {            // direção na tela -> direção no mundo
+  return [(sx * EY[1] - sy * EY[0]) / det, (EX[0] * sy - EX[1] * sx) / det];
+}
+
+// ---------- colisão ----------
+const solidos = [];   // {caixa:[x0,x1,y0,y1]} ou {ponto:[x,y,r]}
+function montarSolidos() {
+  for (const o of C.objetos) {
+    if (o.caixa) solidos.push({ caixa: o.caixa });
+    else if (o.ponto && o.ponto[2] > 0) solidos.push({ ponto: o.ponto });
+  }
+  // GP: vagas e cobertura solar andáveis até a frente da loja; pilares da cobertura
+  solidos.push({ caixa: [GP_LOJA, 52, 0, 37] });
+  solidos.push({ caixa: [7.4, 60, -13.4, -8] });   // atrás da Cacau Show: fora da área
+  // entradas dos zumbis: o jogador não passa da linha de entulho (nem pela abertura, onde vai a barricada)
+  // ponta norte: onde está a linha de entulho na cena (-22 antes da Bella Casa; -38,5 com ela)
+  const norte = (C.barricadas || []).find(b => b.nome === 'avenida-norte'), YN = norte ? norte.a[1] : -22;
+  CFG.limites[2] = YN - 0.5;
+  solidos.push({ caixa: [-40, 52, 82, 90] }, { caixa: [-40, 52, -60, YN] }, { caixa: [-40, -24, 14.6, 23.4] }, { caixa: [6.5, 60, -8.4, 0.4] });
+  // o monte de entulho também é sólido (não sobe em cima): faixa de 1,7 m do lado de dentro da linha,
+  // aberta só no vão da cerca, onde ele chega até as tábuas pra pregar
+  const FAIXA = { 'avenida-sul': ['x', 82, -1.7, -40, 6.5], 'avenida-norte': ['x', YN, 1.7, -40, 1], ricarte: ['y', -24, 1.7, 14.6, 23.4], 'rua-lateral': ['y', 6.5, -1.7, -8.4, 0.4] };
+  for (const nome in FAIXA) {
+    const [eixo, fixo, prof, de, ate] = FAIXA[nome], k = eixo === 'x' ? 0 : 1;
+    const vaos = (C.barricadas || []).filter(b => b.nome === nome).map(b => [Math.min(b.a[k], b.b[k]), Math.max(b.a[k], b.b[k])]).sort((p, q) => p[0] - q[0]);
+    let ini = de; const [f0, f1] = [Math.min(fixo, fixo + prof), Math.max(fixo, fixo + prof)];
+    for (const [v0, v1] of [...vaos, [ate, ate]]) {
+      if (v0 > ini) solidos.push({ caixa: eixo === 'x' ? [ini, v0, f0, f1] : [f0, f1, ini, v0] });
+      ini = v1;
+    }
+  }
+  // Posto ABC: loja e quiosques sólidos; embaixo da cobertura dá pra andar (pilares e bombas no caminho)
+  solidos.push({ caixa: [3, 30, 39.5, 45] }, { caixa: [22, 33, 45, 55] }, { caixa: [26, 34, 70, 78] });   // cômodos, prédio branco, quiosques
+  for (const p of [[1.9, 77.6, 0.6], [-0.62, 55.82, 0.35], [0.82, 65.62, 0.35]]) solidos.push({ ponto: p });   // totem e pilares (bombas: peças próprias)
+  for (let m = 0; m < 4; m++) for (const yp of [0.4, 3.3, 6.2, 9.0]) {
+    const y = m * 9.25 + yp; solidos.push({ caixa: [2.5, 2.75, y - 0.12, y + 0.12] });
+  }
+}
+const GP_LOJA = 8.0;
+
+// ---------- barricadas (entradas dos zumbis) ----------
+// Cada abertura vira uma cerca de tábuas em X entre estacas. O tamanho se ajusta à abertura (vãos de ~1,4 m).
+// As tábuas são desenhadas NO PLANO da cerca (projeção iso), então servem pra qualquer direção de rua.
+const BAR = [], TAB = [];   // TAB = imagens: tabua-1..4 e estaca
+let imgEstaca, moedas = 0;
+const popups = [];          // {x, y, txt, t}
+function montarBarricadas() {
+  let semente = 7; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (const d of C.barricadas || []) {
+    const [ax, ay] = d.a, [bx, by] = d.b, L = Math.hypot(bx - ax, by - ay), U = [(bx - ax) / L, (by - ay) / L];
+    let n = [-U[1], U[0]]; const mx = (ax + bx) / 2, my = (ay + by) / 2;
+    if ((-5 - mx) * n[0] + (40 - my) * n[1] > 0) n = [-n[0], -n[1]];   // n = pra FORA (lado dos zumbis)
+    const vaos = Math.max(1, Math.round(L / 1.4)), v = L / vaos, estacas = [], tabuas = [];
+    for (let k = 0; k <= vaos; k++) estacas.push({ u0: k * v + rnd() * 0.08, z0: 2.25 + rnd() * 0.15, ang: -Math.PI / 2 + rnd() * 0.06, c: 2.45, w: 0.3 });
+    const tab = (u0, z0, u1, z1) => {   // tábua da posição (u0,z0) até (u1,z1), passando um pouco das pontas
+      const dl = Math.hypot(u1 - u0, z1 - z0), du = (u1 - u0) / dl, dz = (z1 - z0) / dl;
+      return { u0: u0 - du * 0.15, z0: z0 - dz * 0.15, ang: Math.atan2(dz, du), c: dl + 0.3, w: 0.36 + rnd() * 0.05, img: Math.floor((rnd() + 0.5) * 4) };
+    };
+    const j = () => rnd() * 0.12;
+    for (let k = 0; k < vaos; k++) tabuas.push(tab(k * v + 0.05, 0.3 + j(), (k + 1) * v - 0.05, 1.9 + j()));    // "/"
+    for (let k = 0; k < vaos; k++) tabuas.push(tab(k * v + 0.05, 1.9 + j(), (k + 1) * v - 0.05, 0.3 + j()));    // "\" (fecha o X)
+    for (let k = 0; k < vaos; k++) tabuas.push(tab(k * v - 0.1, 1.1 + j(), (k + 1) * v + 0.1, 1.1 + j()));      // travessa no meio
+    for (let k = 0; k < vaos; k++) tabuas.push(tab(k * v - 0.1, 1.85 + j(), (k + 1) * v + 0.1, 1.85 + j()));    // travessa em cima
+    // de frente pra cerca: direção na tela pra onde o Rafael olha (linhas da folha martelando: baixo, direita, cima, esquerda)
+    const sx = n[0] * EX[0] + n[1] * EY[0], sy = n[0] * EX[1] + n[1] * EY[1], an = Math.atan2(sy, sx);
+    const linha = [1, 0, 3, 2][((Math.round(an / (Math.PI / 2)) % 4) + 4) % 4];
+    BAR.push({ nome: d.nome, a: [ax, ay], U, n, L, mx, my, estacas, tabuas, feitas: 0, linha, novo: 0, idx: C.objetos.length });
+  }
+  // ordem de desenho: antes do 1º entulho perto que fica na frente da cerca
+  for (const b of BAR) {
+    const kb = b.my - b.mx; let ult = -1;
+    for (let i = 0; i < C.objetos.length; i++) {
+      const o = C.objetos[i]; if (!o.ponto || Math.hypot(o.ponto[0] - b.mx, o.ponto[1] - b.my) > 4.5) continue;
+      ult = i; if (o.ponto[1] - o.ponto[0] > kb) { b.idx = i; ult = -2; break; }
+    }
+    if (ult >= 0) b.idx = ult + 1;
+  }
+}
+function barricadaPerto() {   // a cerca que o Rafael alcança (do lado de dentro), se ainda falta tábua
+  for (const b of BAR) {
+    const rx = raf.x - b.a[0], ry = raf.y - b.a[1], u = rx * b.U[0] + ry * b.U[1], dn = -(rx * b.n[0] + ry * b.n[1]);
+    if (u > 0.1 && u < b.L - 0.1 && dn > -0.2 && dn < 0.75) return b;
+  }
+  return null;
+}
+const rafaelAtrasDaCerca = b => {   // olhando da câmera, ele está atrás da cerca?
+  const rx = raf.x - b.a[0], ry = raf.y - b.a[1], u = Math.max(0, Math.min(b.L, rx * b.U[0] + ry * b.U[1]));
+  return (raf.y - raf.x) < (b.a[1] + u * b.U[1]) - (b.a[0] + u * b.U[0]);
+};
+function desenharPeca(b, p, img, alfa) {
+  const Vu = [b.U[0] * EX[0] + b.U[1] * EY[0], b.U[0] * EX[1] + b.U[1] * EY[1]];
+  const V = (pu, pz) => [pu * Vu[0] + pz * EZ[0], pu * Vu[1] + pz * EZ[1]];
+  const du = Math.cos(p.ang), dz = Math.sin(p.ang), xa = V(du, dz), nr = V(-dz, du);
+  const s0 = telaDe(b.a[0] + p.u0 * b.U[0], b.a[1] + p.u0 * b.U[1], p.z0);
+  const kx = p.c / img.width, ky = p.w / img.height;
+  ctx.save(); ctx.globalAlpha = alfa;
+  ctx.transform(xa[0] * kx, xa[1] * kx, -nr[0] * ky, -nr[1] * ky, s0[0] + nr[0] * p.w / 2, s0[1] + nr[1] * p.w / 2);
+  ctx.drawImage(img, 0, 0); ctx.restore();
+}
+function desenharBarricada(b, perto) {
+  for (const e of b.estacas) desenharPeca(b, e, imgEstaca, 1);
+  for (let i = 0; i < b.feitas; i++) {
+    const t = b.tabuas[i], nova = i === b.feitas - 1 && b.novo > 0;
+    desenharPeca(b, nova ? { ...t, z0: t.z0 + b.novo * 0.6 } : t, TAB[t.img], nova ? 1 - b.novo * 2 : 1);   // a nova cai no lugar
+  }
+  if (perto && b.feitas < b.tabuas.length) {   // próxima tábua em fantasma: mostra onde vai
+    const t = b.tabuas[b.feitas]; desenharPeca(b, t, TAB[t.img], 0.22 + 0.12 * Math.sin(performance.now() / 180));
+  }
+}
+function resolver(p, r = CFG.raio) {
+  for (let it = 0; it < 3; it++) for (const s of solidos) {
+    if (s.caixa) {
+      const [x0, x1, y0, y1] = s.caixa;
+      const nx = Math.max(x0, Math.min(p.x, x1)), ny = Math.max(y0, Math.min(p.y, y1));
+      let dx = p.x - nx, dy = p.y - ny, d = Math.hypot(dx, dy);
+      if (d >= r) continue;
+      if (d < 1e-6) {                     // centro dentro da caixa: sai pelo lado mais perto
+        const op = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.y - y0, 0, -1], [y1 - p.y, 0, 1]].sort((a, b) => a[0] - b[0])[0];
+        p.x += op[1] * (op[0] + r); p.y += op[2] * (op[0] + r); continue;
+      }
+      p.x = nx + dx / d * r; p.y = ny + dy / d * r;
+    } else {
+      const [x, y, rr] = s.ponto; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), m = r + rr;
+      if (d < m && d > 1e-6) { p.x = x + dx / d * m; p.y = y + dy / d * m; }
+    }
+  }
+  const [a, b, c, d] = CFG.limites;
+  p.x = Math.max(a, Math.min(b, p.x)); p.y = Math.max(c, Math.min(d, p.y));
+}
+
+// ---------- Rafael ----------
+const raf = { x: -1.6, y: 3.5, dir: 0, espelho: false, quadro: 0, dist: 0, andando: false,
+  agachado: false, comCano: false, estamina: 100, cansado: false, folha: 'andando',
+  soco: null, mao: 0, guarda: 0 };   // soco = {t, mao} enquanto soca; guarda = segundos em posição de luta
+// linhas da folha: 0 baixo, 1 baixo-direita, 2 direita, 3 cima-direita, 4 cima (esquerda = espelho)
+const OITO = [[2, false], [1, false], [0, false], [1, true], [2, true], [3, true], [4, false], [3, false]];
+function escolherDirecao(sx, sy) {   // ângulo na tela: 0 = direita, cresce pra baixo
+  const a = Math.atan2(sy, sx); const s = ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+  [raf.dir, raf.espelho] = OITO[s];
+}
+
+// ---------- controles ----------
+const teclas = new Set();
+addEventListener('keydown', e => {
+  if (!e.repeat && (e.code === 'KeyC' || e.code === 'ControlLeft')) alternarAgachar();
+  if (!e.repeat && /^Digit[1-8]$/.test(e.code)) usarItem(BARRA + +e.code[5] - 1);
+  if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) abrirMochila();
+  if (e.code === 'Escape') abrirMochila(false);
+  if (!e.repeat && e.code === 'KeyQ') alternarCano();
+  if (!e.repeat && e.code === 'Space') atacar();
+  teclas.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
+addEventListener('keyup', e => teclas.delete(e.code));
+addEventListener('blur', () => teclas.clear());
+const joy = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, elJoy = document.getElementById('joy'), RJ = 55;
+tela.addEventListener('pointerdown', e => {
+  if (joy.id !== null || e.clientX > innerWidth * 0.55) return;
+  joy.id = e.pointerId; joy.x0 = e.clientX; joy.y0 = e.clientY; joy.dx = joy.dy = 0;
+  elJoy.style.left = e.clientX + 'px'; elJoy.style.top = e.clientY + 'px'; elJoy.style.display = 'block';
+  elJoy.firstElementChild.style.transform = '';
+});
+addEventListener('pointermove', e => {
+  if (e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.x0, dy = e.clientY - joy.y0; const d = Math.hypot(dx, dy);
+  if (d > RJ) { dx *= RJ / d; dy *= RJ / d; }
+  joy.dx = dx / RJ; joy.dy = dy / RJ;
+  elJoy.firstElementChild.style.transform = `translate(${dx}px,${dy}px)`;
+});
+const soltar = e => { if (e.pointerId === joy.id) { joy.id = null; joy.dx = joy.dy = 0; elJoy.style.display = 'none'; } };
+addEventListener('pointerup', soltar); addEventListener('pointercancel', soltar);
+let correrFixo = false; const btCorrer = document.getElementById('correr');
+btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo = !correrFixo; btCorrer.classList.toggle('ativo', correrFixo); });
+const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
+// ícones do botão de atacar: soco (mão vazia) ou cano
+// ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'mochila', 'martelo'], IC = {};
+const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
+// mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
+const inv = Array(24).fill(null); inv[16] = 'cano';
+const BARRA = 16, elMochila = document.getElementById('mochila'), painel = document.getElementById('painel');
+let selecionado = null;
+const slotHTML = i => `<div class="slot${inv[i] === 'cano' && raf.comCano ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
+  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + '</div>';
+function desenharMochila() {
+  let h = ''; for (let i = BARRA; i < 24; i++) h += slotHTML(i); elMochila.innerHTML = h;
+  if (painel.classList.contains('aberto')) {
+    h = ''; for (let i = 0; i < BARRA; i++) h += slotHTML(i); document.getElementById('guardados').innerHTML = h;
+    h = ''; for (let i = BARRA; i < 24; i++) h += slotHTML(i); document.getElementById('amao').innerHTML = h;
+  }
+  iconeAtaque = null;
+}
+let iconeAtaque = null;
+function atualizarIconeAtaque(perto) {
+  const n = perto ? 'martelo' : raf.comCano ? 'cano' : 'soco';
+  if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); }
+}
+elMochila.addEventListener('pointerdown', e => { const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault(); usarItem(+sl.dataset.i); });
+function usarItem(i) { if (inv[i] === 'cano') alternarCano(); }
+function abrirMochila(abrir = !painel.classList.contains('aberto')) { painel.classList.toggle('aberto', abrir); selecionado = null; desenharMochila(); }
+painel.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.target.id === 'fechar' || e.target === painel) return abrirMochila(false);
+  const sl = e.target.closest('.slot'); if (!sl) return;
+  const i = +sl.dataset.i;
+  if (selecionado === null) { if (inv[i]) selecionado = i; }                  // 1º toque: pega o item
+  else { [inv[selecionado], inv[i]] = [inv[i], inv[selecionado]]; selecionado = null;   // 2º toque: troca de lugar
+    if (raf.comCano && inv.indexOf('cano') < BARRA) raf.comCano = false; }    // cano guardado sai da mão
+  desenharMochila();
+});
+document.getElementById('btMochila').addEventListener('pointerdown', e => { e.preventDefault(); abrirMochila(); });
+function alternarAgachar() { raf.agachado = !raf.agachado; btAgachar.classList.toggle('ativo', raf.agachado); }
+function alternarCano() { if (!raf.comCano && inv.indexOf('cano') < BARRA) return; raf.comCano = !raf.comCano; desenharMochila(); }
+let segurando = false;   // botão de atacar apertado (martelar = segurar)
+function atacar() {
+  if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
+  btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
+  if (raf.comCano || raf.soco) return;                       // golpe com o cano: vem depois
+  raf.soco = { t: 0, mao: raf.mao }; raf.mao = 1 - raf.mao;  // alterna direita / esquerda
+}
+btAgachar.addEventListener('pointerdown', e => { e.preventDefault(); alternarAgachar(); });
+btAtacar.addEventListener('pointerdown', e => { e.preventDefault(); segurando = true; atacar(); });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btAtacar.addEventListener(ev, () => { segurando = false; });
+function lerEntrada() {
+  let x = 0, y = 0;
+  if (teclas.has('KeyA') || teclas.has('ArrowLeft')) x -= 1;
+  if (teclas.has('KeyD') || teclas.has('ArrowRight')) x += 1;
+  if (teclas.has('KeyW') || teclas.has('ArrowUp')) y -= 1;
+  if (teclas.has('KeyS') || teclas.has('ArrowDown')) y += 1;
+  if (x || y) { const d = Math.hypot(x, y); return { x: x / d, y: y / d, correr: teclas.has('ShiftLeft') || teclas.has('ShiftRight') || correrFixo }; }
+  const m = Math.hypot(joy.dx, joy.dy);
+  if (m < 0.18) return { x: 0, y: 0, correr: false };
+  return { x: joy.dx, y: joy.dy, correr: correrFixo };
+}
+
+// ---------- câmera e tamanho ----------
+let W = 0, H = 0, dpr = 1, zoom = 1; const cam = { x: 0, y: 0 };
+function redimensionar() {
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
+  tela.width = W; tela.height = H;
+  zoom = Math.max(W, H) / (CFG.metrosNaTela * C.px_por_metro);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+}
+
+// ---------- quem fica na frente ----------
+function dentroCoberturaPosto(p = raf) { return p.x > -1.5 && p.x < 19 && p.y > 44 && p.y < 67; }
+function dentroCoberturaGP(p = raf) { return p.x > 2.0 && p.x < GP_LOJA + 0.5 && p.y > 0 && p.y < 37; }
+function rafaelAtras(o, p = raf) {   // o objeto esconde o Rafael (ou o zumbi p), olhando da câmera?
+  let cx = o.caixa, px = p.x, py = p.y;
+  if (o.grupo === 'gp') { if (dentroCoberturaGP(p)) return false; cx = [0, 52, 0, 37]; }
+  if (o.grupo === 'posto') cx = [-2, 34, 39.5, 78];   // atrás de qualquer parte do posto: ele fica transparente
+  if (cx) { const [x0, x1, y0, y1] = cx; return (px > x1 && py <= y1) || (py < y0 && px >= x0); }
+  if (o.ponto) return (py - px) < (o.ponto[1] - o.ponto[0]);
+  return false;
+}
+const sobrepoe = (o, r) => o.x < r[0] + r[2] && o.x + o.w > r[0] && o.y < r[1] + r[3] && o.y + o.h > r[1];
+
+// ---------- laço ----------
+let tAnt = 0, fpsN = 0, fpsT = 0, fps = 0;
+function quadro(t) {
+  requestAnimationFrame(quadro);
+  const dt = Math.min(0.05, (t - tAnt) / 1000 || 0); tAnt = t;
+  fpsN++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+
+  // movimento
+  const e = lerEntrada(), m = Math.min(1, Math.hypot(e.x, e.y));
+  // martelar: segurando o ataque perto de uma cerca que falta tábua (3 marteladas = 1 tábua = moedas)
+  const cerca = barricadaPerto(), falta = cerca && cerca.feitas < cerca.tabuas.length;
+  atualizarIconeAtaque(falta);
+  for (const b of BAR) if (b.novo > 0) b.novo = Math.max(0, b.novo - dt * 3);
+  if (falta && (segurando || teclas.has('Space')) && !raf.soco) {
+    if (!raf.martelo || raf.martelo.b !== cerca) raf.martelo = { b: cerca, t: 0, batidas: 0 };
+    const M = raf.martelo, T = CFG.martelada, antes = M.t % T; M.t += dt;
+    if (antes < T * 0.5 && M.t % T >= T * 0.5 || dt >= T) {   // bateu (quadro do golpe)
+      fazerBarulho(raf.x, raf.y, ZCFG.barulho.martelada);
+      if (++M.batidas % 3 === 0) {
+        cerca.feitas++; cerca.novo = 0.5; moedas += CFG.moedasPorTabua; elMoedas.textContent = moedas;
+        popups.push({ x: raf.x, y: raf.y, txt: '+' + CFG.moedasPorTabua, t: 0 });
+      }
+    }
+  } else raf.martelo = null;
+  if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
+  raf.andando = m > 0 && !raf.soco && !raf.martelo;        // socando/martelando: fica plantado
+  if (raf.soco && m > 0) escolherDirecao(e.x, e.y);          // mas vira pra onde o jogador aponta
+  if (raf.andando) raf.guarda = 0;                           // andou/correu: sai da posição de luta
+  if (raf.andando) {
+    let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
+    if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
+    const corre = e.correr && !raf.cansado && !raf.agachado;
+    const v = (corre ? CFG.correr : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m);
+    const ax = raf.x, ay = raf.y;
+    raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
+    const andou = Math.hypot(raf.x - ax, raf.y - ay);
+    escolherDirecao(e.x, e.y);
+    raf.correndo = corre && !!FOL.correndo;
+    const passo = raf.correndo ? CFG.passoCorrida : raf.agachado ? CFG.passoAgachado : CFG.passo;
+    raf.dist += andou; raf.quadro = 1 + (Math.floor(raf.dist / passo) % 4);
+    if (andou < v * dt * 0.15) raf.quadro = 0;   // empurrando parede: fica parado
+  } else raf.quadro = 0;
+  if (!raf.andando || raf.quadro === 0) raf.correndo = false;
+  // barulho: correr e andar normal fazem; andar devagar (direcional pouco empurrado) e agachado não
+  const B = ZCFG.barulho;
+  raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
+  fazerBarulho(raf.x, raf.y, raf.barulho);
+  atualizarZumbis(dt); empurrarRafael();
+  // estamina: correr gasta; parado/andando volta; agachado volta mais rápido
+  const ES = CFG.estamina;
+  raf.estamina += (raf.correndo ? -ES.gastoCorrendo : raf.agachado ? ES.voltaAgachado : ES.volta) * dt;
+  raf.estamina = Math.max(0, Math.min(ES.max, raf.estamina));
+  if (raf.estamina <= 0) raf.cansado = true; else if (raf.estamina >= ES.minimoPraCorrer) raf.cansado = false;
+  // qual folha
+  let f = raf.comCano && FOL['andando-cano'] ? 'andando-cano' : 'andando';
+  if (raf.correndo) f = 'correndo';
+  else if (raf.agachado) f = raf.comCano && FOL['agachado-cano'] ? 'agachado-cano' : 'agachado';
+  if (!FOL[f]) f = 'andando';
+  // soco: guarda -> soco (direita ou esquerda) -> recolhe; depois fica CFG.guarda s em posição de luta se parado
+  if (raf.soco) {
+    raf.soco.t += dt; const T = CFG.tempoSoco;
+    if (raf.soco.t >= T) { raf.soco = null; raf.guarda = CFG.guarda; }
+    else raf.quadro = 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
+  } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = 0; }
+  if ((raf.soco || raf.guarda > 0) && !raf.andando) {
+    const fs = raf.agachado ? 'soco-agachado' : 'soco'; if (FOL[fs]) f = fs;
+  }
+  if (raf.martelo && FOL.martelando) {
+    f = 'martelando'; raf.guarda = 0; raf.quadro = Math.floor(raf.martelo.t / CFG.martelada * 5) % 5;
+  }
+  raf.folha = f;
+  if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
+  else if (raf.espelho && FOL[f + '-esq']) {      // com o cano: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
+    f += '-esq'; raf.linha = raf.dir - 1; raf.espelhar = false;
+  }
+  else { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
+  SPR = FOL[f].spr; imgRafael = FOL[f].img;
+
+  // câmera segue o Rafael (suave), sem sair do mapa
+  const [px, py] = telaDe(raf.x, raf.y);
+  const alvoX = px, alvoY = py - 25;
+  const k = 1 - Math.exp(-dt * 8); cam.x += (alvoX - cam.x) * k; cam.y += (alvoY - cam.y) * k;
+  if (!quadro.iniciado) { cam.x = alvoX; cam.y = alvoY; quadro.iniciado = true; }
+  const mw = W / zoom / 2, mh = H / zoom / 2;
+  cam.x = Math.max(mw, Math.min(C.tamanho[0] - mw, cam.x)); cam.y = Math.max(mh, Math.min(C.tamanho[1] - mh, cam.y));
+
+  desenhar(px, py);
+  info.textContent = `${fps} fps · ${raf.x.toFixed(1)}, ${raf.y.toFixed(1)}`;
+  barra.style.width = (100 * raf.estamina / CFG.estamina.max) + '%'; barra.classList.toggle('cansado', raf.cansado);
+}
+
+function desenhar(px, py) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a1c1e'; ctx.fillRect(0, 0, W, H);
+  const ox = Math.round(W / 2 - cam.x * zoom), oy = Math.round(H / 2 - cam.y * zoom);
+  ctx.setTransform(zoom, 0, 0, zoom, ox, oy);
+  const vx0 = cam.x - W / zoom / 2, vy0 = cam.y - H / zoom / 2, vx1 = vx0 + W / zoom, vy1 = vy0 + H / zoom;
+  // chão
+  const B = C.bloco, [nx, ny] = C.blocos;
+  for (let j = Math.max(0, Math.floor(vy0 / B)); j <= Math.min(ny - 1, Math.floor(vy1 / B)); j++)
+    for (let i = Math.max(0, Math.floor(vx0 / B)); i <= Math.min(nx - 1, Math.floor(vx1 / B)); i++) {
+      const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
+    }
+  // Rafael: retângulo na tela
+  const k = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado * (raf.folha === 'correndo' ? CFG.escalaCorrida : 1);
+  const fw = SPR.quadro[0], fh = SPR.quadro[1];
+  const rr = [px - SPR.pe[0] * k, py - SPR.pe[1] * k, fw * k, fh * k];
+  // em que ponto da lista ele entra: antes da 1ª peça que o esconde
+  let pos = C.objetos.length;
+  const perto = barricadaPerto(); let atrasCerca = false; const tampa = new Set();   // prédios que tampam o Rafael ficam transparentes
+  for (let i = 0; i < C.objetos.length; i++) {
+    const o = C.objetos[i]; if (!sobrepoe(o, rr) || !rafaelAtras(o)) continue;
+    if (pos === C.objetos.length) pos = i;
+    if (o.caixa || o.grupo) tampa.add(o.grupo || i);
+  }
+  // zumbis: cada um entra na lista antes da 1ª peça que o esconde; no mesmo ponto, quem está mais pra trás vem primeiro
+  const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, figs = [{ raf: true, pos, chave: raf.y - raf.x }];
+  for (const z of zumbis) {
+    const f = figuraZumbi(z); if (!f) continue;
+    const [zx, zy] = telaDe(z.x, z.y), q = f.spr.quadro;
+    const r = [zx - f.spr.pe[0] * kz, zy - f.spr.pe[1] * kz, q[0] * kz, q[1] * kz];
+    if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
+    let zp = C.objetos.length;
+    for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
+    figs.push({ f, r, pos: zp, chave: z.y - z.x, deitado: z.estado === 'dormindo' || z.estado === 'acordando' });
+  }
+  figs.sort((a, b) => a.chave - b.chave);
+  // anel do barulho no chão (some quando ele anda devagar/agachado)
+  if (raf.barulho > 0) {
+    ctx.save(); const [bx, by] = telaDe(raf.x, raf.y); ctx.translate(bx, by); ctx.transform(EX[0], EX[1], EY[0], EY[1], 0, 0);
+    ctx.beginPath(); ctx.arc(0, 0, raf.barulho, 0, Math.PI * 2); ctx.lineWidth = 0.07;
+    ctx.strokeStyle = raf.correndo ? 'rgba(255,90,60,0.35)' : 'rgba(255,255,255,0.25)'; ctx.stroke(); ctx.restore();
+  }
+  const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
+  // cercas: na vez delas na lista; perto do Rafael, antes ou depois dele conforme quem está na frente
+  const antes = [], depois = [];
+  for (const b of BAR) {
+    let i = b.idx; const atras = Math.hypot(raf.x - b.mx, raf.y - b.my) < b.L / 2 + 3 && rafaelAtrasDaCerca(b);
+    if (atras && i < pos) i = pos; if (!atras && i >= pos && Math.hypot(raf.x - b.mx, raf.y - b.my) < b.L / 2 + 3) i = pos;
+    if (atras && b.feitas) atrasCerca = true;
+    (atras ? depois : antes).push([i, b]);
+  }
+  for (let i = 0; i <= C.objetos.length; i++) {
+    for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
+    for (const g of figs) if (g.pos === i) { if (g.raf) desenharRafael(rr, k, 1); else desenharFigura(g.f, g.r, kz, !g.deitado); }
+    for (const [j, b] of depois) if (j === i) desenharBarricada(b, b === perto);
+    const o = C.objetos[i]; if (!o) continue;
+    if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
+    ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
+    ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);
+  }
+  ctx.globalAlpha = 1;
+  if (pos < C.objetos.length || atrasCerca) desenharRafael(rr, k, 0.38, true);   // silhueta por cima quando está atrás de algo
+  // +25 subindo da cabeça
+  ctx.font = `bold ${Math.round(0.55 * C.px_por_metro)}px system-ui, sans-serif`; ctx.textAlign = 'center';
+  for (let i = popups.length - 1; i >= 0; i--) {
+    const p = popups[i]; p.t += 1 / 60; if (p.t > 1.1) { popups.splice(i, 1); continue; }
+    const [x, y] = telaDe(p.x, p.y, 2.5 + p.t * 0.9);
+    ctx.globalAlpha = Math.min(1, 2.2 - p.t * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(p.txt, x, y);
+    ctx.fillStyle = p.cor || '#ffd34a'; ctx.fillText(p.txt, x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
+function desenharRafael(rr, k, alfa, semSombra) {
+  const [x, y, w, h] = rr, fx = x + SPR.pe[0] * k, fy = y + SPR.pe[1] * k;
+  if (!semSombra) {
+    ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = alfa;
+  const sx = raf.quadro * SPR.quadro[0], sy = raf.linha * SPR.quadro[1];
+  if (raf.espelhar) {
+    ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1);
+    ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h);
+    ctx.restore();
+  } else ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
+  ctx.globalAlpha = 1;
+}
+
+function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha): f = {spr, img, quadro, linha, espelhar}
+  const [x, y, w, h] = r, fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
+  if (sombra) {
+    ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * C.px_por_metro, 0.19 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+  }
+  const sx = f.quadro * q[0], sy = f.linha * q[1];
+  if (f.espelhar) {
+    ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1);
+    ctx.drawImage(f.img, sx, sy, q[0], q[1], -f.spr.pe[0] * k, y, w, h); ctx.restore();
+  } else ctx.drawImage(f.img, sx, sy, q[0], q[1], x, y, w, h);
+}
+
+// ---------- início ----------
+async function iniciar() {
+  const bt = document.getElementById('jogar');
+  try {
+    C = await (await fetch('assets/cena/cena.json')).json();
+    for (const n of FOLHAS) {
+      try { const r = await fetch(`assets/rafael/rafael-${n}.json`); if (r.ok) FOL[n] = { spr: await r.json() }; } catch (e) {}
+    }
+    for (const n of folhasZumbis()) {
+      try { const r = await fetch(`assets/zumbis/${n}.json`); if (r.ok) ZFOL[n] = { spr: await r.json() }; } catch (e) {}
+    }
+    SPR = SPR_ANDA = FOL.andando.spr;
+    EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
+    montarSolidos(); montarBarricadas(); criarZumbis();
+    const [nx, ny] = C.blocos, lista = [];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) lista.push(['c', j * nx + i, `assets/cena/chao_${i}_${j}.jpg`]);
+    C.objetos.forEach((o, i) => lista.push(['o', i, 'assets/cena/' + o.arq]));
+    for (const n in FOL) lista.push(['r', n, `assets/rafael/rafael-${n}.png`]);
+    for (let i = 0; i < 4; i++) lista.push(['t', i, `assets/barricada/tabua-${i + 1}.png`]);
+    lista.push(['t', 'e', 'assets/barricada/estaca.png']);
+    for (const n in ZFOL) lista.push(['z', n, `assets/zumbis/${n}.png`]);
+    let feitos = 0;
+    await Promise.all(lista.map(async ([t, i, src]) => {
+      const im = await carregar(src);
+      if (t === 'c') imgsChao[i] = im; else if (t === 'o') imgsObj[i] = im;
+      else if (t === 'z') ZFOL[i].img = im; else if (t === 't') { if (i === 'e') imgEstaca = im; else TAB[i] = im; } else FOL[i].img = im;
+      bt.textContent = `carregando ${Math.round(100 * ++feitos / lista.length)}%`;
+    }));
+  } catch (e) { bt.textContent = 'erro ao carregar: ' + e; return; }
+  await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.png`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
+  icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila');
+  desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
+  bt.disabled = false; bt.textContent = 'JOGAR';
+  requestAnimationFrame(quadro);
+  bt.onclick = async () => {
+    document.getElementById('inicio').style.display = 'none';
+    if (window.__musica) __musica.tocar();
+    if (ehToque) {
+      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
+      try { await screen.orientation.lock('landscape'); } catch (e) {}
+    }
+  };
+}
+window.__jogo = { raf, BAR, zumbis, fazerBarulho, get C() { return C; }, get moedas() { return moedas; } };
+iniciar();

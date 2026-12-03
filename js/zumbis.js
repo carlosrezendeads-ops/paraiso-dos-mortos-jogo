@@ -1,0 +1,108 @@
+// Paraíso dos Mortos — ZUMBIS
+// Categorias (gosto do Carlos, 03/12): LENTOS (andam inteiros ou rastejam pela metade do corpo), RÁPIDOS (correm)
+// e FORTES (correm, mais devagar que os rápidos). Parte 1: o lento inteiro.
+// Alguns DORMEM pelo mapa (deitados) e ACORDAM com barulho: andar normal bem perto, correr, martelar, tiro.
+// Andar bem devagar (direcional só um pouco empurrado) ou agachado NÃO acorda.
+// Usa o que está no jogo.js (raf, telaDe, resolver, OITO, popups...), carregado depois deste arquivo.
+'use strict';
+
+const ZTIPOS = {
+  lento: { vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando' },
+  // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
+};
+const ZCFG = {
+  raio: 0.32,           // m, colisão
+  levantar: 2.0,        // s do chão até ficar de pé
+  visao: 7,             // m: acordado, vê o Rafael até aqui (mesmo ele quieto)
+  perde: 18,            // m: mais longe que isso ele perde o Rafael e vai até onde viu por último
+  alcance: 0.75,        // m: chega até aqui do Rafael (o ataque vem na próxima parte)
+  // barulho do Rafael = raio em metros que acorda/atrai zumbi
+  barulho: { andar: 3.5, correr: 11, martelada: 9, tiro: 30 },
+  devagar: 0.6,         // direcional empurrado menos que isso = andando devagar, sem barulho
+};
+// onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho]
+const ZUMBIS_MAPA = [
+  [-6.5, 13.5, 'lento', 0, false],     // avenida, pista de cá, perto do início
+  [-15.5, 4.0, 'lento', 2, true],      // pista de lá
+  [-4.0, 30.0, 'lento', 3, false],     // mais pro sul, perto do GP
+  [-14.5, -14.0, 'lento', 1, true],    // rumo ao norte
+];
+const ZFOL = {};   // nome da folha -> {spr, img}
+const zumbis = [];
+
+function criarZumbis() {
+  for (const [x, y, tipo, dir, espelho] of ZUMBIS_MAPA) {
+    const z = { x, y, tipo, dir, espelho, estado: 'dormindo', t: 0, quadro: 0, dist: 0, ultimo: null };
+    resolver(z, ZCFG.raio); zumbis.push(z);
+  }
+}
+
+// barulho num ponto: acorda quem dorme dentro do raio; quem está acordado vem atrás
+function fazerBarulho(x, y, r) {
+  if (r <= 0) return;
+  for (const z of zumbis) {
+    if (Math.hypot(z.x - x, z.y - y) > r) continue;
+    if (z.estado === 'dormindo') {
+      z.estado = 'acordando'; z.t = 0;
+      popups.push({ x: z.x, y: z.y, txt: '!', t: 0, cor: '#ff5040' });
+    } else if (z.estado !== 'acordando') { z.estado = 'cacando'; z.ultimo = [x, y]; }
+  }
+}
+
+function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, espelho]
+  const sx = wx * EX[0] + wy * EY[0], sy = wx * EX[1] + wy * EY[1];
+  const s = ((Math.round(Math.atan2(sy, sx) / (Math.PI / 4)) % 8) + 8) % 8;
+  return OITO[s];
+}
+
+function atualizarZumbis(dt) {
+  for (const z of zumbis) {
+    if (z.estado === 'dormindo') continue;
+    if (z.estado === 'acordando') {
+      z.t += dt; z.quadro = Math.min(4, Math.floor(z.t / ZCFG.levantar * 5));
+      if (z.t >= ZCFG.levantar) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; }
+      continue;
+    }
+    const T = ZTIPOS[z.tipo], d = Math.hypot(raf.x - z.x, raf.y - z.y);
+    if (d < ZCFG.visao) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }
+    else if (z.estado === 'cacando' && d < ZCFG.perde) z.ultimo = [raf.x, raf.y];
+    let andou = 0;
+    if (z.estado === 'cacando' && z.ultimo) {
+      const [tx, ty] = z.ultimo, dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);
+      const pare = d < ZCFG.perde ? ZCFG.alcance : 0.3;
+      if (dd > pare) {
+        const ax = z.x, ay = z.y, v = Math.min(T.vel * dt, dd - pare);
+        z.x += dx / dd * v; z.y += dy / dd * v; resolver(z, ZCFG.raio);
+        [z.dir, z.espelho] = direcaoDoMundo(dx, dy);
+        andou = Math.hypot(z.x - ax, z.y - ay);
+      } else if (d >= ZCFG.perde) z.estado = 'parado';               // chegou onde viu por último: fica por ali
+      else [z.dir, z.espelho] = direcaoDoMundo(raf.x - z.x, raf.y - z.y);   // colado no Rafael: olha pra ele
+    }
+    z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
+  }
+  // um não entra no outro
+  for (let i = 0; i < zumbis.length; i++) for (let j = i + 1; j < zumbis.length; j++) {
+    const a = zumbis[i], b = zumbis[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = ZCFG.raio * 2;
+    if (d < m && d > 1e-6) { const e = (m - d) / 2; a.x -= dx / d * e; a.y -= dy / d * e; b.x += dx / d * e; b.y += dy / d * e; }
+  }
+}
+
+// o Rafael não atravessa zumbi (nem deitado)
+function empurrarRafael() {
+  for (const z of zumbis) {
+    const dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy), m = CFG.raio + ZCFG.raio;
+    if (d < m && d > 1e-6) { raf.x = z.x + dx / d * m; raf.y = z.y + dy / d * m; }
+  }
+}
+
+// figura pra desenhar: folha, quadro, linha, espelho
+function figuraZumbi(z) {
+  const T = ZTIPOS[z.tipo];
+  const nome = z.estado === 'dormindo' || z.estado === 'acordando' ? T.levanta : T.anda, F = ZFOL[nome];
+  if (!F || !F.img) return null;
+  return { spr: F.spr, img: F.img, quadro: z.estado === 'dormindo' ? 0 : z.quadro, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y };
+}
+
+function folhasZumbis() {   // nomes das folhas a carregar
+  const s = new Set(); for (const k in ZTIPOS) { s.add(ZTIPOS[k].anda); s.add(ZTIPOS[k].levanta); } return [...s];
+}

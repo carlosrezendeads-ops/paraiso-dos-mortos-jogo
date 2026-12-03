@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-11-28-montada-rafael-agachado-cano-esq.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.759,
+  0.892,
+  0.839
+ ],
+ "quadro": [
+  245,
+  214
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  108.13135593220339,
+  210.0677966101695
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

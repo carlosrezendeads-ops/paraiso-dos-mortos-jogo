@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-11-27-sprite-rafael-andando-cano-v1-v2.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.993,
+  1.03,
+  1.015,
+  1.011,
+  0.958
+ ],
+ "quadro": [
+  210,
+  280
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  76.82527881040892,
+  276.8732394366197
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

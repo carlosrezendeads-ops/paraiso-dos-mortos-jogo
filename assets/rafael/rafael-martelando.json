@@ -1,0 +1,32 @@
+{
+ "fonte": "imagens/2026-12-01-sprite-rafael-martelando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.971,
+  0.971,
+  0.965,
+  0.932
+ ],
+ "quadro": [
+  197,
+  313
+ ],
+ "colunas": 5,
+ "linhas": 4,
+ "pe": [
+  90.4,
+  309.39726027397256
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
