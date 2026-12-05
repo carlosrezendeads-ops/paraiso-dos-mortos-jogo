@@ -357,7 +357,12 @@ function quadro(t) {
   if (!FOL[f]) f = 'andando';
   // soco: guarda -> soco (direita ou esquerda) -> recolhe; depois fica CFG.guarda s em posição de luta se parado
   if (raf.soco) {
-    raf.soco.t += dt; const T = CFG.tempoSoco;
+    const antesSoco = raf.soco.t; raf.soco.t += dt; const T = CFG.tempoSoco;
+    if (antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
+      const s8 = OITO.findIndex(([l, e]) => l === raf.dir && e === raf.espelho), ang = s8 * Math.PI / 4;
+      const [fx, fy] = mundoDaDirecaoTela(Math.cos(ang), Math.sin(ang)), fd = Math.hypot(fx, fy);
+      golpearZumbis(fx / fd, fy / fd);
+    }
     if (raf.soco.t >= T) { raf.soco = null; raf.guarda = CFG.guarda; }
     else raf.quadro = 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = 0; }
@@ -532,5 +537,5 @@ async function iniciar() {
     }
   };
 }
-window.__jogo = { raf, BAR, zumbis, fazerBarulho, get C() { return C; }, get moedas() { return moedas; } };
+window.__jogo = { raf, BAR, zumbis, fazerBarulho, golpearZumbis, get C() { return C; }, get moedas() { return moedas; } };
 iniciar();

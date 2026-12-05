@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-03-sprite-zumbi-lento-batendo-v2.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.067,
+  1.084,
+  1.026,
+  1.015,
+  0.978
+ ],
+ "quadro": [
+  205,
+  287
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  81.46666666666667,
+  282.5333333333333
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
