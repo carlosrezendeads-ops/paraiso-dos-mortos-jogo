@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-05-sprite-rafael-apanhando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.046,
+  1.079,
+  1.054,
+  1.038,
+  0.989
+ ],
+ "quadro": [
+  177,
+  297
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  75.93650793650794,
+  294.5079365079365
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
