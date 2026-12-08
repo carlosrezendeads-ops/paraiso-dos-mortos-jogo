@@ -1,0 +1,69 @@
+// Paraíso dos Mortos — SONS (Carlos 08/12): passos, socos, gritos do Rafael e zumbis.
+// Um arquivo só (assets/sons/sons.mp3, feito por ferramentas/juntar_sons.py), baixado depois que o JOGAR aparece.
+// Usa raf, zumbis e ZCFG; o volume e o liga/desliga ficam no menu ☰.
+'use strict';
+
+const SOM = {
+  passo: { correndo: 0.85, andando: 0.55, devagar: 0.32, agachado: 0.25 },   // volume; o ritmo vem da animação (pé no chão)
+  ouve: 16,              // m: zumbi mais longe que isso não se ouve
+  gemidoCada: [4, 9],    // s entre um gemido e outro de cada zumbi acordado
+  gemidoVao: 1.3,        // s no mínimo entre gemidos de zumbis diferentes
+};
+let actx = null, saida = null, sonsBuf = null, sonsTab = null, sonsBruto = null, ultimoPe = 0, ultimoGemido = 0;
+const sonsCfg = { ativa: true, volume: 80 }, ultimoSom = {};
+
+async function carregarSons() {
+  try {
+    const [a, t] = await Promise.all(['mp3', 'json'].map(e => fetch('assets/sons/sons.' + e))); if (!a.ok || !t.ok) return;
+    sonsTab = await t.json(); sonsBruto = await a.arrayBuffer(); abrirSons();
+  } catch (e) {}
+}
+// o navegador só libera som depois de um toque: ligarSons() é chamado no JOGAR
+function ligarSons() {
+  const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); }
+  actx.resume().catch(() => {});
+}
+function abrirSons() {
+  if (!actx || !sonsBruto) return;
+  const b = sonsBruto; sonsBruto = null; actx.decodeAudioData(b, r => { sonsBuf = r; }, () => {});
+}
+function volumeSons() { if (saida) saida.gain.value = sonsCfg.ativa ? sonsCfg.volume / 100 : 0; }
+// saiu do jogo: cala; voltou (ou tocou na tela): liga de novo
+document.addEventListener('visibilitychange', () => { if (actx) (document.hidden ? actx.suspend() : actx.resume()).catch(() => {}); });
+addEventListener('pointerdown', () => { if (actx && actx.state !== 'running') actx.resume().catch(() => {}); }, true);
+
+// toca um som do grupo (sorteado, sem repetir o último); de = quem fez o barulho (longe = mais baixo, e do lado certo)
+function tocarSom(grupo, vol = 1, de = null, tom = 1) {
+  if (!sonsBuf || !sonsCfg.ativa || actx.state !== 'running') return false;
+  let lado = 0;
+  if (de) {
+    const dx = de.x - raf.x, dy = de.y - raf.y, d = Math.hypot(dx, dy); if (d >= SOM.ouve) return false;
+    vol *= (1 - d / SOM.ouve) ** 1.5; lado = Math.max(-0.7, Math.min(0.7, (telaDe(de.x, de.y)[0] - telaDe(raf.x, raf.y)[0]) / (10 * C.px_por_metro)));
+  }
+  const l = sonsTab[grupo]; let i = Math.floor(Math.random() * l.length); if (i === ultimoSom[grupo]) i = (i + 1) % l.length; ultimoSom[grupo] = i;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = sonsBuf; s.playbackRate.value = tom * (0.94 + Math.random() * 0.12); g.gain.value = vol;
+  s.connect(g);
+  if (lado && actx.createStereoPanner) { const p = actx.createStereoPanner(); p.pan.value = lado; g.connect(p); p.connect(saida); } else g.connect(saida);
+  s.start(0, l[i][0], l[i][1] + 0.05); return true;
+}
+
+// a cada quadro: pé do Rafael no chão (quadros 1 e 3 das folhas de andar, correr e agachar) e gemidos
+function atualizarSons(dt, forca) {   // forca = quanto o direcional está empurrado (0 a 1)
+  const indo = raf.soco && raf.soco.indo && raf.soco.corre;
+  if (raf.morto || !(raf.andando || indo)) ultimoPe = 0;
+  else if ((raf.quadro === 1 || raf.quadro === 3) && raf.quadro !== ultimoPe) {
+    ultimoPe = raf.quadro;
+    const P = SOM.passo, jeito = raf.agachado ? 'agachado' : raf.correndo || indo ? 'correndo' : forca < ZCFG.devagar ? 'devagar' : 'andando';
+    tocarSom('passo', P[jeito], null, jeito === 'correndo' ? 1.05 : jeito === 'andando' ? 1 : 0.88);
+  }
+  ultimoGemido += dt;
+  if (raf.morto) return;
+  for (const z of zumbis) {
+    if (z.estado === 'dormindo' || z.estado === 'morto' || z.acao) continue;
+    if (z.gemido === undefined) z.gemido = Math.random() * 3;
+    if ((z.gemido -= dt) > 0 || ultimoGemido < SOM.gemidoVao) continue;
+    const [a, b] = SOM.gemidoCada; z.gemido = a + Math.random() * (b - a);
+    if (tocarSom('zgemido', 0.5, z)) ultimoGemido = 0;
+  }
+}

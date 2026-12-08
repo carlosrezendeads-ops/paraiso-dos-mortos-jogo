@@ -292,6 +292,7 @@ function perderVida(n) {
   if (raf.morto) return;
   raf.vida -= n; if (raf.vida > 0.01) return;
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false);
+  tocarSom('gritomorte', 0.8);
 }
 // recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; moedas, mochila e cercas ficam
 const elMorte = document.getElementById('morte');
@@ -307,6 +308,7 @@ function rafaelApanha(z) {
   if (raf.morto) return;
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
   perderVida(CFG.vida / CFG.golpesPraMorrer); if (raf.morto) return virarPro(z);
+  tocarSom('grito', 0.75);
   if (raf.andando || raf.soco || raf.martelo) return;
   raf.apanha = { t: 0 }; raf.guarda = 0; virarPro(z);
 }
@@ -447,6 +449,8 @@ function quadro(t) {
   }
   else { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
   SPR = FOL[f].spr; imgRafael = FOL[f].img;
+
+  atualizarSons(dt, m);
 
   // câmera segue o Rafael (suave), sem sair do mapa
   const [px, py] = telaDe(raf.x, raf.y);
@@ -607,7 +611,9 @@ async function iniciar() {
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
   bt.disabled = false; bt.textContent = 'JOGAR';
   requestAnimationFrame(quadro);
+  carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
+    ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;
     if (window.__musica) __musica.tocar();
     if (ehToque) {

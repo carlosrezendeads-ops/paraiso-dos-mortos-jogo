@@ -122,13 +122,14 @@
 <button id="btMenu" aria-label="Extras"><i></i><i></i><i></i></button>
 <div id="menu"><div id="telaMenu">
   <div data-tela="inicio"><h2>EXTRAS</h2>
-    <button class="op" data-ir="musica">🎵 Música</button>
+    <button class="op" data-ir="musica">🎵 Música e sons</button>
     <button class="op" data-ir="controles">🎮 Controles</button>
     <button class="op voltar" data-ir="">Fechar</button></div>
-  <div data-tela="musica" hidden><h2>MÚSICA</h2>
+  <div data-tela="musica" hidden><h2>MÚSICA E SONS</h2>
     <label>Música ligada <input type="checkbox" id="musAtiva"></label>
     <label>Volume <input type="range" id="musVol" min="0" max="100" step="5"> <span id="musVolN">70</span></label>
-    <p class="obs">A trilha do jogo entra em breve.</p>
+    <label>Sons do jogo ligados <input type="checkbox" id="efeAtiva"></label>
+    <label>Volume <input type="range" id="efeVol" min="0" max="100" step="5"> <span id="efeVolN">80</span></label>
     <button class="op voltar" data-ir="inicio">Voltar</button></div>
 </div></div>
 <div id="editor" hidden><span id="edDica"></span>
@@ -170,6 +171,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 </script>
 <script src="js/zumbis.js"></script>
 <script src="js/efeitos.js"></script>
+<script src="js/sons.js"></script>
 <script src="js/jogo.js"></script>
 <script src="js/menu.js"></script>
 </body>

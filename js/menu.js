@@ -6,8 +6,10 @@
   const CHAVE = 'paraiso-dos-mortos-config';
   const EDITAVEIS = ['correr', 'atacar', 'agachar', 'btMochila', 'mochila'];
   const NOMES = { correr: 'Correr', atacar: 'Atacar', agachar: 'Agachar', btMochila: 'Mochila', mochila: 'Barra de itens' };
-  let cfg = { musica: { ativa: true, volume: 70 }, botoes: {} };
-  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s) cfg = { ...cfg, ...s, musica: { ...cfg.musica, ...s.musica } }; } catch (e) {}
+  let cfg = { musica: { ativa: true, volume: 70 }, efeitos: { ...sonsCfg }, botoes: {} };
+  try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s) cfg = { ...cfg, ...s, musica: { ...cfg.musica, ...s.musica }, efeitos: { ...cfg.efeitos, ...s.efeitos } }; } catch (e) {}
+  const aplicarEfeitos = () => { Object.assign(sonsCfg, cfg.efeitos); volumeSons(); };
+  aplicarEfeitos();
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch (e) {} };
 
   // ---------- música de fundo: as faixas se alternam, com fade in no começo e fade out no fim de cada uma ----------
@@ -62,7 +64,7 @@
   function mostrar(qual) {
     for (const s of telaMenu.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== qual;
     menu.classList.toggle('aberto', !!qual);
-    if (qual === 'musica') { $('musAtiva').checked = cfg.musica.ativa; $('musVol').value = cfg.musica.volume; $('musVolN').textContent = cfg.musica.volume; }
+    if (qual === 'musica') { $('musAtiva').checked = cfg.musica.ativa; $('musVol').value = cfg.musica.volume; $('musVolN').textContent = cfg.musica.volume; $('efeAtiva').checked = cfg.efeitos.ativa; $('efeVol').value = cfg.efeitos.volume; $('efeVolN').textContent = cfg.efeitos.volume; }
   }
   $('btMenu').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); mostrar(menu.classList.contains('aberto') ? null : 'inicio'); });
   menu.addEventListener('pointerdown', e => { if (e.target === menu) mostrar(null); e.stopPropagation(); });
@@ -73,6 +75,8 @@
   });
   $('musAtiva').addEventListener('change', e => { cfg.musica.ativa = e.target.checked; salvar(); aplicarMusica(); });
   $('musVol').addEventListener('input', e => { cfg.musica.volume = +e.target.value; $('musVolN').textContent = e.target.value; salvar(); aplicarMusica(); });
+  $('efeAtiva').addEventListener('change', e => { cfg.efeitos.ativa = e.target.checked; salvar(); aplicarEfeitos(); });
+  $('efeVol').addEventListener('input', e => { cfg.efeitos.volume = +e.target.value; $('efeVolN').textContent = e.target.value; salvar(); aplicarEfeitos(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && menu.classList.contains('aberto')) mostrar(null); });
 
   // ---------- editor de controles ----------

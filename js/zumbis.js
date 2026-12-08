@@ -65,7 +65,7 @@ function fazerBarulho(x, y, r) {
   for (const z of zumbis) {
     if (z.estado === 'morto' || z.porta || Math.hypot(z.x - x, z.y - y) > r) continue;
     if (z.estado === 'dormindo') {
-      z.estado = 'acordando'; z.t = 0;
+      z.estado = 'acordando'; z.t = 0; tocarSom('zgemido', 0.6, z);
       popups.push({ x: z.x, y: z.y, txt: '!', t: 0, cor: '#ff5040' });
     } else if (z.estado !== 'acordando') { z.estado = 'cacando'; z.ultimo = [x, y]; }
   }
@@ -117,7 +117,7 @@ function zumbiNaPassagem(z, dt, d) {
     [z.dir, z.espelho] = direcaoDoMundo(-b.n[0], -b.n[1]);
     if (!b.feitas && z.t === 0) { z.estado = 'entrando'; return; }
     // Rafael colado na cerca: larga a tábua e ataca pelo vão
-    if (z.t === 0 && d < ZCFG.alcanceCerca) { if ((z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; } z.quadro = 0; return; }
+    if (z.t === 0 && d < ZCFG.alcanceCerca) { if ((z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; tocarSom('zataque', 0.6, z); } z.quadro = 0; return; }
     z.pronto = 0;
     const antes = z.t / ZCFG.tempoArranca * 7; z.t += dt; const p = z.t / ZCFG.tempoArranca * 7;
     z.quadro = [0, 1, 2, 1, 2, 3, 4][Math.min(6, Math.floor(p))];
@@ -169,7 +169,7 @@ function atualizarZumbis(dt) {
     if (z.encarando) {
       [z.dir, z.espelho] = direcaoDoMundo(raf.x - z.x, raf.y - z.y);
       z.balanco = (z.balanco || 0) + dt;
-      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; z.quadro = 0; }
+      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
       continue;
     }
     z.pronto = 0;
@@ -223,6 +223,7 @@ function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou '
   [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   alvo.dano += 1 / ZTIPOS[alvo.tipo][arma];
+  tocarSom('soco', 0.95); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999) { alvo.estado = 'morto'; alvo.t = 0; alvo.quadro = 0; alvo.acao = null; alvo.encarando = false; return true; }
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
   alvo.acao = { tipo: 'apanha', t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
