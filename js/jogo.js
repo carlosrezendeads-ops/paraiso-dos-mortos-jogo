@@ -281,6 +281,13 @@ function investir(dt) {
   if (d - Math.hypot(z.x - raf.x, z.y - raf.y) < v * 0.15) S.indo = false;   // travou: soca dali mesmo
   if (S.corre && !raf.agachado) fazerBarulho(raf.x, raf.y, ZCFG.barulho.andar);
 }
+// letreiro das ondas
+const elOnda = document.getElementById('onda'), elAviso = document.getElementById('avisoOnda');
+function anunciarOnda(n) { elAviso.textContent = 'ONDA ' + n; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
+function mostrarOnda() {
+  const n = onda.faltam + vivosDaOnda(), txt = onda.comecou ? `ONDA ${onda.n} · ${n} ${n === 1 ? 'zumbi' : 'zumbis'}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`;
+  if (elOnda.textContent !== txt) elOnda.textContent = txt;
+}
 function perderVida(n) {
   if (raf.morto) return;
   raf.vida -= n; if (raf.vida > 0.01) return;
@@ -291,7 +298,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis(); proximaChegada = ZCFG.chegada.primeiro;
+  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis(); onda.devolvidos = []; prepararOnda(1);
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
@@ -391,7 +398,7 @@ function quadro(t) {
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho);
-  if (jogando && !raf.morto) chegarZumbis(dt);
+  if (jogando && !raf.morto) { chegarZumbis(dt); mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt);
   // estamina: correr gasta; parado/andando volta; agachado volta mais rápido
   const ES = CFG.estamina;

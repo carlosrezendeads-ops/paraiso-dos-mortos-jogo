@@ -26,7 +26,10 @@ const ZCFG = {
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
-  chegada: { primeiro: 12, cada: 20, max: 5, longe: 6, fora: 0.5, dentro: 2.1 },   // s, s, zumbis vivos que vieram de fora, m
+  chegada: { longe: 6, fora: 0.5, dentro: 2.1, raio: 35 },   // m; raio = só usa passagem até essa distância do Rafael (ou as 2 mais perto)
+  // ONDAS (Carlos 08/12): 20 s de jogo e começa a 1ª, com 4 zumbis, 1 a cada 5 s. Os que dormem no chão não contam.
+  // Matou todos da onda: descanso e vem a próxima, maior
+  onda: { descanso: 20, cada: 5, primeira: 4, aMais: 2 },
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -75,25 +78,36 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 }
 
 // ---------- chegada pelas passagens ----------
-let proximaChegada = ZCFG.chegada.primeiro;
+const onda = { n: 1, faltam: ZCFG.onda.primeira, t: ZCFG.onda.descanso, comecou: false };   // faltam = ainda vão chegar; t = s até o próximo
+let ultimaPassagem = null;
+function prepararOnda(n) { Object.assign(onda, { n, faltam: ZCFG.onda.primeira + (n - 1) * ZCFG.onda.aMais, t: ZCFG.onda.descanso, comecou: false }); }
+const vivosDaOnda = () => zumbis.filter(z => z.deFora && z.estado !== 'morto').length;
 const naCerca = (b, u, fora) => [b.a[0] + b.U[0] * u + b.n[0] * fora, b.a[1] + b.U[1] * u + b.n[1] * fora];   // u = ao longo da cerca; fora > 0 = lado de fora
 function chegarZumbis(dt) {
-  const K = ZCFG.chegada, dist = z => Math.hypot(z.x - raf.x, z.y - raf.y);
+  const K = ZCFG.chegada, dist = p => Math.hypot(p.x - raf.x, p.y - raf.y);
   const mortos = zumbis.filter(z => z.estado === 'morto');
   if (mortos.length > ZCFG.maxCorpos) { const v = mortos.sort((a, b) => b.t - a.t).find(z => dist(z) > 20); if (v) zumbis.splice(zumbis.indexOf(v), 1); }
-  if ((proximaChegada -= dt) > 0) return;
-  proximaChegada = K.cada;
-  const perdido = zumbis.findIndex(z => z.deFora && z.estado !== 'morto' && dist(z) > 45); if (perdido >= 0) zumbis.splice(perdido, 1);   // ficou pra trás: abre vaga
-  if (zumbis.filter(z => z.deFora && z.estado !== 'morto').length >= K.max) return;
-  // uma das 2 passagens mais perto do Rafael, num lado livre dela
-  const perto = [...BAR].sort((p, q) => Math.hypot(p.mx - raf.x, p.my - raf.y) - Math.hypot(q.mx - raf.x, q.my - raf.y)).slice(0, 2);
-  if (Math.random() < 0.5) perto.reverse();
-  for (const b of perto) for (const u of [b.L * 0.3, b.L * 0.7]) {
+  // zumbi da onda que ficou muito longe, ou preso atrás de algo fora da tela, volta pra fila e chega de novo por uma passagem perto
+  // (senão a onda nunca acabaria)
+  for (let i = zumbis.length - 1; i >= 0; i--) {
+    const z = zumbis[i]; if (!z.deFora || z.porta || z.estado === 'morto') continue;
+    if (!z.marca || Math.hypot(z.x - z.marca[0], z.y - z.marca[1]) > 1) { z.marca = [z.x, z.y]; z.preso = 0; } else z.preso += dt;
+    if (dist(z) > 45 || (z.preso > 8 && dist(z) > 14)) { zumbis.splice(i, 1); onda.faltam++; onda.t = Math.max(onda.t, 1); onda.devolvidos = (onda.devolvidos || []).concat(z.dano); }
+  }
+  if (!onda.faltam) { if (!vivosDaOnda()) prepararOnda(onda.n + 1); return; }
+  if ((onda.t -= dt) > 0) return;
+  // passagens perto do Rafael, em ordem sorteada, sem repetir a última se der
+  const d = b => Math.hypot(b.mx - raf.x, b.my - raf.y), ordem = [...BAR].sort((p, q) => d(p) - d(q));
+  const opcoes = ordem.filter((b, i) => i < 2 || d(b) < K.raio).map(b => [b === ultimaPassagem ? 2 : Math.random(), b]).sort((p, q) => p[0] - q[0]);
+  for (const [, b] of opcoes) for (const u of [b.L * 0.3, b.L * 0.7]) {
     if (zumbis.some(z => z.porta === b && z.u === u && z.estado !== 'morto')) continue;
     const [x, y] = naCerca(b, u, K.longe);
-    zumbis.push({ x, y, tipo: 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano: 0 });
+    zumbis.push({ x, y, tipo: 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano: (onda.devolvidos || []).pop() || 0 });
+    if (!onda.comecou) { onda.comecou = true; anunciarOnda(onda.n); }
+    ultimaPassagem = b; onda.faltam--; onda.t = ZCFG.onda.cada;
     return;
   }
+  onda.t = 1;   // todas ocupadas: tenta de novo já já
 }
 // zumbi ainda na passagem: chegando (anda até a cerca), arrancando (tira tábua por tábua), entrando
 function zumbiNaPassagem(z, dt, d) {
