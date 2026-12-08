@@ -15,7 +15,8 @@ const ZCFG = {
   levantar: 2.0,        // s do chão até ficar de pé
   visao: 7,             // m: acordado, vê o Rafael até aqui (mesmo ele quieto)
   perde: 18,            // m: mais longe que isso ele perde o Rafael e vai até onde viu por último
-  alcance: 0.75,        // m: chega até aqui do Rafael (o ataque vem na próxima parte)
+  colado: 0.45,         // m: o mais perto que o Rafael e um zumbi de pé ficam um do outro (Carlos 07/12: mais perto; era 0,62)
+  alcance: 0.5,         // m: o zumbi chega até aqui do Rafael e ataca (era 0,75)
   // barulho do Rafael = raio em metros que acorda/atrai zumbi
   barulho: { andar: 3.5, correr: 11, martelada: 9, tiro: 30 },
   devagar: 0.6,
@@ -24,7 +25,8 @@ const ZCFG = {
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
   empurrao: 0.06,       // m que ele recua ao levar o golpe (Carlos 05/12: só um pouquinho)
-  mira: 2.5,            // m: apertou socar com zumbi até aqui, o Rafael vira de frente pra ele sozinho
+  mira: 2.5,            // m: apertou socar com zumbi até aqui (perto ou médio perto), o Rafael vira, chega colado nele e soca; mais longe, soca no lugar
+  investida: 7, investidaAgachado: 5,   // m/s dessa chegada
   alcanceGolpe: 1.15,   // m: até onde o soco do Rafael pega         // direcional empurrado menos que isso = andando devagar, sem barulho
 };
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho]
@@ -141,10 +143,12 @@ function golpearZumbis(fx, fy, mirado) {
   return true;
 }
 
+// distância mínima entre o Rafael e o zumbi: de pé chega colado; deitado/levantando ocupa mais espaço
+const distMinima = z => z.estado === 'dormindo' || z.estado === 'acordando' ? CFG.raio + ZCFG.raio : ZCFG.colado;
 // o Rafael não atravessa zumbi (nem deitado)
 function empurrarRafael() {
   for (const z of zumbis) {
-    const dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy), m = CFG.raio + ZCFG.raio;
+    const dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy), m = distMinima(z);
     if (d < m && d > 1e-6) { raf.x = z.x + dx / d * m; raf.y = z.y + dy / d * m; }
   }
 }

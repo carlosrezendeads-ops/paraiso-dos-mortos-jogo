@@ -259,7 +259,19 @@ function atacar() {
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.comCano || raf.soco) return;                       // golpe com o cano: vem depois
   raf.soco = { t: 0, mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; raf.mao = 1 - raf.mao;  // alterna direita / esquerda
-  virarPro(raf.soco.alvo);                                   // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
+  const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
+  if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distMinima(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
+}
+// investida: anda até o zumbi mirado; para quando encosta ou se algo estiver no caminho
+function investir(dt) {
+  const S = raf.soco, z = S.alvo, dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy), falta = d - distMinima(z);
+  if (falta <= 0.03) { S.indo = false; return; }
+  const v = Math.min((raf.agachado ? ZCFG.investidaAgachado : ZCFG.investida) * dt, 0.25, falta);   // 0,25 m por quadro no máximo: não atravessa parede
+  const ax = raf.x, ay = raf.y;
+  raf.x += dx / d * v; raf.y += dy / d * v; resolver(raf); empurrarRafael();
+  raf.dist += Math.hypot(raf.x - ax, raf.y - ay);
+  if (d - Math.hypot(z.x - raf.x, z.y - raf.y) < v * 0.15) S.indo = false;   // travou: soca dali mesmo
+  if (S.corre && !raf.agachado) fazerBarulho(raf.x, raf.y, ZCFG.barulho.andar);
 }
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
 function rafaelApanha(z) {
@@ -366,7 +378,9 @@ function quadro(t) {
   else if (raf.agachado) f = raf.comCano && FOL['agachado-cano'] ? 'agachado-cano' : 'agachado';
   if (!FOL[f]) f = 'andando';
   // soco: guarda -> soco (direita ou esquerda) -> recolhe; depois fica CFG.guarda s em posição de luta se parado
-  if (raf.soco) {
+  if (raf.soco && raf.soco.indo) investir(dt);
+  if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
+  else if (raf.soco) {
     const antesSoco = raf.soco.t; raf.soco.t += dt; const T = CFG.tempoSoco;
     if (antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const s8 = OITO.findIndex(([l, e]) => l === raf.dir && e === raf.espelho), ang = s8 * Math.PI / 4;
@@ -377,7 +391,8 @@ function quadro(t) {
     else raf.quadro = 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = 0; }
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
-    const fs = raf.agachado ? 'soco-agachado' : 'soco'; if (FOL[fs]) f = fs;
+    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : raf.agachado ? 'soco-agachado' : 'soco';
+    if (FOL[fs]) f = fs;
   }
   if (raf.apanha && (raf.andando || raf.soco || raf.martelo)) raf.apanha = null;   // mexeu: sai da pose
   if (raf.apanha) {
