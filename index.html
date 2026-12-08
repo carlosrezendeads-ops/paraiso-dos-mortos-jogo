@@ -52,9 +52,16 @@
   #painel .slot.sel { border-color: #6fd36f; background: #6fd36f33; }
   #painel .slot.na-mao { border-color: #f6b23c; }
   #fechar { position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 6px; background: #0006; color: #fff; font-size: 20px; }
+  #vida { width: 140px; height: 11px; margin-top: 5px; background: #0009; border: 1px solid #fff7; border-radius: 4px; overflow: hidden; }
+  #vida i { display: block; height: 100%; width: 100%; background: linear-gradient(#e2473c, #a51d17); transition: width .25s; }
+  #vida.veneno { border-color: #7be04a; box-shadow: 0 0 6px #7be04a; }
+  #morte { position: fixed; inset: 0; z-index: 6; background: #200505cc; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
+  #morte.aberto { display: flex; }
+  #morte h1 { margin: 0; color: #d8352b; font-size: 38px; letter-spacing: 3px; text-shadow: 0 2px 6px #000; }
+  #deNovo { font-size: 20px; font-weight: 700; padding: 12px 34px; border: 0; border-radius: 10px; background: #f6b23c; color: #222; }
   #estamina { width: 140px; height: 7px; margin-top: 5px; background: #0008; border: 1px solid #fff5; border-radius: 4px; overflow: hidden; }
   #estamina i { display: block; height: 100%; width: 100%; background: #6fd36f; }
-  #estamina i.cansado { background: #d35a4a; }
+  #estamina i.cansado { background: #e08a2e; }
   #joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
     border: 3px solid #fff6; background: #0004; display: none; pointer-events: none; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
@@ -118,7 +125,7 @@
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
 <div id="moedas"><i></i><span>0</span></div>
-<div id="hud"><b>PARAÍSO DOS MORTOS</b><br><span id="info">carregando…</span><div id="estamina"><i></i></div></div>
+<div id="hud"><b>PARAÍSO DOS MORTOS</b><br><span id="info">carregando…</span><div id="vida"><i></i></div><div id="estamina"><i></i></div></div>
 <div id="joy"><i></i></div>
 <button id="correr" class="bt"><img alt=""></button>
 <button id="atacar" class="bt"><img alt=""></button>
@@ -139,6 +146,7 @@
   <button id="jogar" disabled>carregando…</button>
   <button id="instalar" hidden>📲 Instalar o jogo no celular</button>
 </div>
+<div id="morte"><h1>VOCÊ MORREU</h1><button id="deNovo">TENTAR DE NOVO</button></div>
 <div id="girar">Vire o celular de lado 🔄</div>
 <script>   // app instalável (site publicado): guarda os arquivos pra abrir rápido e sem internet
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

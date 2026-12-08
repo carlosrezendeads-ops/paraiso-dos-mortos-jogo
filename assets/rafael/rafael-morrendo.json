@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-07-sprite-rafael-morrendo-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.271,
+  1.381,
+  1.462,
+  1.537,
+  1.417
+ ],
+ "quadro": [
+  365,
+  279
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  181.79661016949154,
+  275.5367231638418
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

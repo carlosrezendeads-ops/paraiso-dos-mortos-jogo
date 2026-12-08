@@ -5,7 +5,9 @@
 'use strict';
 
 const EFE = {
-  veneno: 8,             // s envenenado depois de cada golpe
+  veneno: 30,            // s envenenado depois de cada golpe (Carlos 07/12); outro golpe recomeça a contagem, não soma
+  venenoCada: 3,         // s entre uma perda de vida e outra
+  venenoTira: 2,         // vida (de 100) que perde a cada vez: veneno inteiro = 20
   pingos: 12,            // pingos de sangue por golpe
   manchaDura: 5,         // s que a mancha fica no chão até sumir
   fumacaCada: 0.07,      // s entre uma fumacinha e outra
@@ -25,7 +27,7 @@ function sangrar(x, y, dx, dy) {
       vx: ux * v, vy: uy * v, vz: 1 + Math.random() * 2, r: 0.025 + Math.random() * 0.03 });
   }
 }
-function envenenar() { raf.veneno = EFE.veneno; }
+function envenenar() { if (!(raf.veneno > 0)) raf.venenoT = 0; raf.veneno = EFE.veneno; }
 
 function atualizarEfeitos(dt) {
   relogioEfe += dt;
@@ -35,7 +37,8 @@ function atualizarEfeitos(dt) {
   }
   for (let i = manchas.length - 1; i >= 0; i--) if ((manchas[i].t += dt) > EFE.manchaDura) manchas.splice(i, 1);
   if (raf.veneno > 0) {
-    raf.veneno = Math.max(0, raf.veneno - dt);
+    raf.venenoT += Math.min(dt, raf.veneno); raf.veneno = Math.max(0, raf.veneno - dt);
+    if (raf.venenoT >= EFE.venenoCada - 1e-6) { raf.venenoT -= EFE.venenoCada; perderVida(EFE.venenoTira); }
     proximaFumaca -= dt;
     while (proximaFumaca <= 0) {   // fumacinha saindo do corpo; ela fica onde nasceu, então andando vira rastro
       proximaFumaca += EFE.fumacaCada;

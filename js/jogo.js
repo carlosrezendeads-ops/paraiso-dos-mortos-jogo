@@ -14,6 +14,8 @@ const CFG = {
   agachado: 1.5,         // m/s andando agachado
   tempoSoco: 0.3,        // s de um soco (estica e recolhe)
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
+  vida: 100, golpesPraMorrer: 6,   // 6 golpes de zumbi matam o Rafael (Carlos 07/12); o veneno tira mais um pouco (EFE)
+  tempoMorre: 1.3,       // s caindo; a tela de morte aparece um pouco depois
   guarda: 3,             // s em posição de luta depois de socar (se ficar parado)
   passoAgachado: 0.3,    // metros por quadro agachado
   estamina: { max: 100, gastoCorrendo: 18, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
@@ -24,14 +26,14 @@ const CFG = {
 
 const tela = document.getElementById('tela');
 const ctx = tela.getContext('2d');
-const info = document.getElementById('info'), elMoedas = document.querySelector('#moedas span'), barra = document.querySelector('#estamina i');
+const info = document.getElementById('info'), elMoedas = document.querySelector('#moedas span'), barra = document.querySelector('#estamina i'), elVida = document.querySelector('#vida i');
 const ehToque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
 if (ehToque) document.body.classList.add('toque');
 
 let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
-const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado'], FOL = {};
+const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
 async function carregar(src) {
   const r = await fetch(src); if (!r.ok) throw src;
@@ -173,9 +175,10 @@ function resolver(p, r = CFG.raio) {
 }
 
 // ---------- Rafael ----------
-const raf = { x: -1.6, y: 3.5, dir: 0, espelho: false, quadro: 0, dist: 0, andando: false,
+const INICIO = [-1.6, 3.5];
+const raf = { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, quadro: 0, dist: 0, andando: false,
   agachado: false, comCano: false, estamina: 100, cansado: false, folha: 'andando',
-  soco: null, mao: 0, guarda: 0, apanha: null, veneno: 0 };   // apanha = {t} enquanto reage ao golpe do zumbi   // soco = {t, mao} enquanto soca; guarda = segundos em posição de luta
+  soco: null, mao: 0, guarda: 0, apanha: null, veneno: 0, venenoT: 0, vida: CFG.vida, morto: null };   // apanha = {t} enquanto reage ao golpe do zumbi   // soco = {t, mao} enquanto soca; guarda = segundos em posição de luta
 // linhas da folha: 0 baixo, 1 baixo-direita, 2 direita, 3 cima-direita, 4 cima (esquerda = espelho)
 const OITO = [[2, false], [1, false], [0, false], [1, true], [2, true], [3, true], [4, false], [3, false]];
 function escolherDirecao(sx, sy) {   // ângulo na tela: 0 = direita, cresce pra baixo
@@ -255,6 +258,7 @@ function alternarAgachar() { raf.agachado = !raf.agachado; btAgachar.classList.t
 function alternarCano() { if (!raf.comCano && inv.indexOf('cano') < BARRA) return; raf.comCano = !raf.comCano; desenharMochila(); }
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
+  if (raf.morto) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.comCano || raf.soco) return;                       // golpe com o cano: vem depois
@@ -273,9 +277,25 @@ function investir(dt) {
   if (d - Math.hypot(z.x - raf.x, z.y - raf.y) < v * 0.15) S.indo = false;   // travou: soca dali mesmo
   if (S.corre && !raf.agachado) fazerBarulho(raf.x, raf.y, ZCFG.barulho.andar);
 }
+function perderVida(n) {
+  if (raf.morto) return;
+  raf.vida -= n; if (raf.vida > 0.01) return;
+  raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false);
+}
+// recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; moedas, mochila e cercas ficam
+const elMorte = document.getElementById('morte');
+function recomecar() {
+  Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
+  if (raf.agachado) alternarAgachar();
+  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis();
+  quadro.iniciado = false; elMorte.classList.remove('aberto');
+}
+document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
 function rafaelApanha(z) {
+  if (raf.morto) return;
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
+  perderVida(CFG.vida / CFG.golpesPraMorrer); if (raf.morto) return virarPro(z);
   if (raf.andando || raf.soco || raf.martelo) return;
   raf.apanha = { t: 0 }; raf.guarda = 0; virarPro(z);
 }
@@ -284,6 +304,7 @@ btAgachar.addEventListener('pointerdown', e => { e.preventDefault(); alternarAga
 btAtacar.addEventListener('pointerdown', e => { e.preventDefault(); segurando = true; atacar(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btAtacar.addEventListener(ev, () => { segurando = false; });
 function lerEntrada() {
+  if (raf.morto) return { x: 0, y: 0, correr: false };
   let x = 0, y = 0;
   if (teclas.has('KeyA') || teclas.has('ArrowLeft')) x -= 1;
   if (teclas.has('KeyD') || teclas.has('ArrowRight')) x += 1;
@@ -331,7 +352,7 @@ function quadro(t) {
   const cerca = barricadaPerto(), falta = cerca && cerca.feitas < cerca.tabuas.length;
   atualizarIconeAtaque(falta);
   for (const b of BAR) if (b.novo > 0) b.novo = Math.max(0, b.novo - dt * 3);
-  if (falta && (segurando || teclas.has('Space')) && !raf.soco) {
+  if (falta && !raf.morto && (segurando || teclas.has('Space')) && !raf.soco) {
     if (!raf.martelo || raf.martelo.b !== cerca) raf.martelo = { b: cerca, t: 0, batidas: 0 };
     const M = raf.martelo, T = CFG.martelada, antes = M.t % T; M.t += dt;
     if (antes < T * 0.5 && M.t % T >= T * 0.5 || dt >= T) {   // bateu (quadro do golpe)
@@ -403,6 +424,10 @@ function quadro(t) {
   if (raf.martelo && FOL.martelando) {
     f = 'martelando'; raf.guarda = 0; raf.quadro = Math.floor(raf.martelo.t / CFG.martelada * 5) % 5;
   }
+  if (raf.morto) {
+    raf.morto.t += dt; f = 'morrendo'; raf.quadro = Math.min(4, Math.floor(raf.morto.t / CFG.tempoMorre * 5));
+    if (raf.morto.t > CFG.tempoMorre + 1) elMorte.classList.add('aberto');
+  }
   raf.folha = f;
   if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com o cano: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
@@ -421,6 +446,7 @@ function quadro(t) {
 
   desenhar(px, py);
   info.textContent = `${fps} fps · ${raf.x.toFixed(1)}, ${raf.y.toFixed(1)}`;
+  elVida.style.width = (100 * raf.vida / CFG.vida) + '%'; elVida.parentNode.classList.toggle('veneno', raf.veneno > 0);
   barra.style.width = (100 * raf.estamina / CFG.estamina.max) + '%'; barra.classList.toggle('cansado', raf.cansado);
 }
 
@@ -457,7 +483,7 @@ function desenhar(px, py) {
     if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
     let zp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
-    figs.push({ f, r, pos: zp, chave: z.y - z.x, deitado: z.estado === 'dormindo' || z.estado === 'acordando' });
+    figs.push({ f, r, pos: zp, chave: z.estado === 'morto' ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || z.estado === 'dormindo' || z.estado === 'acordando' });
   }
   figs.sort((a, b) => a.chave - b.chave);
   const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
@@ -494,7 +520,7 @@ function desenhar(px, py) {
 
 function desenharRafael(rr, k, alfa, semSombra) {
   const [x, y, w, h] = rr, fx = x + SPR.pe[0] * k, fy = y + SPR.pe[1] * k;
-  if (!semSombra) {
+  if (!semSombra && !(raf.morto && raf.quadro > 2)) {
     ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
   }

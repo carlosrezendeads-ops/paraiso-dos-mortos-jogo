@@ -7,7 +7,8 @@
 'use strict';
 
 const ZTIPOS = {
-  lento: { vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
+  // socos / canos = quantos golpes matam (combinado com o Carlos 01/11: comum = 5 socos ou 3 canos)
+  lento: { socos: 5, canos: 3, morre: 'zumbi-lento-morrendo', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
 };
 const ZCFG = {
@@ -24,6 +25,8 @@ const ZCFG = {
   esperaBate: 0,        // s a mais entre um ataque e outro (o preparo de 0,5 s já separa)
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
+  recuaDoCorpo: 1.3,    // m
+  tempoMorre: 0.8,      // s caindo até ficar morto no chão
   empurrao: 0.06,       // m que ele recua ao levar o golpe (Carlos 05/12: só um pouquinho)
   mira: 2.5,            // m: apertou socar com zumbi até aqui (perto ou médio perto), o Rafael vira, chega colado nele e soca; mais longe, soca no lugar
   investida: 7, investidaAgachado: 5,   // m/s dessa chegada
@@ -41,7 +44,7 @@ const zumbis = [];
 
 function criarZumbis() {
   for (const [x, y, tipo, dir, espelho] of ZUMBIS_MAPA) {
-    const z = { x, y, tipo, dir, espelho, estado: 'dormindo', t: 0, quadro: 0, dist: 0, ultimo: null };
+    const z = { x, y, tipo, dir, espelho, estado: 'dormindo', t: 0, quadro: 0, dist: 0, ultimo: null, dano: 0 };   // dano: 0 a 1 (1 = morto)
     resolver(z, ZCFG.raio); zumbis.push(z);
   }
 }
@@ -50,7 +53,7 @@ function criarZumbis() {
 function fazerBarulho(x, y, r) {
   if (r <= 0) return;
   for (const z of zumbis) {
-    if (Math.hypot(z.x - x, z.y - y) > r) continue;
+    if (z.estado === 'morto' || Math.hypot(z.x - x, z.y - y) > r) continue;
     if (z.estado === 'dormindo') {
       z.estado = 'acordando'; z.t = 0;
       popups.push({ x: z.x, y: z.y, txt: '!', t: 0, cor: '#ff5040' });
@@ -67,6 +70,7 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 function atualizarZumbis(dt) {
   for (const z of zumbis) {
     if (z.estado === 'dormindo') continue;
+    if (z.estado === 'morto') { z.t += dt; z.quadro = Math.min(4, Math.floor(z.t / ZCFG.tempoMorre * 5)); continue; }   // cai e fica no chão
     if (z.estado === 'acordando') {
       z.t += dt; z.quadro = Math.min(4, Math.floor(z.t / ZCFG.levantar * 5));
       if (z.t >= ZCFG.levantar) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; }
@@ -77,9 +81,17 @@ function atualizarZumbis(dt) {
     if (z.acao) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate : ZCFG.tempoApanha;
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
-      if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= ZCFG.alcance + 0.3) rafaelApanha(z);   // agarrou/mordeu (o dano vem depois)
+      if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= ZCFG.alcance + 0.3) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha') { const e = Math.max(0, 1 - z.acao.t / dur) * 2 / dur * ZCFG.empurrao * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao
       if (z.acao.t >= dur) { z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate : 0.2; z.acao = null; z.quadro = 0; }
+      continue;
+    }
+    if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
+      z.encarando = false; z.quadro = 0;
+      if (d < ZCFG.recuaDoCorpo && d > 1e-6) {
+        const ax = z.x, ay = z.y, e = T.vel * dt; z.x -= (raf.x - ax) / d * e; z.y -= (raf.y - ay) / d * e; resolver(z, ZCFG.raio);
+        z.dist += Math.hypot(z.x - ax, z.y - ay); z.quadro = 4 - Math.floor(z.dist / T.passo) % 4;
+      }
       continue;
     }
     if (z.espera > 0) z.espera -= dt;
@@ -110,6 +122,7 @@ function atualizarZumbis(dt) {
   }
   // um não entra no outro
   for (let i = 0; i < zumbis.length; i++) for (let j = i + 1; j < zumbis.length; j++) {
+    if (zumbis[i].estado === 'morto' || zumbis[j].estado === 'morto') continue;
     const a = zumbis[i], b = zumbis[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), m = ZCFG.raio * 2;
     if (d < m && d > 1e-6) { const e = (m - d) / 2; a.x -= dx / d * e; a.y -= dy / d * e; b.x += dx / d * e; b.y += dy / d * e; }
   }
@@ -119,18 +132,18 @@ function atualizarZumbis(dt) {
 function zumbiMaisPerto(r) {
   let alvo = null, melhor = r;
   for (const z of zumbis) {
-    if (z.estado === 'dormindo') continue;
+    if (z.estado === 'dormindo' || z.estado === 'morto') continue;
     const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < melhor) { melhor = d; alvo = z; }
   }
   return alvo;
 }
 
 // soco do Rafael: pega o alvo mirado (se ainda ao alcance) ou o zumbi mais perto na frente dele (fx, fy = direção no mundo)
-function golpearZumbis(fx, fy, mirado) {
+function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou 'canos'
   let alvo = null, melhor = ZCFG.alcanceGolpe;
-  if (mirado && mirado.estado !== 'dormindo' && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor) alvo = mirado;
+  if (mirado && mirado.estado !== 'dormindo' && mirado.estado !== 'morto' && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor) alvo = mirado;
   else for (const z of zumbis) {
-    if (z.estado === 'dormindo') continue;
+    if (z.estado === 'dormindo' || z.estado === 'morto') continue;
     const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy);
     if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35) { melhor = d; alvo = z; }
   }
@@ -139,6 +152,8 @@ function golpearZumbis(fx, fy, mirado) {
   if (alvo.estado === 'acordando') alvo.estado = 'cacando';
   [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
+  alvo.dano += 1 / ZTIPOS[alvo.tipo][arma];
+  if (alvo.dano > 0.999) { alvo.estado = 'morto'; alvo.t = 0; alvo.quadro = 0; alvo.acao = null; alvo.encarando = false; return true; }
   alvo.acao = { tipo: 'apanha', t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
 }
@@ -148,6 +163,7 @@ const distMinima = z => z.estado === 'dormindo' || z.estado === 'acordando' ? CF
 // o Rafael não atravessa zumbi (nem deitado)
 function empurrarRafael() {
   for (const z of zumbis) {
+    if (z.estado === 'morto') continue;   // corpo no chão: passa por cima
     const dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy), m = distMinima(z);
     if (d < m && d > 1e-6) { raf.x = z.x + dx / d * m; raf.y = z.y + dy / d * m; }
   }
@@ -157,12 +173,12 @@ function empurrarRafael() {
 function figuraZumbi(z) {
   const T = ZTIPOS[z.tipo];
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
-  const nome = z.acao ? T[z.acao.tipo] : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? T.levanta : T.anda, F = ZFOL[nome];
+  const nome = z.estado === 'morto' ? T.morre : z.acao ? T[z.acao.tipo] : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? T.levanta : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? 0 : z.quadro;   // parado: balança devagar, vai e volta
   return { spr: F.spr, img: F.img, quadro: q, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y };
 }
 
 function folhasZumbis() {   // nomes das folhas a carregar
-  const s = new Set(); for (const k in ZTIPOS) for (const f of ['anda', 'levanta', 'bate', 'apanha', 'parado']) if (ZTIPOS[k][f]) s.add(ZTIPOS[k][f]); return [...s];
+  const s = new Set(); for (const k in ZTIPOS) for (const f of ['anda', 'levanta', 'bate', 'apanha', 'parado', 'morre']) if (ZTIPOS[k][f]) s.add(ZTIPOS[k][f]); return [...s];
 }
