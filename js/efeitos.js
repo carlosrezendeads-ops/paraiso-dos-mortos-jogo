@@ -14,7 +14,8 @@ const EFE = {
 const pingos = [], manchas = [], fumacas = [];
 let relogioEfe = 0, proximaFumaca = 0;
 
-// golpe do zumbi no Rafael: (dx, dy) = direção do golpe no mundo (do zumbi pro Rafael)
+// REGRA (Carlos 07/12): TODO personagem que apanha sangra (Rafael, zumbis e os próximos) — chamar sangrar() ao levar o golpe.
+// (x, y) = quem apanhou; (dx, dy) = direção do golpe no mundo (de quem bateu pra quem apanhou)
 function sangrar(x, y, dx, dy) {
   const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
   for (let i = 0; i < EFE.pingos; i++) {
