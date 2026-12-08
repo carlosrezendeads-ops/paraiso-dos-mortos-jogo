@@ -8,7 +8,7 @@
 
 const ZTIPOS = {
   // socos / canos = quantos golpes matam (combinado com o Carlos 01/11: comum = 5 socos ou 3 canos)
-  lento: { socos: 5, canos: 3, morre: 'zumbi-lento-morrendo', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
+  lento: { socos: 5, canos: 3, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
 };
 const ZCFG = {
@@ -25,6 +25,8 @@ const ZCFG = {
   esperaBate: 0,        // s a mais entre um ataque e outro (o preparo de 0,5 s já separa)
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
+  esqueleto: 60,        // s depois de morto o corpo vira esqueleto, na mesma posição (Carlos 08/12)
+  viraEsqueleto: 3,     // s da troca (o corpo vai sumindo e o esqueleto aparece)
   recuaDoCorpo: 1.3,    // m
   tempoMorre: 0.8,      // s caindo até ficar morto no chão
   empurrao: 0.06,       // m que ele recua ao levar o golpe (Carlos 05/12: só um pouquinho)
@@ -171,7 +173,11 @@ function empurrarRafael() {
 
 // figura pra desenhar: folha, quadro, linha, espelho
 function figuraZumbi(z) {
-  const T = ZTIPOS[z.tipo];
+  const T = ZTIPOS[z.tipo], E = ZFOL[T.esqueleto];
+  if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
+    const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y };
+    return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };
+  }
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
   const nome = z.estado === 'morto' ? T.morre : z.acao ? T[z.acao.tipo] : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? T.levanta : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
@@ -180,5 +186,5 @@ function figuraZumbi(z) {
 }
 
 function folhasZumbis() {   // nomes das folhas a carregar
-  const s = new Set(); for (const k in ZTIPOS) for (const f of ['anda', 'levanta', 'bate', 'apanha', 'parado', 'morre']) if (ZTIPOS[k][f]) s.add(ZTIPOS[k][f]); return [...s];
+  const s = new Set(); for (const k in ZTIPOS) for (const f of ['anda', 'levanta', 'bate', 'apanha', 'parado', 'morre', 'esqueleto']) if (ZTIPOS[k][f]) s.add(ZTIPOS[k][f]); return [...s];
 }

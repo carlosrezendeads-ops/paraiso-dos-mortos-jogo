@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-lento-esqueleto-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.455,
+  1.478,
+  1.47,
+  1.503,
+  1.374
+ ],
+ "quadro": [
+  470,
+  431
+ ],
+ "colunas": 1,
+ "linhas": 5,
+ "pe": [
+  309.2864864864865,
+  276.95652173913044
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "esqueleto"
+ ]
+}

@@ -497,7 +497,7 @@ function desenhar(px, py) {
   }
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
-    for (const g of figs) if (g.pos === i) { if (g.raf) desenharRafael(rr, k, 1); else desenharFigura(g.f, g.r, kz, !g.deitado); }
+    for (const g of figs) if (g.pos === i) { if (g.raf) desenharRafael(rr, k, 1); else { desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); } }   // corpo = zumbi sumindo por cima do esqueleto
     for (const [j, b] of depois) if (j === i) desenharBarricada(b, b === perto);
     const o = C.objetos[i]; if (!o) continue;
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
@@ -541,11 +541,13 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * C.px_por_metro, 0.19 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   }
+  if (f.alfa !== undefined) ctx.globalAlpha = f.alfa;
   const sx = f.quadro * q[0], sy = f.linha * q[1];
   if (f.espelhar) {
     ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1);
     ctx.drawImage(f.img, sx, sy, q[0], q[1], -f.spr.pe[0] * k, y, w, h); ctx.restore();
   } else ctx.drawImage(f.img, sx, sy, q[0], q[1], x, y, w, h);
+  ctx.globalAlpha = 1;
 }
 
 // ---------- início ----------
