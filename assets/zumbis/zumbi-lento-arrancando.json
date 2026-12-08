@@ -1,0 +1,30 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-lento-arrancando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.69,
+  0.67
+ ],
+ "quadro": [
+  243,
+  280
+ ],
+ "colunas": 5,
+ "linhas": 2,
+ "pe": [
+  82.05911330049261,
+  276.679802955665
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

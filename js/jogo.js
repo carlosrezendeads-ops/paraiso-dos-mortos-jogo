@@ -21,6 +21,7 @@ const CFG = {
   estamina: { max: 100, gastoCorrendo: 18, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
   limites: [-40, 52, -39, 84],
   martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
+  tabuasNoInicio: 4,     // a cerca começa pela metade (4 de 8): os zumbis têm o que arrancar
   moedasPorTabua: 25,   // norte/sul: fim do cenário montado (as barricadas ainda não estão no trecho)
 };
 
@@ -110,7 +111,7 @@ function montarBarricadas() {
     // de frente pra cerca: direção na tela pra onde o Rafael olha (linhas da folha martelando: baixo, direita, cima, esquerda)
     const sx = n[0] * EX[0] + n[1] * EY[0], sy = n[0] * EX[1] + n[1] * EY[1], an = Math.atan2(sy, sx);
     const linha = [1, 0, 3, 2][((Math.round(an / (Math.PI / 2)) % 4) + 4) % 4];
-    BAR.push({ nome: d.nome, a: [ax, ay], U, n, L, mx, my, estacas, tabuas, feitas: 0, linha, novo: 0, idx: C.objetos.length });
+    BAR.push({ nome: d.nome, a: [ax, ay], U, n, L, mx, my, estacas, tabuas, feitas: Math.min(CFG.tabuasNoInicio, tabuas.length), linha, novo: 0, idx: C.objetos.length });
   }
   // ordem de desenho: antes do 1º entulho perto que fica na frente da cerca
   for (const b of BAR) {
@@ -122,16 +123,18 @@ function montarBarricadas() {
     if (ult >= 0) b.idx = ult + 1;
   }
 }
-function barricadaPerto() {   // a cerca que o Rafael alcança (do lado de dentro), se ainda falta tábua
+function barricadaPerto() {   // a cerca que o Rafael alcança (do lado de dentro)
+  if (!raf.comCano && zumbiMaisPerto(1.5)) return null;   // zumbi em cima: o botão soca em vez de martelar
   for (const b of BAR) {
     const rx = raf.x - b.a[0], ry = raf.y - b.a[1], u = rx * b.U[0] + ry * b.U[1], dn = -(rx * b.n[0] + ry * b.n[1]);
     if (u > 0.1 && u < b.L - 0.1 && dn > -0.2 && dn < 0.75) return b;
   }
   return null;
 }
-const rafaelAtrasDaCerca = b => {   // olhando da câmera, ele está atrás da cerca?
-  const rx = raf.x - b.a[0], ry = raf.y - b.a[1], u = Math.max(0, Math.min(b.L, rx * b.U[0] + ry * b.U[1]));
-  return (raf.y - raf.x) < (b.a[1] + u * b.U[1]) - (b.a[0] + u * b.U[0]);
+const rafaelAtrasDaCerca = b => atrasDaCerca(b, raf);
+const atrasDaCerca = (b, p) => {   // olhando da câmera, ele (Rafael ou zumbi) está atrás da cerca?
+  const rx = p.x - b.a[0], ry = p.y - b.a[1], u = Math.max(0, Math.min(b.L, rx * b.U[0] + ry * b.U[1]));
+  return (p.y - p.x) < (b.a[1] + u * b.U[1]) - (b.a[0] + u * b.U[0]);
 };
 function desenharPeca(b, p, img, alfa) {
   const Vu = [b.U[0] * EX[0] + b.U[1] * EY[0], b.U[0] * EX[1] + b.U[1] * EY[1]];
@@ -256,6 +259,7 @@ painel.addEventListener('pointerdown', e => {
 document.getElementById('btMochila').addEventListener('pointerdown', e => { e.preventDefault(); abrirMochila(); });
 function alternarAgachar() { raf.agachado = !raf.agachado; btAgachar.classList.toggle('ativo', raf.agachado); }
 function alternarCano() { if (!raf.comCano && inv.indexOf('cano') < BARRA) return; raf.comCano = !raf.comCano; desenharMochila(); }
+let jogando = false;     // já apertou JOGAR
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
   if (raf.morto) return;
@@ -287,7 +291,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis();
+  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis(); proximaChegada = ZCFG.chegada.primeiro;
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
@@ -387,6 +391,7 @@ function quadro(t) {
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho);
+  if (jogando && !raf.morto) chegarZumbis(dt);
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt);
   // estamina: correr gasta; parado/andando volta; agachado volta mais rápido
   const ES = CFG.estamina;
@@ -494,11 +499,22 @@ function desenhar(px, py) {
     if (atras && i < pos) i = pos; if (!atras && i >= pos && Math.hypot(raf.x - b.mx, raf.y - b.my) < b.L / 2 + 3) i = pos;
     if (atras && b.feitas) atrasCerca = true;
     (atras ? depois : antes).push([i, b]);
+    // zumbi perto da cerca: do mesmo lado do Rafael (e ele por perto) entra na vez dele; senão, logo antes ou logo depois da cerca
+    const rafPerto = Math.hypot(raf.x - b.mx, raf.y - b.my) < b.L / 2 + 3;
+    for (const g of figs) {
+      if (g.raf || Math.hypot(g.f.x - b.mx, g.f.y - b.my) > b.L / 2 + 2) continue;
+      const za = atrasDaCerca(b, g.f);
+      if (rafPerto && za === rafaelAtrasDaCerca(b)) g.pos = pos;
+      else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
+    }
   }
+  const desenharZ = g => { desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
+    for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
-    for (const g of figs) if (g.pos === i) { if (g.raf) desenharRafael(rr, k, 1); else { desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); } }   // corpo = zumbi sumindo por cima do esqueleto
+    for (const g of figs) if (g.pos === i && !g.lado) { if (g.raf) desenharRafael(rr, k, 1); else desenharZ(g); }
     for (const [j, b] of depois) if (j === i) desenharBarricada(b, b === perto);
+    for (const g of figs) if (g.pos === i && g.lado === 1) desenharZ(g);
     const o = C.objetos[i]; if (!o) continue;
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
     ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
@@ -585,7 +601,7 @@ async function iniciar() {
   bt.disabled = false; bt.textContent = 'JOGAR';
   requestAnimationFrame(quadro);
   bt.onclick = async () => {
-    document.getElementById('inicio').style.display = 'none';
+    document.getElementById('inicio').style.display = 'none'; jogando = true;
     if (window.__musica) __musica.tocar();
     if (ehToque) {
       try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
