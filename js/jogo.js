@@ -287,10 +287,12 @@ function investir(dt) {
 }
 // letreiro das ondas
 const elOnda = document.getElementById('onda'), elAviso = document.getElementById('avisoOnda');
-function anunciarOnda(n) { elAviso.textContent = 'ONDA ' + n; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
+const anunciarOnda = n => anunciar('ONDA ' + n);
+function anunciar(txt) { elAviso.textContent = txt; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
   const n = onda.fila.length + vivosDaOnda(), txt = (onda.comecou ? `ONDA ${onda.n} · ${n} ${n === 1 ? 'zumbi' : 'zumbis'}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`) + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
+  mostrarChefe();
 }
 // TEMPO (Carlos 08/12): conta desde o começo da onda 1; ao morrer mostra quanto aguentou e o recorde (salvo no aparelho)
 let cronometro = 0; const CHAVE_RECORDE = 'paraiso-dos-mortos-recorde';
@@ -314,7 +316,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  cronometro = tremor = soltas.length = cabecas.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); criarZumbis(); prepararOnda(1);
+  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); criarZumbis(); prepararOnda(1);
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
@@ -495,6 +497,7 @@ function desenhar(px, py) {
       const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
     }
   desenharManchas();   // sangue no chão
+  desenharGarras();    // meia-lua da garra do chefão
   // Rafael: retângulo na tela
   const k = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado * (raf.folha === 'correndo' ? CFG.escalaCorrida : 1);
   const fw = SPR.quadro[0], fh = SPR.quadro[1];
@@ -511,14 +514,14 @@ function desenhar(px, py) {
   const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, figs = [{ raf: true, pos, chave: raf.y - raf.x }];
   for (const z of zumbis) {
     const f = figuraZumbi(z); if (!f) continue;
-    const [zx, zy] = telaDe(z.x, z.y), q = f.spr.quadro;
-    const r = [zx - f.spr.pe[0] * kz, zy - f.spr.pe[1] * kz, q[0] * kz, q[1] * kz];
+    const [zx, zy] = telaDe(z.x, z.y), q = f.spr.quadro, ke = kz * (f.escala || 1);
+    const r = [zx - f.spr.pe[0] * ke, zy - f.spr.pe[1] * ke, q[0] * ke, q[1] * ke];
     if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
     let zp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
     figs.push({ f, r, pos: zp, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas]) {   // tábua jogada fora e cabeça do Magrelo: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão e caixa de vida: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
     figs.push({ solta: s, f: s, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
@@ -541,7 +544,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.solta) return g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : desenharCabeca(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.solta) return g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
@@ -554,7 +557,8 @@ function desenhar(px, py) {
     ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);
   }
   ctx.globalAlpha = 1;
-  if (pos < C.objetos.length || atrasCerca) desenharRafael(rr, k, 0.38, true);   // silhueta por cima quando está atrás de algo
+  const atrasChefe = figs.some(g => g.f && g.f.escala && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
+  if (pos < C.objetos.length || atrasCerca || atrasChefe) desenharRafael(rr, k, atrasChefe ? 0.65 : 0.38, true);   // silhueta por cima quando está atrás de algo
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   // +25 subindo da cabeça
   ctx.font = `bold ${Math.round(0.55 * C.px_por_metro)}px system-ui, sans-serif`; ctx.textAlign = 'center';
@@ -588,7 +592,7 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
   const [x, y, w, h] = r, fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
   if (sombra) {
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * C.px_por_metro, 0.19 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0.19 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   }
   if (f.alfa !== undefined) ctx.globalAlpha = f.alfa;
   const sx = f.quadro * q[0], sy = f.linha * q[1];

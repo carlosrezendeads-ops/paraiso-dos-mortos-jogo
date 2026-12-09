@@ -35,6 +35,10 @@
   #moedas i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2a8, #f2b630 55%, #a8700f); box-shadow: inset 0 0 0 2px #8a5a0a55; }
   #onda { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 3px 12px; background: #0009; border: 1px solid #fff3;
     border-radius: 14px; color: #eee; font: bold 14px system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
+  #chefe { position: fixed; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; color: #ff6a55; font: 900 13px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #chefe[hidden] { display: none; }
+  #chefe span { width: 200px; height: 10px; background: #000b; border: 1px solid #fff6; border-radius: 4px; overflow: hidden; }
+  #chefe i { display: block; height: 100%; background: linear-gradient(#ff5a3c, #8f1208); transition: width .2s; }
   #onda:empty { display: none; }
   #avisoOnda { position: fixed; top: 22%; left: 0; right: 0; text-align: center; color: #d8352b; font: 900 46px system-ui, sans-serif; letter-spacing: 6px;
     text-shadow: 0 2px 8px #000, 0 0 2px #000; opacity: 0; pointer-events: none; }
@@ -138,7 +142,7 @@
 <div id="editor" hidden><span id="edDica"></span>
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
-<div id="onda"></div><div id="avisoOnda"></div>
+<div id="onda"></div><div id="chefe" hidden><b>CHEFÃO</b><span><i></i></span></div><div id="avisoOnda"></div>
 <div id="moedas"><i></i><span>0</span></div>
 <div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b>PARAÍSO DOS MORTOS</b><br><span id="info">carregando…</span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div></div></div>
 <div id="joy"><i></i></div>
@@ -174,6 +178,8 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 </script>
 <script src="js/zumbis.js"></script>
 <script src="js/poderes.js"></script>
+<script src="js/chefao.js"></script>
+<script src="js/kits.js"></script>
 <script src="js/efeitos.js"></script>
 <script src="js/sons.js"></script>
 <script src="js/jogo.js"></script>

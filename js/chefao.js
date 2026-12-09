@@ -1,0 +1,129 @@
+// Paraíso dos Mortos — CHEFÃO da onda 10 (Carlos 08/12)
+// 2x o Magrelo, um pouco mais lento que o João. Leva dano como os outros, mas NÃO recua: só brilha vermelho onde o soco pegou e continua vindo.
+// Golpes normais: 3 socos e 1 mordida. A cada 10 s, um especial. Com 10% da vida, corre.
+// Garra: o braço estica e varre uma meia-lua na frente dele. Ácido: cospe em linha reta até bater em algo ou sair da tela.
+// Usa zumbis, raf, solidos, telaDe, ctx, ZCFG, rafaelApanha...
+'use strict';
+
+const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (0 a 1); tira = parte da vida CHEIA do Rafael; m e m/s
+  soco: { dur: 1.0, bate: 0.5, pega: 2, tira: 0.2 },
+  mordida: { dur: 1.2, bate: 0.5, pega: 2, tira: 0.2 },
+  // especiais: um a cada 10 s, esteja onde estiver; ora ácido, ora garra
+  garra: { dur: 1.3, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
+  cuspe: { dur: 1.2, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8, acerta: 0.6, tira: 0.5 },
+  especialCada: 10,      // s
+  socosPorMordida: 3,    // 3 socos, 1 mordida
+  ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate
+  preparo: 0.5,          // s entre um golpe normal e outro
+  raiva: 0.1, correVezes: 2,   // com 10% da vida, corre: o dobro da velocidade
+  brilho: 0.3,           // s do brilho vermelho ao levar golpe
+  poca: 3,               // s da poça de ácido no chão
+};
+const acidos = [];
+let ACIDO = null;
+const carregarAcido = async () => { try { const [spr, img] = await Promise.all([fetch('assets/zumbis/acido.json').then(r => r.json()), carregar(`assets/zumbis/acido.${EXT_DESENHO}`)]); ACIDO = { spr, img }; } catch (e) {} };
+const ehChefe = z => !!ZTIPOS[z.tipo].chefe;
+
+function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
+  const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
+  [z.dir, z.espelho] = direcaoDoMundo(fx, fy); tocarSom('zataque', 1, z);
+}
+function golpeDoChefe(z, dt, d, dx, dy) {
+  const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
+  z.quadro = Math.min(4, Math.floor(p * 5));
+  if (tipo === 'cuspe') {
+    if (p < G.mira) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); }
+    if (passou(G.solta)) {
+      const [ux, uy] = z.frente, a = telaDe(0, 0), f = telaDe(ux, uy);
+      acidos.push({ x: z.x + ux, y: z.y + uy, z: G.boca, ux, uy, ang: Math.atan2(f[1] - a[1], f[0] - a[0]), foi: 0, t: 0, livre: false, parou: null, chao: 0 });
+      tocarSom('zdor', 1, z, 0.6);
+    }
+  } else if (passou(G.bate)) {   // garra: meia-lua toda na frente dele; soco e mordida: perto
+    if (tipo === 'garra' && z.porta && z.porta.feitas) derrubarCerca(z.porta, z);
+    if (!raf.morto && d <= (G.raio || G.pega) && dx * z.frente[0] + dy * z.frente[1] >= 0) { if (tipo !== 'mordida') tocarSom('soco', 1); rafaelApanha(z, G.tira); }
+  }
+  if (p >= 1) { z.acao = null; z.quadro = 0; }
+}
+function atualizarChefe(z, dt, d) {
+  const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
+  z.brilho = Math.max(0, (z.brilho || 0) - dt);
+  if (!b) z.relogio = (z.relogio || 0) + dt;   // conta desde que entrou
+  if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
+  z.quadro = 0; if (raf.morto) return;
+  let tx = raf.x, ty = raf.y, pare = CHEFE.ate;
+  if (b) {   // na passagem: uma garrada derruba a cerca inteira e ele entra
+    const K = ZCFG.chegada, fora = (z.x - b.a[0]) * b.n[0] + (z.y - b.a[1]) * b.n[1];
+    if (fora <= -K.dentro + 0.1) { z.porta = null; z.estado = 'cacando'; return; }
+    if (b.feitas && fora < 1.4 && fora > -0.3) return atacarChefe(z, 'garra', -b.n[0], -b.n[1]);
+    [tx, ty] = naCerca(b, z.u, -K.dentro); pare = 0;
+  } else if (z.relogio >= CHEFE.especialCada) { z.relogio -= CHEFE.especialCada; z.especiais = (z.especiais || 0) + 1; return atacarChefe(z, z.especiais % 2 ? 'cuspe' : 'garra', dx, dy); }
+  else if (d <= CHEFE.ataca && (z.pronto = (z.pronto || 0) + dt) >= CHEFE.preparo) {
+    z.golpes = (z.golpes || 0) + 1; return atacarChefe(z, z.golpes % (CHEFE.socosPorMordida + 1) ? 'soco' : 'mordida', dx, dy);
+  }
+  const mx = tx - z.x, my = ty - z.y, dd = Math.hypot(mx, my) || 1;
+  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6;
+  [z.dir, z.espelho] = direcaoDoMundo(mx, my);
+  if (dd <= pare) return;
+  const ax = z.x, ay = z.y, v = Math.min(T.vel * (z.correndo ? CHEFE.correVezes : 1) * dt, dd - pare);
+  z.x += mx / dd * v; z.y += my / dd * v; if (!b) resolver(z, T.raioParede);
+  const andou = Math.hypot(z.x - ax, z.y - ay); z.dist += andou; if (andou > 0) z.quadro = 1 + Math.floor(z.dist / (z.correndo ? T.passoCorre : T.passo)) % 4;
+}
+function derrubarCerca(b, z) {
+  while (b.feitas > 0) {
+    const t = b.tabuas[--b.feitas], [x, y] = naCerca(b, Math.max(0, Math.min(b.L, t.u0 + Math.cos(t.ang) * t.c / 2)), -0.1), s = Math.random() - 0.5;
+    soltas.push({ b, t, x, y, z: 0.6 + Math.random(), vx: -b.n[0] * 3 + b.U[0] * s * 4, vy: -b.n[1] * 3 + b.U[1] * s * 4, vz: 2 + Math.random() * 2, ang: t.ang, gira: s * 14, chao: 0 });
+  }
+  tocarSom('explosao', 0.7, z, 1.5); tremor = Math.max(tremor, 0.5);
+}
+
+function atualizarAcidos(dt) {
+  const G = CHEFE.cuspe;
+  for (let i = acidos.length - 1; i >= 0; i--) {
+    const a = acidos[i]; a.t += dt;
+    if (a.parou) { a.chao += dt; if (a.chao > CHEFE.poca) acidos.splice(i, 1); continue; }
+    const e = G.vel * dt; a.x += a.ux * e; a.y += a.uy * e; a.foi += e; a.z = Math.max(1.1, G.boca - a.foi * 0.9);
+    const bateu = dentroDeSolido(a.x, a.y); if (!bateu) a.livre = true;
+    const pegou = !raf.morto && Math.hypot(raf.x - a.x, raf.y - a.y) < G.acerta;
+    if (pegou || (bateu && a.livre)) { a.parou = pegou ? 'rafael' : 'coisa'; a.x -= a.ux * 0.2; a.y -= a.uy * 0.2; a.livre = true; tocarSom('explosao', 0.55, a, 1.8); if (pegou) rafaelApanha({ x: a.x - a.ux, y: a.y - a.uy }, G.tira); continue; }
+    const [sx, sy] = telaDe(a.x, a.y, a.z);   // passou do Rafael e saiu da tela: some
+    if ((raf.x - a.x) * a.ux + (raf.y - a.y) * a.uy < 0 && (Math.abs(sx - cam.x) > W / zoom / 2 + 80 || Math.abs(sy - cam.y) > H / zoom / 2 + 80)) acidos.splice(i, 1);
+  }
+}
+function desenharAcido(a) {
+  if (!ACIDO) return;
+  const [w, h] = ACIDO.spr.quadro, k = 1.9 * -EZ[1] / h, explode = a.parou && a.chao < 0.45, poca = a.parou && !explode;   // quadro = 1,9 m de altura
+  const q = !a.parou ? Math.floor(a.t * 10) % 2 : explode ? 2 + Math.floor(a.chao / 0.15) : 5, [x, y] = telaDe(a.x, a.y, poca ? 0 : a.z);
+  ctx.save(); ctx.globalAlpha = poca ? Math.min(1, CHEFE.poca - a.chao) : 1; ctx.translate(x, y);
+  if (!a.parou) ctx.rotate(a.ang);
+  ctx.drawImage(ACIDO.img, q * w, 0, w, h, -w * k / 2, -h * k / 2, w * k, h * k); ctx.restore();
+}
+// risco da garra: meia-lua no chão que o braço varreu (mostra até onde pega)
+function desenharGarras() {
+  for (const z of zumbis) {
+    if (!z.acao || z.acao.tipo !== 'garra' || !z.frente) continue;
+    const G = CHEFE.garra, p = (z.acao.t / G.dur - G.varre[0]) / (G.varre[1] - G.varre[0]); if (p <= 0 || p >= 2.2) continue;
+    const a0 = Math.atan2(z.frente[1], z.frente[0]) - Math.PI / 2, ate = Math.min(1, p) * Math.PI, alfa = p > 1 ? (2.2 - p) / 1.2 : 1;
+    const arco = r => { for (let i = 0; i <= 16; i++) { const a = a0 + ate * i / 16, [x, y] = telaDe(z.x + Math.cos(a) * r, z.y + Math.sin(a) * r, 0.05); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } };
+    ctx.beginPath(); ctx.moveTo(...telaDe(z.x, z.y)); for (let i = 0; i <= 16; i++) { const a = a0 + ate * i / 16; ctx.lineTo(...telaDe(z.x + Math.cos(a) * G.raio, z.y + Math.sin(a) * G.raio)); }
+    ctx.closePath(); ctx.globalAlpha = 0.16 * alfa; ctx.fillStyle = '#c01810'; ctx.fill();
+    ctx.strokeStyle = '#ffd9c8'; for (const [r, l] of [[1, 5], [0.9, 4], [0.8, 3], [0.7, 2]]) { ctx.globalAlpha = 0.6 * alfa * r; ctx.lineWidth = l; ctx.beginPath(); arco(G.raio * r); ctx.stroke(); }
+  }
+  ctx.globalAlpha = 1;
+}
+// brilho vermelho só em volta do lugar do soco (dentro do corpo)
+const tela2 = document.createElement('canvas'), c2 = tela2.getContext('2d');
+function brilhoGolpe(f, r, k) {
+  const [w, h] = f.spr.quadro, g = f.golpe; if (tela2.width !== w || tela2.height !== h) { tela2.width = w; tela2.height = h; }
+  c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, w, h); c2.drawImage(f.img, f.quadro * w, f.linha * h, w, h, 0, 0, w, h);
+  const px = f.spr.pe[0] + g.lado * 40 * (f.espelhar ? -1 : 1), py = f.spr.pe[1] - f.spr.altura_parado * 0.42, R = f.spr.altura_parado * 0.18, gr = c2.createRadialGradient(px, py, 0, px, py, R);
+  gr.addColorStop(0, 'rgba(255,40,20,1)'); gr.addColorStop(1, 'rgba(255,40,20,0)');
+  c2.globalCompositeOperation = 'source-in'; c2.fillStyle = gr; c2.fillRect(0, 0, w, h);
+  const fx = r[0] + f.spr.pe[0] * k; ctx.save(); ctx.globalAlpha = 0.7 * g.forca; ctx.translate(fx, r[1]); if (f.espelhar) ctx.scale(-1, 1);
+  ctx.drawImage(tela2, -f.spr.pe[0] * k, 0, w * k, h * k); ctx.restore();
+}
+// barra de vida dele, embaixo do letreiro da onda
+const elChefe = document.getElementById('chefe');
+function mostrarChefe() {
+  const z = zumbis.find(z => ehChefe(z) && z.estado !== 'morto'); elChefe.hidden = !z;
+  if (z) elChefe.querySelector('i').style.width = Math.max(0, 100 * (1 - z.dano)) + '%';
+}

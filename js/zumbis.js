@@ -16,6 +16,8 @@ const ZTIPOS = {
   gordo: { socos: 5, canos: 3, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.65, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). 5 socos e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
   magro: { socos: 5, canos: 3, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
+  // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
+  chefao: { socos: 40, canos: 24, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.7, passo: 0.5, passoCorre: 0.7 },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
 };
 const ZCFG = {
@@ -53,6 +55,7 @@ const ZCFG = {
 };
 // ONDAS (Carlos 08/12). cada = João/Maria em CADA passagem, chegando em grupos de 1, 2 ou 3.
 // robertos / magrelos: cada = por passagem, total = no mapa todo (passagens sorteadas); depois = s desde o começo da onda; entra 1 a cada 5 s
+// chefoes: igual aos robertos
 // ritmo = outro tempo entre um e outro, em s (João/Maria: 1 por vez em cada passagem; robertos / magrelos: no mapa todo)
 const ONDAS = [
   { cada: 1 },
@@ -64,9 +67,11 @@ const ONDAS = [
   { cada: 10, robertos: { cada: 3, depois: 20 }, magrelos: { total: 2, depois: 45 } },
   { cada: 11, robertos: { cada: 3, depois: 20 }, magrelos: { total: 3, depois: 45 } },
   { cada: 5, ritmo: 2, robertos: { cada: 5, depois: 0, ritmo: 3 }, magrelos: { cada: 3, depois: 0, ritmo: 4 } },
+  { cada: 2, chefoes: { total: 1, depois: 3 } },
 ];
-function dadosDaOnda(n) {   // depois da última: igual a ela, com mais 1 João/Maria por passagem a cada onda
-  const O = ONDAS[Math.min(n, ONDAS.length) - 1]; return { ...O, cada: O.cada + Math.max(0, n - ONDAS.length) };
+function dadosDaOnda(n) {   // da 11 em diante: igual à 9, com mais 1 João/Maria por passagem a cada onda; chefão de novo na 20, 30...
+  if (n <= ONDAS.length) return ONDAS[n - 1];
+  const chefe = n % 10 === 0, O = ONDAS[chefe ? 9 : 8]; return { ...O, cada: O.cada + n - ONDAS.length };
 }
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho, em pé?]
 const ZUMBIS_MAPA = [   // só estes dois (Carlos 08/12)
@@ -80,11 +85,11 @@ function criarZumbis() {
   for (const m of ZUMBIS_MAPA) if (folhaPronta(m)) criarDormindo(m);
 }
 // folhas que baixam depois do JOGAR (todo tipo fora o lento, e quem dorme em pé): esses zumbis só entram quando o desenho chega
-const ZACOES = ['anda', 'corre', 'incha', 'levanta', 'bate', 'apanha', 'parado', 'morre', 'esqueleto', 'arranca'];
+const ZACOES = ['anda', 'corre', 'incha', 'soco', 'mordida', 'garra', 'cuspe', 'levanta', 'bate', 'apanha', 'parado', 'morre', 'esqueleto', 'arranca'];
 const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] && ZFOL[ZTIPOS[t][a]].img);
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {
-  carregarCabeca();
+  carregarCabeca(); carregarAcido();
   const faltam = ZUMBIS_MAPA.filter(m => m[2] !== 'lento' || m[5]), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe]).filter(n => n && !ZFOL[n]));
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}
@@ -123,11 +128,12 @@ function prepararOnda(n) {
     const g = D.ritmo ? 1 : Math.min(faltam, 1 + Math.floor(Math.random() * 3)); faltam -= g;
     for (let i = 0; i < g; i++) fila.push({ t: t + i * 0.3, b, tipo: Math.random() < 0.5 ? 'lento' : 'mulher' });
   }
-  for (const [E, tipo] of [[D.robertos, 'gordo'], [D.magrelos, 'magro']]) if (E) {
+  for (const [E, tipo] of [[D.robertos, 'gordo'], [D.magrelos, 'magro'], [D.chefoes, 'chefao']]) if (E) {
     let portas = []; while (portas.length < (E.total || E.cada * BAR.length)) portas.push(...embaralhar(BAR));
     portas.slice(0, E.total || E.cada * BAR.length).forEach((b, i) => fila.push({ t: E.depois + i * (E.ritmo || K.entreEspeciais), b, tipo }));
   }
   Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso, tempo: 0, comecou: false });
+  sortearKits(n, fila.length);
 }
 const vivosDaOnda = () => zumbis.filter(z => z.deFora && z.estado !== 'morto').length;
 const naCerca = (b, u, fora) => [b.a[0] + b.U[0] * u + b.n[0] * fora, b.a[1] + b.U[1] * u + b.n[1] * fora];   // u = ao longo da cerca; fora > 0 = lado de fora
@@ -147,8 +153,9 @@ function chegarZumbis(dt) {
   while (onda.fila.length && onda.fila[0].t <= onda.tempo) {
     const { b, tipo, dano = 0 } = onda.fila.shift();
     const naFila = u => zumbis.filter(z => z.porta === b && z.u === u && z.estado !== 'morto').length;
-    const u = embaralhar(K.lugares.map(l => l * b.L)).sort((p, q) => naFila(p) - naFila(q))[0];   // o lugar mais vazio da cerca
+    const u = ZTIPOS[tipo].chefe ? b.L / 2 : embaralhar(K.lugares.map(l => l * b.L)).sort((p, q) => naFila(p) - naFila(q))[0];   // o lugar mais vazio da cerca
     const [x, y] = naCerca(b, u, Math.max(K.longe, K.fora + (naFila(u) + 1) * K.fila));
+    if (ZTIPOS[tipo].chefe) anunciar('CHEFÃO');
     zumbis.push({ x, y, tipo: tipoPronto(tipo) ? tipo : 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano });
   }
   if (!onda.fila.length && !vivosDaOnda()) prepararOnda(onda.n + 1);
@@ -214,11 +221,11 @@ function zumbiNaPassagem(z, dt, d) {
 }
 
 function atualizarZumbis(dt) {
-  atualizarTabuas(dt); atualizarCabecas(dt);
+  atualizarTabuas(dt); atualizarCabecas(dt); atualizarAcidos(dt); atualizarKits(dt);
   for (const z of zumbis) {
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') continue;
-    if (z.estado === 'morto') { const q = ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t / ZCFG.tempoMorre * q)); continue; }   // cai e fica no chão
+    if (z.estado === 'morto') { const q = ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); continue; }   // cai e fica no chão
     if (usandoPoder(z)) { atualizarPoder(z, dt); continue; }
     if (z.estado === 'acordando') {
       const dur = z.emPe ? ZCFG.despertar : ZCFG.levantar; z.t += dt;
@@ -227,6 +234,7 @@ function atualizarZumbis(dt) {
       continue;
     }
     const T = ZTIPOS[z.tipo], d = Math.hypot(raf.x - z.x, raf.y - z.y);
+    if (T.chefe) { atualizarChefe(z, dt, d); continue; }
     // ataque / reação ao golpe: fica plantado até terminar
     if (z.acao) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate : ZCFG.tempoApanha;
@@ -273,10 +281,10 @@ function atualizarZumbis(dt) {
   }
   // um não entra no outro
   for (let i = 0; i < zumbis.length; i++) for (let j = i + 1; j < zumbis.length; j++) {
-    const a = zumbis[i], b = zumbis[j], m = ZCFG.raio * 2, dx = b.x - a.x, dy = b.y - a.y;
+    const a = zumbis[i], b = zumbis[j], A = ZTIPOS[a.tipo], B = ZTIPOS[b.tipo], m = (A.raio || ZCFG.raio) + (B.raio || ZCFG.raio), dx = b.x - a.x, dy = b.y - a.y;
     if (dx > m || dx < -m || dy > m || dy < -m || a.estado === 'morto' || b.estado === 'morto') continue;
     const d = Math.hypot(dx, dy);
-    if (d < m && d > 1e-6) { const e = (m - d) / 2; a.x -= dx / d * e; a.y -= dy / d * e; b.x += dx / d * e; b.y += dy / d * e; }
+    if (d < m && d > 1e-6) { const ea = A.chefe ? 0 : B.chefe ? m - d : (m - d) / 2, eb = m - d - ea; a.x -= dx / d * ea; a.y -= dy / d * ea; b.x += dx / d * eb; b.y += dy / d * eb; }   // o chefão não sai do lugar: empurra
   }
 }
 
@@ -304,12 +312,13 @@ function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou '
   if (!alvo) return false;
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;
   if (alvo.estado === 'acordando') alvo.estado = 'cacando';
-  [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
+  if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
   alvo.dano += 1 / ZTIPOS[alvo.tipo][arma];
   tocarSom('soco', 0.95); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999) { if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo); return true; }
+  if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
   alvo.acao = { tipo: 'apanha', t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
@@ -317,7 +326,7 @@ function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou '
 
 // distância mínima entre o Rafael e o zumbi: de pé chega colado; deitado/levantando ocupa mais espaço
 const deitado = z => !z.emPe && (z.estado === 'dormindo' || z.estado === 'acordando');
-const distMinima = z => deitado(z) ? CFG.raio + ZCFG.raio : ZCFG.colado;
+const distMinima = z => deitado(z) ? CFG.raio + ZCFG.raio : ZTIPOS[z.tipo].colado || ZCFG.colado;
 // o Rafael não atravessa zumbi (nem deitado)
 function empurrarRafael() {
   for (const z of zumbis) {
@@ -336,10 +345,10 @@ function figuraZumbi(z) {
   }
   const resto = z.estado === 'morto' && !T.esqueleto && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
-  const nome = z.estado === 'morto' || z.estado === 'jogando' ? T.morre : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? T[z.acao.tipo] : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : T.anda, F = ZFOL[nome];
+  const nome = z.estado === 'morto' || z.estado === 'jogando' ? T.morre : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? T[z.acao.tipo] : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
-  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
+  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, escala: T.escala, golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
     ...resto, ...(z.nasceu < 1.5 ? { alfa: z.nasceu / 1.5 } : {}) };   // surge aos poucos lá fora
 }
 
