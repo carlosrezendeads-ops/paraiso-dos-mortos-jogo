@@ -39,9 +39,17 @@ const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { tr
 // no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
 const EXT_DESENHO = 'webp';
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
+// buscar: se um arquivo empacar (internet ruim), desiste dele em 20 s e pede de novo, até 3 vezes (antes o "carregando" podia travar pra sempre)
+async function buscar(src, tipo = 'blob') {
+  for (let n = 1; ; n++) {
+    const pare = new AbortController(), prazo = setTimeout(() => pare.abort(), 20000);
+    try { const r = await fetch(n === 1 ? src : `${src}?de-novo=${n}`, { signal: pare.signal }); if (!r.ok) throw src; return await r[tipo](); }
+    catch (e) { if (n >= 3) throw src; }
+    finally { clearTimeout(prazo); }
+  }
+}
 async function carregar(src) {
-  const r = await fetch(src); if (!r.ok) throw src;
-  const url = URL.createObjectURL(await r.blob());
+  const url = URL.createObjectURL(await buscar(src));
   return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = url; });
 }
 
@@ -610,9 +618,9 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
 async function iniciar() {
   const bt = document.getElementById('jogar');
   try {
-    C = await (await fetch('assets/cena/cena.json')).json();
+    C = await buscar('assets/cena/cena.json', 'json');
     // fichas dos desenhos: todas ao mesmo tempo (uma por uma demorava segundos)
-    const ficha = async src => { try { const r = await fetch(src); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const ficha = src => buscar(src, 'json').catch(() => null);
     const nz = [...folhasZumbis()];
     const [fr, fz] = await Promise.all([Promise.all(FOLHAS.map(n => ficha(`assets/rafael/rafael-${n}.json`))), Promise.all(nz.map(n => ficha(`assets/zumbis/${n}.json`)))]);
     FOLHAS.forEach((n, i) => { if (fr[i]) FOL[n] = { spr: fr[i] }; });
