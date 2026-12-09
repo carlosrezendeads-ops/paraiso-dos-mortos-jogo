@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-zumbi-magro-baleado.png",
+ "altura_parado": 292.0,
+ "fator_linhas": [
+  1.106,
+  1.132,
+  1.154,
+  1.127,
+  1.077
+ ],
+ "quadro": [
+  189,
+  326
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  101.77606177606177,
+  321.699604743083
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

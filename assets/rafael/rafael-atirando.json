@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-rafael-atirando.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.129,
+  1.129,
+  1.092,
+  1.084,
+  1.071
+ ],
+ "quadro": [
+  202,
+  283
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  70.28215767634855,
+  278.51452282157675
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

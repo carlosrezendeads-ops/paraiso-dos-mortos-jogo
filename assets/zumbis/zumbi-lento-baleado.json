@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-zumbi-lento-baleado.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.071,
+  1.084,
+  1.05,
+  1.019,
+  0.982
+ ],
+ "quadro": [
+  204,
+  304
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  97.30708661417324,
+  300.00796812749
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

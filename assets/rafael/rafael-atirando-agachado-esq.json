@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-rafael-atirando-agachado-esq.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.912,
+  0.865,
+  0.904
+ ],
+ "quadro": [
+  181,
+  205
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  103.16157205240175,
+  201.82488479262673
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

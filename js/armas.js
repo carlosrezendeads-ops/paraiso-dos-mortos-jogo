@@ -1,7 +1,8 @@
 // Paraíso dos Mortos — VIDA ÚTIL DAS ARMAS (Carlos 09/12): vale pra toda arma que tiver 'usos' em ARMAS (zumbis.js).
 // Cada golpe gasta 1 (no ar ou no zumbi). Barrinha no quadradinho do inventário: verde, vermelha dos 20% pra baixo.
 // Acabou: no fim do golpe a arma some da mão e do inventário e fica quebrada no chão (cano: assets/objetos/cano-quebrado).
-// Usa raf, inv, ARMAS, desenharMochila, telaDe, ctx, C, popups, tocarSom (jogo.js / zumbis.js).
+// PISTOLA (Carlos 09/12): não tem vida útil, tem MUNIÇÃO que acaba. Com ela na mão aparece a munição e quantas balas sobram (perto do botão de atacar).
+// Usa raf, inv, ARMAS, desenharMochila, telaDe, ctx, C, popups, tocarSom, solidos, zumbis, golpearZumbis (jogo.js / zumbis.js).
 'use strict';
 
 const USO = { vermelho: 0.2 };   // parte da vida útil em que a barrinha fica vermelha
@@ -12,7 +13,10 @@ const FOLQ = {};                 // desenho de cada arma quebrada: { spr, img }
 const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => {
   try { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}-quebrado.json`, 'json'), carregar(`assets/objetos/${n}-quebrado.${EXT_DESENHO}`)]); FOLQ[n] = { spr, img }; } catch (e) {}
 }));
-const novaArma = n => { if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = ARMAS[n].usos; };   // achou uma arma: vem inteira
+const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
+  if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = ARMAS[n].usos;
+  if (ARMAS[n] && ARMAS[n].municao) { municao += ARMAS[n].municao; mostrarMunicao(); }
+};
 
 // barrinha do quadradinho (HTML), só pra arma que gasta
 function barraUso(item) {
@@ -28,7 +32,7 @@ function gastarArma(n, golpe) {
 }
 function quebrarArma(n) {
   const i = inv.indexOf(n); if (i >= 0) inv[i] = null;
-  if (n === 'cano') raf.comCano = false;
+  if (raf.naMao === n) raf.naMao = null;
   quebradas.push({ x: raf.x, y: raf.y, arma: n, quebrada: true, ang: Math.random() < 0.5 });
   popups.push({ x: raf.x, y: raf.y, txt: `o ${n} quebrou!`, t: -0.4, cor: '#ff8a6a' });
   tocarSom(ARMAS[n].som, 1, null, 0.7); desenharMochila();
@@ -37,4 +41,54 @@ function desenharQuebrada(q) {
   const F = FOLQ[q.arma]; if (!F) return;
   const S = F.spr, k = S.largura * C.px_por_metro / S.quadro[0], [x, y] = telaDe(q.x, q.y);
   ctx.drawImage(F.img, x - S.pe[0] * k, y - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+}
+
+// ---------- PISTOLA ----------
+const TIRO = { clarao: 0.06, altura: 1.3, alturaAgachado: 0.85, frente: 0.6, passo: 0.25 };   // s do fogo; m: altura e distância do cano da arma; m entre as conferidas da linha de tiro
+const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 'atirando'
+let municao = 0, clarao = 0;
+const elMunicao = document.getElementById('municao');
+function mostrarMunicao() {
+  elMunicao.hidden = !armaNaMao().tiro;
+  elMunicao.querySelector('span').textContent = municao; elMunicao.classList.toggle('acabou', municao <= 0);
+  const im = elMunicao.querySelector('img'); if (IC.municao && im.src !== IC.municao) im.src = IC.municao;
+}
+// a bala passa daqui até ali sem bater em parede? (só as caixas: prédios, muros; poste e árvore fina não seguram)
+function linhaLivre(x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / TIRO.passo);
+  const dentro = (c, x, y) => x > c[0] && x < c[1] && y > c[2] && y < c[3];
+  for (const s of solidos) {
+    const c = s.caixa; if (!c || dentro(c, x0, y0)) continue;
+    if (Math.max(x0, x1) < c[0] || Math.min(x0, x1) > c[1] || Math.max(y0, y1) < c[2] || Math.min(y0, y1) > c[3]) continue;
+    for (let i = 1; i < n; i++) if (dentro(c, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
+  }
+  return true;
+}
+// mira sozinha: o zumbi acordado mais perto que dá pra ver, até o alcance
+function alvoDoTiro(alcance) {
+  let alvo = null, melhor = alcance;
+  for (const z of zumbis) {
+    if (!apanhavel(z)) continue;
+    const d = Math.hypot(z.x - raf.x, z.y - raf.y);
+    if (d < melhor && linhaLivre(raf.x, raf.y, z.x, z.y)) { melhor = d; alvo = z; }
+  }
+  return alvo;
+}
+function atirar(A) {
+  const z = municao > 0 ? alvoDoTiro(A.alcance) : null; virarPro(z);
+  raf.soco = { t: 0, arma: A, alvo: z };
+  if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
+  municao--; mostrarMunicao(); clarao = TIRO.clarao;
+  tocarSom(A.uso, 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro);   // tiro acorda e chama os zumbis de longe
+  if (z) golpearZumbis(0, 0, z, A);
+}
+// quadro da folha durante o tiro (p = 0 a 1): coice, volta, mira
+const quadroDoTiro = p => p < 0.35 ? QTIRO.coice : p < 0.65 ? QTIRO.volta : QTIRO.mira;
+// fogo na boca da pistola, por um instante
+function desenharClarao() {
+  if (clarao <= 0) return; clarao -= 1 / 60;
+  const [fx, fy] = frenteDoRafael(), [x, y] = telaDe(raf.x + fx * TIRO.frente, raf.y + fy * TIRO.frente, raf.agachado ? TIRO.alturaAgachado : TIRO.altura);
+  const r = 0.35 * C.px_por_metro, g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffd35aee'); g.addColorStop(1, '#ff7a1a00');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
 }

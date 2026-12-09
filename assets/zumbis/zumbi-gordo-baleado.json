@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-zumbi-gordo-baleado.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.092,
+  1.088,
+  1.05,
+  1.015,
+  0.975
+ ],
+ "quadro": [
+  224,
+  311
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  105.2289156626506,
+  307.86345381526104
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -62,6 +62,12 @@
   #avisoOnda.mostra { animation: aviso 3s ease-out; }
   @keyframes aviso { 0% { opacity: 0; transform: scale(1.5); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
   #atacar.martelo { border-color: #ffd34a; }
+  /* munição da pistola (só com ela na mão): à esquerda do botão de atacar, em cima do agachar */
+  #municao { position: fixed; right: calc(120px + env(safe-area-inset-right)); bottom: calc(84px + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 4px;
+    padding: 2px 10px 2px 4px; background: #0009; border: 1px solid #fff3; border-radius: 14px; color: #ffe9b0; font: bold 17px system-ui, sans-serif; pointer-events: none; z-index: 3; }
+  #municao img { width: 28px; height: 28px; object-fit: contain; }
+  #municao.acabou { color: #ff5a4a; border-color: #ff5a4a88; }
+  #municao[hidden] { display: none; }
   #btMochila { width: 44px; height: 44px; right: calc(41px + env(safe-area-inset-right)); bottom: calc(218px + env(safe-area-inset-bottom)); }
   #agachar { width: 58px; height: 58px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
   /* mochila: quadradinhos embaixo, no meio */
@@ -177,6 +183,7 @@
 <div id="joy"><i></i></div>
 <button id="correr" class="bt"><img alt=""></button>
 <button id="atacar" class="bt"><img alt=""></button>
+<div id="municao" hidden><img alt="Munição"><span>0</span></div>
 <button id="agachar" class="bt"><img alt=""></button>
 <div id="mochila"></div>
 <button id="btMochila" class="bt"><img alt=""></button>

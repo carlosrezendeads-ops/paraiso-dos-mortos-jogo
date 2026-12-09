@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-zumbi-mulher-baleado.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.054,
+  1.067,
+  1.042,
+  1.019,
+  0.975
+ ],
+ "quadro": [
+  204,
+  306
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  103.08812260536398,
+  301.73333333333335
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

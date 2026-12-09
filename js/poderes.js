@@ -1,6 +1,6 @@
 // Paraíso dos Mortos — PODERES dos zumbis (Carlos 08/12)
-// Roberto (gordo): depois dos 5 socos grita e corre atrás do Rafael. Chegou pertinho (ou deu 5 s): para, incha, grita e EXPLODE veneno verde.
-// Magrelo (magro): depois dos 5 socos ajoelha, arranca a CABEÇA e joga em linha reta, até 10 m.
+// Roberto (gordo): depois de morrer na mão (7 socos, 4 canos ou 3 tiros) grita e corre atrás do Rafael. Chegou pertinho (ou deu 5 s): para, incha, grita e EXPLODE veneno verde.
+// Magrelo (magro): depois de morrer na mão (6 socos, 4 canos ou 3 tiros) ajoelha, arranca a CABEÇA e joga em linha reta, até 10 m.
 // Quem tem poder diz no ZTIPOS: poder = 'explode' ou 'cabeca'. Usa zumbis, raf, resolver, telaDe, ctx, C...
 'use strict';
 
@@ -14,7 +14,7 @@ const POD = {
 const cabecas = [];        // voando ou caídas
 let imgCabeca = null, tremor = 0;
 const carregarCabeca = async () => { try { imgCabeca = await carregar(`assets/zumbis/cabeca-magro.${EXT_DESENHO}`); } catch (e) {} };
-const usandoPoder = z => z.estado === 'furioso' || z.estado === 'jogando';   // já levou os 5 socos: não apanha mais nem muda de ideia
+const usandoPoder = z => z.estado === 'furioso' || z.estado === 'jogando';   // já "morreu": não apanha mais nem muda de ideia
 
 function comecarPoder(z) {
   Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
