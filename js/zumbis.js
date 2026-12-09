@@ -23,7 +23,7 @@ const ZTIPOS = {
 // ARMAS (Carlos 09/12): forca = quantos socos vale um golpe. Cano: 2,5 socos; 25% de chance de CRÍTICO, que vale 5
 const ARMAS = {
   soco: { forca: 1, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco' },                                       // s de um golpe; m
-  cano: { forca: 2.5, chance: 0.25, critico: 5, tempo: 0.45, alcance: 1.45, perto: 0.8, som: 'cano' },       // perto = m: com o cano não precisa chegar colado
+  cano: { forca: 2.5, chance: 0.25, critico: 5, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano' },       // perto = m: com o cano não precisa chegar colado
 };
 const armaNaMao = () => raf.comCano ? ARMAS.cano : ARMAS.soco;
 const ZCFG = {
