@@ -218,6 +218,7 @@ function escolherDirecao(sx, sy) {   // ângulo na tela: 0 = direita, cresce pra
 // ---------- controles ----------
 const teclas = new Set();
 addEventListener('keydown', e => {
+  if (pausado()) return;   // salvar.js
   if (!e.repeat && (e.code === 'KeyC' || e.code === 'ControlLeft')) alternarAgachar();
   if (!e.repeat && /^Digit[1-8]$/.test(e.code)) usarItem(BARRA + +e.code[5] - 1);
   if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) abrirMochila();
@@ -289,7 +290,7 @@ function alternarArma(n) { if (raf.soco) return; if (raf.naMao !== n && inv.inde
 let jogando = false;     // já apertou JOGAR
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
-  if (raf.morto) return;
+  if (raf.morto || pausado()) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.soco || raf.chute) return;
@@ -340,8 +341,8 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); criarZumbis(); prepararOnda(1);
-  quadro.iniciado = false; elMorte.classList.remove('aberto');
+  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
+  quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
@@ -408,6 +409,7 @@ function quadro(t) {
   let dt = Math.max(0, Math.min(0.05, (t - tAnt) / 1000 || 0)); tAnt = t;
   fpsN++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
   if (cenaChefao > 0) { cenaChefao -= dt; dt = 0; }   // letreiro do chefão na tela: o jogo espera
+  if (pausado()) dt = 0; else salvarSozinho(dt);      // pausa e progresso salvo: salvar.js
 
   // movimento
   const e = lerEntrada(), m = Math.min(1, Math.hypot(e.x, e.y));
@@ -699,13 +701,14 @@ async function iniciar() {
   mostrarMapa(); addEventListener('resize', montarMapa);
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
-  bt.disabled = false; bt.textContent = 'JOGAR';
+  bt.disabled = false; bt.textContent = 'JOGAR'; const continuar = prepararInicio(bt);   // jogo salvo: CONTINUAR (salvar.js)
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
   cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
-    ligarSons();
-    document.getElementById('inicio').style.display = 'none'; jogando = true;
+    ligarSons(); if (continuar) continuar();
+    perfil.partidas++; salvarPerfil();
+    document.getElementById('inicio').style.display = 'none'; jogando = true; salvarJogo();
     if (window.__musica) __musica.tocar();
     if (ehToque) {
       try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}

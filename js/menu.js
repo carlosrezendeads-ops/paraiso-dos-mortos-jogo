@@ -65,6 +65,7 @@
     menu.classList.toggle('aberto', !!qual);
     if (qual === 'musica') { $('musAtiva').checked = cfg.musica.ativa; $('musVol').value = cfg.musica.volume; $('musVolN').textContent = cfg.musica.volume; $('efeAtiva').checked = cfg.efeitos.ativa; $('efeVol').value = cfg.efeitos.volume; $('efeVolN').textContent = cfg.efeitos.volume; }
   }
+  window.__menu = { mostrar };   // pausa (salvar.js)
   $('btMenu').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); mostrar(menu.classList.contains('aberto') ? null : 'inicio'); });
   menu.addEventListener('pointerdown', e => { if (e.target === menu) mostrar(null); e.stopPropagation(); });
   telaMenu.addEventListener('click', e => {

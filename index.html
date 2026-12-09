@@ -30,7 +30,7 @@
   #correr { width: 58px; height: 58px; right: calc(34px + env(safe-area-inset-right)); bottom: calc(150px + env(safe-area-inset-bottom)); }
   #atacar { width: 96px; height: 96px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
   #atacar.golpe { background: #c33a; }
-  #moedas { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(56px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px;
+  #moedas { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(98px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px;
     padding: 3px 10px 3px 5px; background: #0009; border: 1px solid #fff3; border-radius: 14px; color: #ffd34a; font: bold 16px system-ui, sans-serif; z-index: 5; }
   #moedas i { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2a8, #f2b630 55%, #a8700f); box-shadow: inset 0 0 0 2px #8a5a0a55; }
   #mapa { position: fixed; top: calc(44px + env(safe-area-inset-top)); right: calc(10px + env(safe-area-inset-right)); width: 118px; height: 84px; border: 2px solid #0008; border-radius: 8px; box-shadow: 0 2px 8px #0008; cursor: pointer; }
@@ -119,6 +119,14 @@
     background: #f6b23c; color: #222; }
   #instalar { font-size: 15px; padding: 9px 22px; border: 1px solid #f6b23c; border-radius: 9px; background: transparent; color: #f6b23c; }
   #jogar:disabled { background: #555; color: #999; }
+  #nomeJogador { font: 600 16px system-ui, sans-serif; padding: 8px 12px; width: 200px; text-align: center; border: 1px solid #f6b23c88; border-radius: 8px; background: #0008; color: #eee; }
+  #novoJogo { font-size: 14px; padding: 7px 18px; border: 1px solid #888; border-radius: 8px; background: transparent; color: #bbb; }
+  #novoJogo[hidden] { display: none; }
+  #inicio #perfil { font-size: 13px; color: #999; }
+  /* pausa: ao lado do ☰ */
+  #btPausa { position: fixed; top: calc(5px + env(safe-area-inset-top)); right: calc(54px + env(safe-area-inset-right)); width: 36px; height: 34px; z-index: 6;
+    display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 1px solid #fff4; border-radius: 7px; background: #0009; }
+  #btPausa i { display: block; width: 5px; height: 16px; border-radius: 2px; background: #eee; }
   /* menu de extras (☰) */
   #btMenu { position: fixed; top: calc(5px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); width: 36px; height: 34px; z-index: 6;
     border: 1px solid #fff4; border-radius: 7px; background: #0009; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0; }
@@ -155,11 +163,18 @@
 <body>
 <canvas id="tela"></canvas>
 <button id="btMenu" aria-label="Extras"><i></i><i></i><i></i></button>
+<button id="btPausa" aria-label="Pausar"><i></i><i></i></button>
 <div id="menu"><div id="telaMenu">
   <div data-tela="inicio"><h2>EXTRAS</h2>
     <button class="op" data-ir="musica">🎵 Música e sons</button>
     <button class="op" data-ir="controles">🎮 Controles</button>
     <button class="op voltar" data-ir="">Fechar</button></div>
+  <div data-tela="pausa" hidden><h2>PAUSADO</h2>
+    <button class="op" data-ir="">▶ Continuar</button>
+    <button class="op" data-ir="musica">🎵 Música e sons</button>
+    <button class="op" data-ir="controles">🎮 Controles</button>
+    <button class="op" id="salvarSair">💾 Salvar e sair</button>
+    <p class="obs">O jogo salva sozinho. Ao voltar, você continua no começo da onda em que parou.</p></div>
   <div data-tela="musica" hidden><h2>MÚSICA E SONS</h2>
     <label>Música ligada <input type="checkbox" id="musAtiva"></label>
     <label>Volume <input type="range" id="musVol" min="0" max="100" step="5"> <span id="musVolN">70</span></label>
@@ -198,7 +213,10 @@
   <h1>PARAÍSO DOS MORTOS</h1>
   <p>Protótipo: Rafael andando no trecho do Cacau Show.<br>
      PC: WASD ou setas, Shift corre, C agacha, Espaço ataca, 1 a 8 usa item da barra, M abre a mochila. Celular: arraste o dedo no lado esquerdo; botões à direita; toque no cano na mochila pra pegar/guardar.</p>
+  <input id="nomeJogador" maxlength="16" placeholder="Seu nome" autocomplete="off">
   <button id="jogar" disabled>carregando…</button>
+  <button id="novoJogo" hidden>Novo jogo (apaga o progresso)</button>
+  <p id="perfil"></p>
   <button id="instalar" hidden>📲 Instalar o jogo no celular</button>
 </div>
 <div id="morte"><h1>VOCÊ MORREU</h1><p id="tempoMorte"></p><p id="recorde"></p><button id="deNovo">TENTAR DE NOVO</button></div>
@@ -223,5 +241,6 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/armas.js"></script>
 <script src="js/bau.js"></script>
 <script src="js/menu.js"></script>
+<script src="js/salvar.js"></script>
 </body>
 </html>

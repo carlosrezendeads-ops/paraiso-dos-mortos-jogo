@@ -20,7 +20,7 @@ function comecarPoder(z) {
   Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
   tocarSom('zataque', 0.9, z);
 }
-function morrerZumbi(z, t = 0) { talvezSoltarKit(z); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
+function morrerZumbi(z, t = 0) { talvezSoltarKit(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {
   const antes = z.t, dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy) || 1; z.t += dt;

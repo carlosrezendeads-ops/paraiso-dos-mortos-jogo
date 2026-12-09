@@ -97,7 +97,7 @@ const ZFOL = {};   // nome da folha -> {spr, img}
 const zumbis = [];
 
 function criarZumbis() {
-  for (const m of ZUMBIS_MAPA) if (folhaPronta(m)) criarDormindo(m);
+  for (const m of ZUMBIS_MAPA) if (folhaPronta(m) && !m.morto) criarDormindo(m);   // morto = já matou (jogo salvo: salvar.js)
 }
 // folhas que baixam depois do JOGAR (todo tipo fora o lento, e quem dorme em pé): esses zumbis só entram quando o desenho chega
 const ZACOES = ['anda', 'corre', 'incha', 'soco', 'mordida', 'garra', 'cuspe', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca'];
@@ -105,7 +105,7 @@ const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] &&
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {
   carregarCabeca(); carregarAcido(); carregarRosto();
-  const faltam = ZUMBIS_MAPA.filter(m => m[2] !== 'lento' || m[5]), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe]).filter(n => n && !ZFOL[n]));
+  const faltam = ZUMBIS_MAPA.filter(m => (m[2] !== 'lento' || m[5]) && !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe]).filter(n => n && !ZFOL[n]));
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}
   }));
