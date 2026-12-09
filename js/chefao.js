@@ -132,8 +132,9 @@ function reforcarChefao(dt) {
   onda.reforco -= cada; const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe), um = l => l[Math.floor(Math.random() * l.length)];
   onda.fila.unshift({ t: 0, b: um(BAR), tipo: um(tipos) });
 }
-// barra de vida dele, embaixo do letreiro da onda
+// rosto, nome (BRUTUMOR) e barra de vida dele, embaixo do letreiro da onda
 const elChefe = document.getElementById('chefe');
+const carregarRosto = () => { elChefe.querySelector('img').src = `assets/ui/retrato-chefao.${EXT_DESENHO}`; };   // depois do JOGAR
 function mostrarChefe() {
   const z = zumbis.find(z => ehChefe(z) && z.estado !== 'morto'); elChefe.hidden = !z;
   if (z) elChefe.querySelector('i').style.width = Math.max(0, 100 * (1 - z.dano)) + '%';

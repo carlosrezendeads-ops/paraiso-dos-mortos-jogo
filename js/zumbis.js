@@ -89,7 +89,7 @@ const ZACOES = ['anda', 'corre', 'incha', 'soco', 'mordida', 'garra', 'cuspe', '
 const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] && ZFOL[ZTIPOS[t][a]].img);
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {
-  carregarCabeca(); carregarAcido();
+  carregarCabeca(); carregarAcido(); carregarRosto();
   const faltam = ZUMBIS_MAPA.filter(m => m[2] !== 'lento' || m[5]), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe]).filter(n => n && !ZFOL[n]));
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}

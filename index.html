@@ -40,9 +40,11 @@
   #cenaChefao.mostra { animation: escurece 4s linear, letreiro 4s ease-out; }
   @keyframes escurece { 0% { opacity: 0; } 25%, 72% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes letreiro { 0%, 25% { color: transparent; text-shadow: none; } 38%, 100% { color: #c4170f; text-shadow: 0 0 40px #ff2a1a88; } }
-  #chefe { position: fixed; top: calc(40px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; color: #ff6a55; font: 900 13px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #chefe { position: fixed; top: calc(38px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; color: #ff6a55; font: 900 13px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; }
+  #chefe img { width: 44px; height: 44px; border: 2px solid #b3261b; border-radius: 8px; box-shadow: 0 1px 5px #000a; }
+  #chefe b { display: block; margin-bottom: 2px; letter-spacing: 2px; }
   #chefe[hidden] { display: none; }
-  #chefe span { width: 200px; height: 10px; background: #000b; border: 1px solid #fff6; border-radius: 4px; overflow: hidden; }
+  #chefe span { display: block; width: 200px; height: 10px; background: #000b; border: 1px solid #fff6; border-radius: 4px; overflow: hidden; }
   #chefe i { display: block; height: 100%; background: linear-gradient(#ff5a3c, #8f1208); transition: width .2s; }
   #onda:empty { display: none; }
   #avisoOnda { position: fixed; top: 22%; left: 0; right: 0; text-align: center; color: #d8352b; font: 900 46px system-ui, sans-serif; letter-spacing: 6px;
@@ -147,7 +149,7 @@
 <div id="editor" hidden><span id="edDica"></span>
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
-<div id="onda"></div><div id="cenaChefao">CHEFÃO</div><div id="chefe" hidden><b>CHEFÃO</b><span><i></i></span></div><div id="avisoOnda"></div>
+<div id="onda"></div><div id="cenaChefao">CHEFÃO</div><div id="chefe" hidden><img alt=""><div><b>BRUTUMOR</b><span><i></i></span></div></div><div id="avisoOnda"></div>
 <div id="moedas"><i></i><span>0</span></div>
 <div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b>PARAÍSO DOS MORTOS</b><br><span id="info">carregando…</span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div></div></div>
 <div id="joy"><i></i></div>
