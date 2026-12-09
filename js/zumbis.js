@@ -75,7 +75,7 @@ const ONDAS = [
   { jm: 15, robertos: 3, magrelos: 2, ritmo: 2.5 },
   { jm: 22, robertos: 4, magrelos: 4, ritmo: 2 },
   { jm: 30, robertos: 8, magrelos: 2, ritmo: 1.6 },
-  { jm: 37, robertos: 8, magrelos: 5, ritmo: 1.3 },
+  { jm: 50, robertos: 5, magrelos: 5, ritmo: 1.3 },   // onda 8 = 60 (Carlos 09/12)
   { jm: 34, robertos: 10, magrelos: 6, ritmo: 1.2, correndo: true },
   { chefoes: 1, reforco: 20 },
 ];
