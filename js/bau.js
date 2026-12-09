@@ -1,0 +1,60 @@
+// Paraíso dos Mortos — CAIXA ACHADA NO CENÁRIO (Carlos 09/12): o jogador não começa com o mapa, acha ele numa caixa.
+// Chegou perto: aparece o botão ABRIR; apertou: o Rafael chuta a caixa e a tampa abre. Tocou na caixa aberta: abre a tela com
+// os quadradinhos (igual à mochila); tocou num item: vai pra mochila. A caixa fica no cenário (aberta) depois.
+// Desenho: assets/objetos/caixa.png (2 quadros: fechada, aberta), feito por ferramentas/recortar_caixa.py.
+'use strict';
+
+const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 8 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
+const baus = [{ x: 3.2, y: 7.6, bau: true, aberto: false, itens: ['mapa'] }];
+let FOLBAU = null;
+const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };
+const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
+const bauPerto = () => baus.find(b => Math.hypot(b.x - raf.x, b.y - raf.y) < BAU.perto);
+
+function atualizarBau(dt) {
+  const b = bauPerto();
+  elAbrir.hidden = !(FOLBAU && b && !b.aberto && !raf.chute && !raf.morto);
+  if (!raf.chute) return;
+  const C2 = raf.chute, antes = C2.t; C2.t += dt; virarPro(C2.bau);
+  if (antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
+    C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
+    popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' });
+  }
+  if (C2.t >= BAU.chute) raf.chute = null;
+}
+function chutarBau() {
+  const b = bauPerto(); if (!b || b.aberto || raf.chute || raf.morto) return;
+  if (raf.agachado) alternarAgachar();   // pra chutar, levanta
+  raf.soco = raf.martelo = raf.apanha = null; raf.guarda = 0; raf.chute = { t: 0, bau: b }; elAbrir.hidden = true;
+}
+elAbrir.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); chutarBau(); });
+
+// tocou na caixa aberta (perto dela): abre a tela da caixa. Vem antes do direcional (que pega o lado esquerdo da tela)
+tela.addEventListener('pointerdown', e => {
+  const b = bauPerto(); if (!b || !b.aberto || !FOLBAU || raf.chute) return;
+  const [px, py] = telaDe(b.x, b.y), sx = ((px - cam.x) * zoom + W / 2) / dpr, sy = ((py - cam.y) * zoom + H / 2) / dpr, r = BAU.largura * C.px_por_metro * zoom / dpr;
+  if (Math.abs(e.clientX - sx) > r * 0.7 || e.clientY > sy + r * 0.3 || e.clientY < sy - r * 0.9) return;
+  e.stopImmediatePropagation(); e.preventDefault(); abrirPainelBau(b);
+}, true);
+
+let bauAberto = null;
+function abrirPainelBau(b) {
+  bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
+  let h = ''; for (let i = 0; i < BAU.quadradinhos; i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && IC[it] ? `<img src="${IC[it]}" alt="">` : ''}</div>`; }
+  document.getElementById('itensBau').innerHTML = h;
+}
+elPainelBau.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.target.id === 'fecharBau' || e.target === elPainelBau) return abrirPainelBau(null);
+  const sl = e.target.closest('.slot'); if (!sl || !bauAberto) return;
+  const i = +sl.dataset.i, it = bauAberto.itens[i]; if (!it) return;
+  const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
+  if (livre === undefined) return popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' });
+  inv[livre] = it; bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); abrirPainelBau(bauAberto); mostrarMapa();
+});
+
+function desenharBau(b) {
+  if (!FOLBAU) return;
+  const S = FOLBAU.spr, k = BAU.largura * C.px_por_metro / S.quadro[0], [x, y] = telaDe(b.x, b.y), q = b.aberto ? 1 : 0;
+  ctx.drawImage(FOLBAU.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+}

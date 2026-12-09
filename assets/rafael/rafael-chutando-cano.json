@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-rafael-chutando-cano.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.004,
+  1.075,
+  1.071,
+  1.05,
+  0.971
+ ],
+ "quadro": [
+  214,
+  288
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  77.6138996138996,
+  275.07509881422925
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

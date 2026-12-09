@@ -46,7 +46,7 @@ const ZCFG = {
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
   chegada: { longe: 6, fora: 0.5, dentro: 2.1, fila: 0.85, lugares: [0.2, 0.5, 0.8] },   // m; até 3 lado a lado na cerca, os outros esperam atrás
   // 20 s de descanso antes de cada onda (a lista está em ONDAS). Os que dormem no mapa não contam
-  onda: { descanso: 20, entreGrupos: [6, 10], entreEspeciais: 5 },   // s
+  onda: { descanso: 20 },   // s entre uma onda e outra
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -59,25 +59,25 @@ const ZCFG = {
   mira: 2.5,            // m: apertou socar com zumbi até aqui (perto ou médio perto), o Rafael vira, chega colado nele e soca; mais longe, soca no lugar
   investida: 7, investidaAgachado: 5,   // m/s dessa chegada
 };
-// ONDAS (Carlos 08/12). cada = João/Maria em CADA passagem, chegando em grupos de 1, 2 ou 3.
-// robertos / magrelos: cada = por passagem, total = no mapa todo (passagens sorteadas); depois = s desde o começo da onda; entra 1 a cada 5 s
-// chefoes: igual aos robertos; antes da onda a tela escurece e aparece CHEFÃO. reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
-// ritmo = outro tempo entre um e outro, em s (João/Maria: 1 por vez em cada passagem; robertos / magrelos: no mapa todo)
+// ONDAS (Carlos 09/12): quantos entram em cada onda, no mapa todo, divididos entre as 6 passagens (João/Maria sorteados meio a meio).
+// ritmo = s em média entre um e outro; noFim = Robertos e Magrelos por último; correndo = Robertos já entram correndo e explodem
+// ao levar qualquer golpe, ao encostar no Rafael ou na cerca com tábua (derrubam as tábuas). Onda 1: + os 2 que dormem no mapa = 5.
+// chefoes: antes da onda a tela escurece e aparece CHEFÃO; reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
 const ONDAS = [
-  { cada: 1 },
-  { cada: 2 },
-  { cada: 3 },
-  { cada: 3, robertos: { total: 2, depois: 15 } },
-  { cada: 5, robertos: { cada: 1, depois: 30 } },
-  { cada: 8, robertos: { cada: 2, depois: 20 } },
-  { cada: 10, robertos: { cada: 3, depois: 20 }, magrelos: { total: 2, depois: 45 } },
-  { cada: 11, robertos: { cada: 3, depois: 20 }, magrelos: { total: 3, depois: 45 } },
-  { cada: 5, ritmo: 2, robertos: { cada: 5, depois: 0, ritmo: 3 }, magrelos: { cada: 3, depois: 0, ritmo: 4 } },
-  { cada: 0, chefoes: { total: 1, depois: 0 }, reforco: 20 },
+  { jm: 3, ritmo: 6 },
+  { jm: 7, robertos: 1, ritmo: 4 },
+  { jm: 8, robertos: 2, ritmo: 3.5, noFim: true },
+  { jm: 11, robertos: 2, magrelos: 2, ritmo: 3 },
+  { jm: 15, robertos: 3, magrelos: 2, ritmo: 2.5 },
+  { jm: 22, robertos: 4, magrelos: 4, ritmo: 2 },
+  { jm: 30, robertos: 8, magrelos: 2, ritmo: 1.6 },
+  { jm: 37, robertos: 8, magrelos: 5, ritmo: 1.3 },
+  { jm: 34, robertos: 10, magrelos: 6, ritmo: 1.2, correndo: true },
+  { chefoes: 1, reforco: 20 },
 ];
-function dadosDaOnda(n) {   // da 11 em diante: igual à 9, com mais 1 João/Maria por passagem a cada onda; chefão de novo na 20, 30...
+function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 09/12): igual à 9 com mais 5 João/Maria a cada onda; chefão de novo na 20, 30...
   if (n <= ONDAS.length) return ONDAS[n - 1];
-  const chefe = n % 10 === 0, O = ONDAS[chefe ? 9 : 8]; return { ...O, cada: O.cada + n - ONDAS.length };
+  return n % 10 === 0 ? ONDAS[9] : { ...ONDAS[8], jm: ONDAS[8].jm + 5 * (n - ONDAS.length) };
 }
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho, em pé?]
 const ZUMBIS_MAPA = [   // só estes dois (Carlos 08/12)
@@ -129,15 +129,13 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
-  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [];
-  for (const b of BAR) for (let faltam = D.cada, t = sorteio(0, 3); faltam > 0; t += D.ritmo || sorteio(...K.entreGrupos)) {
-    const g = D.ritmo ? 1 : Math.min(faltam, 1 + Math.floor(Math.random() * 3)); faltam -= g;
-    for (let i = 0; i < g; i++) fila.push({ t: t + i * 0.3, b, tipo: Math.random() < 0.5 ? 'lento' : 'mulher' });
-  }
-  for (const [E, tipo] of [[D.robertos, 'gordo'], [D.magrelos, 'magro'], [D.chefoes, 'chefao']]) if (E) {
-    let portas = []; while (portas.length < (E.total || E.cada * BAR.length)) portas.push(...embaralhar(BAR));
-    portas.slice(0, E.total || E.cada * BAR.length).forEach((b, i) => fila.push({ t: E.depois + i * (E.ritmo || K.entreEspeciais), b, tipo }));
-  }
+  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = (q, tipo) => Array.from({ length: q || 0 }, () => tipo || (Math.random() < 0.5 ? 'lento' : 'mulher'));
+  const comuns = vezes(D.jm), especiais = [...vezes(D.robertos, 'gordo'), ...vezes(D.magrelos, 'magro')];
+  const lista = D.noFim ? [...embaralhar(comuns), ...embaralhar(especiais)] : embaralhar([...comuns, ...especiais]);
+  let portas = [], t = sorteio(0, 2);
+  const porta = () => (portas.length ? portas : (portas = embaralhar(BAR))).pop();   // divide igual entre as passagens
+  for (const tipo of lista) { fila.push({ t, b: porta(), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * sorteio(0.5, 1.5); }
+  for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta(), tipo: 'chefao' });
   Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso, tempo: 0, reforco: 0, comecou: false });
   sortearKits(n, fila.length);
 }
@@ -153,16 +151,18 @@ function chegarZumbis(dt) {
   reforcarChefao(dt);
   // zumbi da onda preso atrás de algo fora da tela chega de novo pela passagem mais perto (senão a onda nunca acabaria)
   for (let i = zumbis.length - 1; i >= 0; i--) {
-    const z = zumbis[i]; if (!z.deFora || z.porta || z.estado === 'morto' || usandoPoder(z)) continue;
+    const z = zumbis[i]; if (!z.deFora || z.porta || z.estado === 'morto' || (usandoPoder(z) && !z.correndo)) continue;
     if (!z.marca || Math.hypot(z.x - z.marca[0], z.y - z.marca[1]) > 1) { z.marca = [z.x, z.y]; z.preso = 0; } else z.preso += dt;
+    if (z.preso > 8 && dist(z) > 14 && z.correndo) { explodir(z, dist(z)); continue; }   // Roberto correndo empacado longe: estoura ali
     if (z.preso > 8 && dist(z) > 14) { zumbis.splice(i, 1); onda.fila.unshift({ t: 0, tipo: z.tipo, dano: z.dano, b: [...BAR].sort((p, q) => Math.hypot(p.mx - raf.x, p.my - raf.y) - Math.hypot(q.mx - raf.x, q.my - raf.y))[0] }); }
   }
   while (onda.fila.length && onda.fila[0].t <= onda.tempo) {
-    const { b, tipo, dano = 0 } = onda.fila.shift();
+    const { b, tipo, dano = 0, correndo } = onda.fila.shift();
     const naFila = u => zumbis.filter(z => z.porta === b && z.u === u && z.estado !== 'morto').length;
     const u = ZTIPOS[tipo].chefe ? b.L / 2 : embaralhar(K.lugares.map(l => l * b.L)).sort((p, q) => naFila(p) - naFila(q))[0];   // o lugar mais vazio da cerca
     const [x, y] = naCerca(b, u, Math.max(K.longe, K.fora + (naFila(u) + 1) * K.fila));
     zumbis.push({ x, y, tipo: tipoPronto(tipo) ? tipo : 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano });
+    if (correndo && tipoPronto(tipo)) Object.assign(zumbis[zumbis.length - 1], { estado: 'furioso', correndo: true, t: POD.explode.raiva, incha: null, pisca: 0, acao: null });
   }
   if (!onda.fila.length && !vivosDaOnda()) prepararOnda(onda.n + 1);
 }
@@ -294,7 +294,7 @@ function atualizarZumbis(dt) {
   }
 }
 
-const apanhavel = z => z.estado !== 'dormindo' && z.estado !== 'morto' && !usandoPoder(z);
+const apanhavel = z => z.estado !== 'dormindo' && z.estado !== 'morto' && (!usandoPoder(z) || z.correndo && z.incha === null);   // Roberto correndo: dá pra acertar (e ele estoura)
 // zumbi acordado mais perto do Rafael (até r metros) — o soco mira nele
 function zumbiMaisPerto(r) {
   let alvo = null, melhor = r;
@@ -316,6 +316,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35) { melhor = d; alvo = z; }
   }
   if (!alvo) return false;
+  if (alvo.correndo) { tocarSom(arma.som, 0.95); explodir(alvo, Math.hypot(alvo.x - raf.x, alvo.y - raf.y)); return true; }   // acertou: estoura na hora
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;
   if (alvo.estado === 'acordando') alvo.estado = 'cacando';
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua

@@ -6,9 +6,9 @@
 
 const POD = {
   // tira = parte da vida CHEIA que vai embora; os dois também envenenam
-  // raiva = s gritando antes de correr; tempo = s até explodir; perto = m: chegou nisso, para; incha = s inchando; raio = m que a explosão pega
+  // raiva = s gritando antes de correr; tempo = s até explodir; encosta = m: Roberto que entra correndo (onda 9) estoura nisso; perto = m: chegou nisso, para; incha = s inchando; raio = m que a explosão pega
   // Rafael anda 3,2 e corre 5,8 m/s: correndo escapa, andando não
-  explode: { raiva: 0.8, tempo: 5, vel: 4.3, passo: 0.55, perto: 1.2, incha: 0.7, raio: 3.5, tira: 0.5, gas: 45 },
+  explode: { raiva: 0.8, tempo: 5, encosta: 0.8, vel: 4.3, passo: 0.55, perto: 1.2, incha: 0.7, raio: 3.5, tira: 0.5, gas: 45 },
   cabeca: { mira: 1.0, solta: 1.4, fim: 1.8, vel: 8, alcance: 10, acerta: 0.5, tira: 0.4, altura: 0.6, some: 8 },   // s: para de mirar / joga / cai morto; m/s; m; m; parte; m; s no chão
 };
 const cabecas = [];        // voando ou caídas
@@ -45,12 +45,14 @@ function atualizarPoder(z, dt) {
   [z.dir, z.espelho] = direcaoDoMundo(dx, dy);
   z.pisca = 0.15 + 0.3 * Math.max(0, Math.sin(z.t * z.t * 3 + z.t * 8));   // pisca cada vez mais rápido
   if (corre < 0) return;
-  if (corre >= P.tempo - P.incha || (!raf.morto && d <= P.perto)) { z.incha = 0; z.quadro = 0; tocarSom('zmorte', 1, z); return; }
+  if (z.correndo) { if (!raf.morto && d <= P.encosta) return explodir(z, d); }   // onda 9: sem limite de tempo, estoura ao encostar
+  else if (corre >= P.tempo - P.incha || (!raf.morto && d <= P.perto)) { z.incha = 0; z.quadro = 0; tocarSom('zmorte', 1, z); return; }
   let ax = z.x, ay = z.y; const v = P.vel * dt, b = z.porta;
   if (!b) { const e = Math.min(v, d); z.x += dx / d * e; z.y += dy / d * e; resolver(z, ZCFG.raio); }
   else {   // ainda na passagem: com tábua não passa (estoura ali mesmo); aberta, entra correndo
     const [tx, ty] = naCerca(b, z.u, b.feitas ? ZCFG.chegada.fora : -ZCFG.chegada.dentro), px = tx - z.x, py = ty - z.y, dd = Math.hypot(px, py), e = Math.min(v, dd);
     if (dd > 0.05) { z.x += px / dd * e; z.y += py / dd * e; } else if (!b.feitas) z.porta = null;
+    else if (z.correndo) { derrubarCerca(b, z); return explodir(z, d); }   // chegou na cerca com tábua: estoura e derruba
   }
   z.dist += Math.max(Math.hypot(z.x - ax, z.y - ay), v * 0.6); z.quadro = 1 + Math.floor(z.dist / P.passo) % 4;   // preso: corre no lugar
 }

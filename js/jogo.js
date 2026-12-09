@@ -34,7 +34,7 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
-const FOLHAS_DEPOIS = ['batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq'];   // baixam depois que o JOGAR aparece
+const FOLHAS_DEPOIS = ['batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq'];   // baixam depois que o JOGAR aparece
 const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const [spr, img] = await Promise.all([fetch(`assets/rafael/rafael-${n}.json`).then(r => r.json()), carregar(`assets/rafael/rafael-${n}.${EXT_DESENHO}`)]); FOL[n] = { spr, img }; } catch (e) {} }));
 // no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
 const EXT_DESENHO = 'webp';
@@ -235,7 +235,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou cano
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'mochila', 'martelo'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'mochila', 'martelo', 'mapa'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -257,7 +257,7 @@ function atualizarIconeAtaque(perto) {
   if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); }
 }
 elMochila.addEventListener('pointerdown', e => { const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault(); usarItem(+sl.dataset.i); });
-function usarItem(i) { if (inv[i] === 'cano') alternarCano(); }
+function usarItem(i) { if (inv[i] === 'cano') alternarCano(); else if (inv[i] === 'mapa') abrirMapaGrande(); }
 function abrirMochila(abrir = !painel.classList.contains('aberto')) { painel.classList.toggle('aberto', abrir); selecionado = null; desenharMochila(); }
 painel.addEventListener('pointerdown', e => {
   e.preventDefault();
@@ -278,7 +278,7 @@ function atacar() {
   if (raf.morto) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
-  if (raf.soco) return;
+  if (raf.soco || raf.chute) return;
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; if (raf.soco.arma.vento) tocarSom(raf.soco.arma.vento, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
   if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
@@ -408,7 +408,8 @@ function quadro(t) {
     }
   } else raf.martelo = null;
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
-  raf.andando = m > 0 && !raf.soco && !raf.martelo;        // socando/martelando: fica plantado
+  atualizarBau(dt);
+  raf.andando = m > 0 && !raf.soco && !raf.martelo && !raf.chute;        // socando/martelando/chutando: fica plantado
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
   if (raf.andando) raf.guarda = 0;                           // andou/correu: sai da posição de luta
@@ -469,6 +470,10 @@ function quadro(t) {
   if (raf.martelo && FOL.martelando) {
     f = 'martelando'; raf.guarda = 0; raf.quadro = Math.floor(raf.martelo.t / CFG.martelada * 5) % 5;
   }
+  if (raf.chute) {   // chutando a caixa (com o cano na mão: folha própria, que tem os lados esquerdos desenhados)
+    const fc = raf.comCano ? 'chutando-cano' : 'chutando';
+    if (FOL[fc]) { f = fc; raf.quadro = Math.min(4, Math.floor(raf.chute.t / BAU.chute * 5)); }
+  }
   if (raf.morto) {
     raf.morto.t += dt; f = 'morrendo'; raf.quadro = Math.min(4, Math.floor(raf.morto.t / CFG.tempoMorre * 5));
     if (raf.morto.t > CFG.tempoMorre + 1) elMorte.classList.add('aberto');
@@ -491,7 +496,7 @@ function quadro(t) {
   const mw = W / zoom / 2, mh = H / zoom / 2;
   cam.x = Math.max(mw, Math.min(C.tamanho[0] - mw, cam.x)); cam.y = Math.max(mh, Math.min(C.tamanho[1] - mh, cam.y));
 
-  desenhar(px, py);
+  desenhar(px, py); desenharMapa(dt);
   info.textContent = `${fps} fps · ${raf.x.toFixed(1)}, ${raf.y.toFixed(1)}`;
   elVida.style.width = (100 * raf.vida / CFG.vida) + '%'; elVida.parentNode.classList.toggle('veneno', raf.veneno > 0);
   barra.style.width = (100 * raf.estamina / CFG.estamina.max) + '%'; barra.classList.toggle('cansado', raf.cansado);
@@ -534,7 +539,7 @@ function desenhar(px, py) {
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
     figs.push({ f, r, pos: zp, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas, ...acidos, ...kits]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão e caixa de vida: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
     figs.push({ solta: s, f: s, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
@@ -557,7 +562,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.solta) return g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.solta) return g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
@@ -630,7 +635,7 @@ async function iniciar() {
     nz.forEach((n, i) => { if (fz[i]) ZFOL[n] = { spr: fz[i] }; });
     SPR = SPR_ANDA = FOL.andando.spr;
     EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
-    montarSolidos(); montarBarricadas(); prepararOnda(1);
+    montarSolidos(); for (const b of baus) solidos.push({ ponto: [b.x, b.y, BAU.solido] }); montarBarricadas(); prepararOnda(1);
     const [nx, ny] = C.blocos, lista = [];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) lista.push(['c', j * nx + i, `assets/cena/chao_${i}_${j}.jpg`]);
     C.objetos.forEach((o, i) => lista.push(['o', i, 'assets/cena/' + o.arq]));
@@ -647,12 +652,13 @@ async function iniciar() {
     }));
   } catch (e) { bt.textContent = 'erro ao carregar: ' + e; return; }
   await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.${EXT_DESENHO}`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
+  mostrarMapa(); addEventListener('resize', montarMapa);
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
   bt.disabled = false; bt.textContent = 'JOGAR';
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  criarZumbis(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  criarZumbis(); carregarBau(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;
