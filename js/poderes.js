@@ -1,0 +1,94 @@
+// Paraíso dos Mortos — PODERES dos zumbis (Carlos 08/12)
+// Roberto (gordo): depois dos 5 socos grita e corre atrás do Rafael. Chegou pertinho (ou deu 5 s): para, incha, grita e EXPLODE veneno verde.
+// Magrelo (magro): depois dos 5 socos ajoelha, arranca a CABEÇA e joga em linha reta, até 10 m.
+// Quem tem poder diz no ZTIPOS: poder = 'explode' ou 'cabeca'. Usa zumbis, raf, resolver, telaDe, ctx, C...
+'use strict';
+
+const POD = {
+  // tira = parte da vida CHEIA que vai embora; os dois também envenenam
+  // raiva = s gritando antes de correr; tempo = s até explodir; perto = m: chegou nisso, para; incha = s inchando; raio = m que a explosão pega
+  // Rafael anda 3,2 e corre 5,8 m/s: correndo escapa, andando não
+  explode: { raiva: 0.8, tempo: 5, vel: 4.3, passo: 0.55, perto: 1.2, incha: 0.7, raio: 3.5, tira: 0.5, gas: 45 },
+  cabeca: { mira: 1.0, solta: 1.4, fim: 1.8, vel: 8, alcance: 10, acerta: 0.5, tira: 0.4, altura: 0.6, some: 8 },   // s: para de mirar / joga / cai morto; m/s; m; m; parte; m; s no chão
+};
+const cabecas = [];        // voando ou caídas
+let imgCabeca = null, tremor = 0;
+const carregarCabeca = async () => { try { imgCabeca = await carregar(`assets/zumbis/cabeca-magro.${EXT_DESENHO}`); } catch (e) {} };
+const usandoPoder = z => z.estado === 'furioso' || z.estado === 'jogando';   // já levou os 5 socos: não apanha mais nem muda de ideia
+
+function comecarPoder(z) {
+  Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
+  tocarSom('zataque', 0.9, z);
+}
+function morrerZumbi(z, t = 0) { Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
+
+function atualizarPoder(z, dt) {
+  const antes = z.t, dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy) || 1; z.t += dt;
+  if (z.estado === 'jogando') {
+    const P = POD.cabeca;
+    if (z.t < P.mira || !z.mira) { z.mira = [dx / d, dy / d]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); }
+    z.quadro = z.t < P.mira / 2 ? 0 : z.t < P.mira ? 1 : z.t < P.solta ? 2 : 3;
+    if (antes < P.mira && z.t >= P.mira) sangrar(z.x, z.y, -dx, -dy);
+    if (antes < P.solta && z.t >= P.solta) {
+      const [ux, uy] = z.mira; tocarSom('zmorte', 0.8, z);
+      cabecas.push({ x: z.x + ux * 0.3, y: z.y + uy * 0.3, z: 1.3, ux, uy, foi: 0, ang: 0, livre: false, chao: 0, lado: telaDe(ux, uy)[0] < telaDe(0, 0)[0] ? -1 : 1 });
+    }
+    if (z.t >= P.fim) morrerZumbi(z, ZCFG.tempoMorre);
+    return;
+  }
+  const P = POD.explode, corre = z.t - P.raiva;
+  if (z.incha !== null) {   // parou: incha, grita e explode
+    z.incha += dt; z.quadro = Math.min(4, Math.floor(z.incha / P.incha * 5)); z.pisca = 0.45 * z.incha / P.incha * (Math.sin(z.incha * 45) > 0);
+    if (z.incha >= P.incha) explodir(z, d);
+    return;
+  }
+  [z.dir, z.espelho] = direcaoDoMundo(dx, dy);
+  z.pisca = 0.15 + 0.3 * Math.max(0, Math.sin(z.t * z.t * 3 + z.t * 8));   // pisca cada vez mais rápido
+  if (corre < 0) return;
+  if (corre >= P.tempo - P.incha || (!raf.morto && d <= P.perto)) { z.incha = 0; z.quadro = 0; tocarSom('zmorte', 1, z); return; }
+  let ax = z.x, ay = z.y; const v = P.vel * dt, b = z.porta;
+  if (!b) { const e = Math.min(v, d); z.x += dx / d * e; z.y += dy / d * e; resolver(z, ZCFG.raio); }
+  else {   // ainda na passagem: com tábua não passa (estoura ali mesmo); aberta, entra correndo
+    const [tx, ty] = naCerca(b, z.u, b.feitas ? ZCFG.chegada.fora : -ZCFG.chegada.dentro), px = tx - z.x, py = ty - z.y, dd = Math.hypot(px, py), e = Math.min(v, dd);
+    if (dd > 0.05) { z.x += px / dd * e; z.y += py / dd * e; } else if (!b.feitas) z.porta = null;
+  }
+  z.dist += Math.max(Math.hypot(z.x - ax, z.y - ay), v * 0.6); z.quadro = 1 + Math.floor(z.dist / P.passo) % 4;   // preso: corre no lugar
+}
+function explodir(z, d) {
+  const P = POD.explode;
+  for (let i = 0; i < 4; i++) sangrar(z.x, z.y, Math.cos(i * 1.57), Math.sin(i * 1.57));
+  for (let i = 0; i < P.gas; i++) {   // nuvem de veneno até onde a explosão pega
+    const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * P.raio;
+    fumacas.push({ x: z.x + Math.cos(a) * r * 0.25, y: z.y + Math.sin(a) * r * 0.25, vx: Math.cos(a) * r * 1.6, vy: Math.sin(a) * r * 1.6, z: 0.2 + Math.random(), r: 0.5 + Math.random() * 0.5, t: 0, sobe: 0.3, forca: 1.7 });
+  }
+  tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15));
+  morrerZumbi(z); z.porta = null;
+  if (d <= P.raio) rafaelApanha(z, P.tira);
+}
+
+const dentroDeSolido = (x, y) => solidos.some(s => s.caixa ? x > s.caixa[0] && x < s.caixa[1] && y > s.caixa[2] && y < s.caixa[3] : Math.hypot(x - s.ponto[0], y - s.ponto[1]) < s.ponto[2]);
+function atualizarCabecas(dt) {
+  tremor = Math.max(0, tremor - dt * 2.5);
+  const P = POD.cabeca;
+  for (let i = cabecas.length - 1; i >= 0; i--) {
+    const c = cabecas[i];
+    if (c.parou) {   // caiu: rola um pouco e fica no chão
+      c.z = Math.max(0.2, c.z - 5 * dt); c.chao += dt;
+      if (c.chao < 0.5) c.ang += c.lado * 7 * (0.5 - c.chao) * dt;
+      if (c.chao > P.some) cabecas.splice(i, 1);
+      continue;
+    }
+    const e = P.vel * dt; c.x += c.ux * e; c.y += c.uy * e; c.foi += e; c.ang += c.lado * 11 * dt;
+    c.z = 0.2 + 1.1 * (1 - (c.foi / P.alcance) ** 2);
+    const bateu = dentroDeSolido(c.x, c.y); if (!bateu) c.livre = true;   // jogada lá de fora da cerca: só bate em algo depois de entrar
+    if (!raf.morto && Math.hypot(raf.x - c.x, raf.y - c.y) < P.acerta) { c.parou = true; tocarSom('soco', 1); rafaelApanha({ x: c.x - c.ux, y: c.y - c.uy }, P.tira); }
+    else if (c.foi >= P.alcance || (bateu && c.livre)) { c.parou = true; sangrar(c.x, c.y, c.ux, c.uy); }
+  }
+}
+function desenharCabeca(c) {
+  if (!imgCabeca) return;
+  const h = POD.cabeca.altura * -EZ[1], w = h * imgCabeca.width / imgCabeca.height, [sx, sy] = telaDe(c.x, c.y), [x, y] = telaDe(c.x, c.y, c.z);
+  ctx.save(); ctx.globalAlpha = 0.3 * Math.min(1, POD.cabeca.some - c.chao); ctx.fillStyle = '#000';
+  ctx.beginPath(); ctx.ellipse(sx, sy, w * 0.4, w * 0.2, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = Math.min(1, POD.cabeca.some - c.chao); ctx.translate(x, y); ctx.rotate(c.ang); ctx.scale(c.lado, 1); ctx.drawImage(imgCabeca, -w / 2, -h / 2, w, h); ctx.restore();
+}

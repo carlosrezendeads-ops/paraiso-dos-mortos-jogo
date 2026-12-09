@@ -36,7 +36,7 @@ addEventListener('pointerdown', () => { if (actx && actx.state !== 'running') ac
 // toca um som do grupo (sorteado, sem repetir o último); de = quem fez o barulho (longe = mais baixo, e do lado certo)
 function tocarSom(grupo, vol = 1, de = null, tom = 1) {
   if (!sonsBuf || !sonsCfg.ativa || actx.state !== 'running') return false;
-  let lado = 0;
+  let lado = 0; if (de && ZTIPOS[de.tipo]) tom *= ZTIPOS[de.tipo].voz || 1;
   if (de) {
     const dx = de.x - raf.x, dy = de.y - raf.y, d = Math.hypot(dx, dy); if (d >= SOM.ouve) return false;
     vol *= (1 - d / SOM.ouve) ** 1.5; lado = Math.max(-0.7, Math.min(0.7, (telaDe(de.x, de.y)[0] - telaDe(raf.x, raf.y)[0]) / (10 * C.px_por_metro)));

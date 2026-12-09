@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-magro-cabeca-v1.png",
+ "altura_parado": 238.0,
+ "fator_linhas": [
+  1.566,
+  1.478,
+  1.497,
+  1.469,
+  1.352
+ ],
+ "quadro": [
+  332,
+  309
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  155.44736842105263,
+  304.19736842105266
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

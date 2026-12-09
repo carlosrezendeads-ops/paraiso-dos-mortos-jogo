@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-magro-esqueleto-v2.png",
+ "altura_parado": 292.0,
+ "fator_linhas": [
+  1.553,
+  1.561,
+  1.578,
+  1.596,
+  1.475
+ ],
+ "quadro": [
+  334,
+  308
+ ],
+ "colunas": 1,
+ "linhas": 5,
+ "pe": [
+  166.34972677595627,
+  303.3191489361702
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "esqueleto"
+ ]
+}

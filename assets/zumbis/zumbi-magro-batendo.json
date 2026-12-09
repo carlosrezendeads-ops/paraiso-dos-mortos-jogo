@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-magro-batendo-v2.png",
+ "altura_parado": 292.0,
+ "fator_linhas": [
+  1.077,
+  1.094,
+  1.081,
+  1.066,
+  1.032
+ ],
+ "quadro": [
+  203,
+  305
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  102.61423220973782,
+  301.6554307116105
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

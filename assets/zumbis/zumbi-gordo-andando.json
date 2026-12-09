@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-gordo-andando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.034,
+  1.019,
+  1.023,
+  1.011,
+  0.935
+ ],
+ "quadro": [
+  216,
+  284
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  97.66539923954372,
+  280.20532319391634
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-gordo-inchando-v1.png",
+ "altura_parado": 255.0,
+ "fator_linhas": [
+  1.164,
+  1.109,
+  1.076,
+  1.032,
+  1.028
+ ],
+ "quadro": [
+  258,
+  273
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  127.75342465753424,
+  269.9113924050633
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

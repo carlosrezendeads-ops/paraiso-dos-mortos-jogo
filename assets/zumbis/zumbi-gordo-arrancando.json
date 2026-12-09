@@ -1,0 +1,40 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-gordo-arrancando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.694,
+  0.662
+ ],
+ "quadro": [
+  233,
+  279
+ ],
+ "colunas": 6,
+ "linhas": 2,
+ "pe": [
+  91.67396593673965,
+  275.985401459854
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "tabua": [
+  [
+   113,
+   101
+  ],
+  [
+   110,
+   79
+  ]
+ ]
+}

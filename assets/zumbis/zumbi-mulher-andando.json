@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-mulher-andando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.023,
+  1.054,
+  1.023,
+  1.015,
+  0.935
+ ],
+ "quadro": [
+  184,
+  283
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  87.53125,
+  279.2713178294574
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -1,0 +1,40 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-magro-arrancando-v1.png",
+ "altura_parado": 292.0,
+ "fator_linhas": [
+  0.728,
+  0.716
+ ],
+ "quadro": [
+  235,
+  301
+ ],
+ "colunas": 6,
+ "linhas": 2,
+ "pe": [
+  97.18627450980392,
+  297.578431372549
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "tabua": [
+  [
+   110,
+   107
+  ],
+  [
+   96,
+   80
+  ]
+ ]
+}

@@ -48,6 +48,7 @@ function atualizarEfeitos(dt) {
   }
   for (let i = fumacas.length - 1; i >= 0; i--) {
     const f = fumacas[i]; f.t += dt; f.z += f.sobe * dt; f.r += 0.18 * dt;
+    if (f.vx !== undefined) { const p = Math.exp(-2.5 * dt); f.x += f.vx * dt; f.y += f.vy * dt; f.vx *= p; f.vy *= p; }   // gás da explosão: espalha e para
     if (f.t > EFE.fumacaDura) fumacas.splice(i, 1);
   }
 }

@@ -1,0 +1,40 @@
+{
+ "fonte": "imagens/2026-12-08-sprite-zumbi-mulher-arrancando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.703,
+  0.677
+ ],
+ "quadro": [
+  247,
+  282
+ ],
+ "colunas": 6,
+ "linhas": 2,
+ "pe": [
+  85.90049751243781,
+  278.91989664082683
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "tabua": [
+  [
+   105,
+   96
+  ],
+  [
+   102,
+   70
+  ]
+ ]
+}

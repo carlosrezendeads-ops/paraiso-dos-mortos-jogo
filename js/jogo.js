@@ -18,7 +18,7 @@ const CFG = {
   tempoMorre: 1.3,       // s caindo; a tela de morte aparece um pouco depois
   guarda: 3,             // s em posição de luta depois de socar (se ficar parado)
   passoAgachado: 0.3,    // metros por quadro agachado
-  estamina: { max: 100, gastoCorrendo: 18, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
+  estamina: { max: 100, gastoCorrendo: 12, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
   limites: [-40, 52, -39, 84],
   martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
   tabuasNoInicio: 4,     // a cerca começa pela metade (4 de 8): os zumbis têm o que arrancar
@@ -35,6 +35,8 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
+// no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
+const EXT_DESENHO = 'webp';
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
 async function carregar(src) {
   const r = await fetch(src); if (!r.ok) throw src;
@@ -157,22 +159,24 @@ function desenharBarricada(b, perto) {
   }
 }
 function resolver(p, r = CFG.raio) {
-  for (let it = 0; it < 3; it++) for (const s of solidos) {
+  let bateu = true;   // não encostou em nada: não precisa repetir
+  for (let it = 0; it < 3 && bateu; it++) { bateu = false; for (const s of solidos) {
     if (s.caixa) {
-      const [x0, x1, y0, y1] = s.caixa;
+      const c = s.caixa, x0 = c[0], x1 = c[1], y0 = c[2], y1 = c[3];
+      if (p.x < x0 - r || p.x > x1 + r || p.y < y0 - r || p.y > y1 + r) continue;   // longe: nem faz a conta
       const nx = Math.max(x0, Math.min(p.x, x1)), ny = Math.max(y0, Math.min(p.y, y1));
       let dx = p.x - nx, dy = p.y - ny, d = Math.hypot(dx, dy);
-      if (d >= r) continue;
+      if (d >= r) continue; bateu = true;
       if (d < 1e-6) {                     // centro dentro da caixa: sai pelo lado mais perto
         const op = [[p.x - x0, -1, 0], [x1 - p.x, 1, 0], [p.y - y0, 0, -1], [y1 - p.y, 0, 1]].sort((a, b) => a[0] - b[0])[0];
         p.x += op[1] * (op[0] + r); p.y += op[2] * (op[0] + r); continue;
       }
       p.x = nx + dx / d * r; p.y = ny + dy / d * r;
     } else {
-      const [x, y, rr] = s.ponto; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy), m = r + rr;
-      if (d < m && d > 1e-6) { p.x = x + dx / d * m; p.y = y + dy / d * m; }
+      const q = s.ponto, x = q[0], y = q[1], m = r + q[2], dx = p.x - x, dy = p.y - y; if (dx > m || dx < -m || dy > m || dy < -m) continue;
+      const d = Math.hypot(dx, dy); if (d < m && d > 1e-6) { p.x = x + dx / d * m; p.y = y + dy / d * m; bateu = true; }
     }
-  }
+  } }
   const [a, b, c, d] = CFG.limites;
   p.x = Math.max(a, Math.min(b, p.x)); p.y = Math.max(c, Math.min(d, p.y));
 }
@@ -285,29 +289,40 @@ function investir(dt) {
 const elOnda = document.getElementById('onda'), elAviso = document.getElementById('avisoOnda');
 function anunciarOnda(n) { elAviso.textContent = 'ONDA ' + n; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
-  const n = onda.faltam + vivosDaOnda(), txt = onda.comecou ? `ONDA ${onda.n} · ${n} ${n === 1 ? 'zumbi' : 'zumbis'}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`;
+  const n = onda.fila.length + vivosDaOnda(), txt = (onda.comecou ? `ONDA ${onda.n} · ${n} ${n === 1 ? 'zumbi' : 'zumbis'}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`) + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
+}
+// TEMPO (Carlos 08/12): conta desde o começo da onda 1; ao morrer mostra quanto aguentou e o recorde (salvo no aparelho)
+let cronometro = 0; const CHAVE_RECORDE = 'paraiso-dos-mortos-recorde';
+const relogio = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function mostrarTempo() {
+  let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
+  const novo = cronometro >= 1 && (!rec || Math.floor(cronometro) > Math.floor(rec.t));
+  if (novo) try { localStorage.setItem(CHAVE_RECORDE, JSON.stringify({ t: cronometro, onda: onda.n })); } catch (e) {}
+  document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou na onda ${onda.n}`;
+  const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
+  el.textContent = novo ? '🏆 NOVO RECORDE!' : rec ? `Recorde: ${relogio(rec.t)} (onda ${rec.onda})` : '';
 }
 function perderVida(n) {
   if (raf.morto) return;
   raf.vida -= n; if (raf.vida > 0.01) return;
-  raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false);
+  raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); mostrarTempo();
   tocarSom('gritomorte', 0.8);
 }
-// recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; moedas, mochila e cercas ficam
+// recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; cercas como no começo (tempo e recorde justos); moedas e mochila ficam
 const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  zumbis.length = pingos.length = manchas.length = fumacas.length = 0; criarZumbis(); onda.devolvidos = []; prepararOnda(1);
+  cronometro = tremor = soltas.length = cabecas.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); criarZumbis(); prepararOnda(1);
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
-function rafaelApanha(z) {
+function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer) {   // tira = parte da vida cheia
   if (raf.morto) return;
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
-  perderVida(CFG.vida / CFG.golpesPraMorrer); if (raf.morto) return virarPro(z);
+  perderVida(CFG.vida * tira); if (raf.morto) return virarPro(z);
   tocarSom('grito', 0.75);
   if (raf.andando || raf.soco || raf.martelo) return;
   raf.apanha = { t: 0 }; raf.guarda = 0; virarPro(z);
@@ -368,7 +383,8 @@ function quadro(t) {
   if (falta && !raf.morto && (segurando || teclas.has('Space')) && !raf.soco) {
     if (!raf.martelo || raf.martelo.b !== cerca) raf.martelo = { b: cerca, t: 0, batidas: 0 };
     const M = raf.martelo, T = CFG.martelada, antes = M.t % T; M.t += dt;
-    if (antes < T * 0.5 && M.t % T >= T * 0.5 || dt >= T) {   // bateu (quadro do golpe)
+    if (antes < T * 0.4 && M.t % T >= T * 0.4 || dt >= T) {   // bateu: 3º quadro, martelo na tábua
+      tocarSom('martelo', 0.8);
       fazerBarulho(raf.x, raf.y, ZCFG.barulho.martelada);
       if (++M.batidas % 3 === 0) {
         cerca.feitas++; cerca.novo = 0.5; moedas += CFG.moedasPorTabua; elMoedas.textContent = moedas;
@@ -400,7 +416,7 @@ function quadro(t) {
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho);
-  if (jogando && !raf.morto) { chegarZumbis(dt); mostrarOnda(); }
+  if (jogando && !raf.morto) { chegarZumbis(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt);
   // estamina: correr gasta; parado/andando volta; agachado volta mais rápido
   const ES = CFG.estamina;
@@ -468,7 +484,8 @@ function quadro(t) {
 
 function desenhar(px, py) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a1c1e'; ctx.fillRect(0, 0, W, H);
-  const ox = Math.round(W / 2 - cam.x * zoom), oy = Math.round(H / 2 - cam.y * zoom);
+  const treme = () => tremor * (Math.random() - 0.5) * 0.35 * C.px_por_metro * zoom;   // explosão perto
+  const ox = Math.round(W / 2 - cam.x * zoom + treme()), oy = Math.round(H / 2 - cam.y * zoom + treme());
   ctx.setTransform(zoom, 0, 0, zoom, ox, oy);
   const vx0 = cam.x - W / zoom / 2, vy0 = cam.y - H / zoom / 2, vx1 = vx0 + W / zoom, vy1 = vy0 + H / zoom;
   // chão
@@ -499,7 +516,12 @@ function desenhar(px, py) {
     if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
     let zp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
-    figs.push({ f, r, pos: zp, chave: z.estado === 'morto' ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || z.estado === 'dormindo' || z.estado === 'acordando' });
+    figs.push({ f, r, pos: zp, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
+  }
+  for (const s of [...soltas, ...cabecas]) {   // tábua jogada fora e cabeça do Magrelo: entra na fila de desenho como uma figura
+    const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
+    for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
+    figs.push({ solta: s, f: s, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
   }
   figs.sort((a, b) => a.chave - b.chave);
   const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
@@ -519,7 +541,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.solta) return g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : desenharCabeca(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); desenharFigura(g.f, g.r, kz, !g.deitado); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
@@ -570,10 +592,11 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
   }
   if (f.alfa !== undefined) ctx.globalAlpha = f.alfa;
   const sx = f.quadro * q[0], sy = f.linha * q[1];
-  if (f.espelhar) {
-    ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1);
-    ctx.drawImage(f.img, sx, sy, q[0], q[1], -f.spr.pe[0] * k, y, w, h); ctx.restore();
-  } else ctx.drawImage(f.img, sx, sy, q[0], q[1], x, y, w, h);
+  for (const brilho of f.pisca > 0 ? [0, f.pisca] : [0]) {   // pisca = desenha de novo por cima, somando luz (Roberto quase explodindo)
+    ctx.save(); if (brilho) { ctx.globalAlpha = brilho; ctx.globalCompositeOperation = 'lighter'; }
+    if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(f.img, sx, sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); ctx.restore();
+  }
   ctx.globalAlpha = 1;
 }
 
@@ -582,22 +605,22 @@ async function iniciar() {
   const bt = document.getElementById('jogar');
   try {
     C = await (await fetch('assets/cena/cena.json')).json();
-    for (const n of FOLHAS) {
-      try { const r = await fetch(`assets/rafael/rafael-${n}.json`); if (r.ok) FOL[n] = { spr: await r.json() }; } catch (e) {}
-    }
-    for (const n of folhasZumbis()) {
-      try { const r = await fetch(`assets/zumbis/${n}.json`); if (r.ok) ZFOL[n] = { spr: await r.json() }; } catch (e) {}
-    }
+    // fichas dos desenhos: todas ao mesmo tempo (uma por uma demorava segundos)
+    const ficha = async src => { try { const r = await fetch(src); return r.ok ? await r.json() : null; } catch (e) { return null; } };
+    const nz = [...folhasZumbis()];
+    const [fr, fz] = await Promise.all([Promise.all(FOLHAS.map(n => ficha(`assets/rafael/rafael-${n}.json`))), Promise.all(nz.map(n => ficha(`assets/zumbis/${n}.json`)))]);
+    FOLHAS.forEach((n, i) => { if (fr[i]) FOL[n] = { spr: fr[i] }; });
+    nz.forEach((n, i) => { if (fz[i]) ZFOL[n] = { spr: fz[i] }; });
     SPR = SPR_ANDA = FOL.andando.spr;
     EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
-    montarSolidos(); montarBarricadas(); criarZumbis();
+    montarSolidos(); montarBarricadas(); prepararOnda(1);
     const [nx, ny] = C.blocos, lista = [];
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) lista.push(['c', j * nx + i, `assets/cena/chao_${i}_${j}.jpg`]);
     C.objetos.forEach((o, i) => lista.push(['o', i, 'assets/cena/' + o.arq]));
-    for (const n in FOL) lista.push(['r', n, `assets/rafael/rafael-${n}.png`]);
-    for (let i = 0; i < 4; i++) lista.push(['t', i, `assets/barricada/tabua-${i + 1}.png`]);
-    lista.push(['t', 'e', 'assets/barricada/estaca.png']);
-    for (const n in ZFOL) lista.push(['z', n, `assets/zumbis/${n}.png`]);
+    for (const n in FOL) lista.push(['r', n, `assets/rafael/rafael-${n}.${EXT_DESENHO}`]);
+    for (let i = 0; i < 4; i++) lista.push(['t', i, `assets/barricada/tabua-${i + 1}.${EXT_DESENHO}`]);
+    lista.push(['t', 'e', `assets/barricada/estaca.${EXT_DESENHO}`]);
+    for (const n in ZFOL) lista.push(['z', n, `assets/zumbis/${n}.${EXT_DESENHO}`]);
     let feitos = 0;
     await Promise.all(lista.map(async ([t, i, src]) => {
       const im = await carregar(src);
@@ -606,12 +629,13 @@ async function iniciar() {
       bt.textContent = `carregando ${Math.round(100 * ++feitos / lista.length)}%`;
     }));
   } catch (e) { bt.textContent = 'erro ao carregar: ' + e; return; }
-  await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.png`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
+  await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.${EXT_DESENHO}`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
   bt.disabled = false; bt.textContent = 'JOGAR';
+  if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  criarZumbis(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;

@@ -42,8 +42,7 @@
     if (isFinite(d)) f = Math.min(f, Math.max(0, (d - t) / FADE));
     a.volume = Math.max(0, Math.min(1, f * cfg.musica.volume / 100));
   }, 50);
-  window.__musica = { tocar() { musica.tocando = true; aplicarMusica(); }, get cfg() { return cfg.musica; }, get estado() { const a = musica.faixas[musica.atual]; return a && { faixa: musica.atual, t: a.currentTime, dur: a.duration, vol: a.volume, pausada: a.paused, carregadas: musica.faixas.length }; } };
-  carregarMusica();
+  window.__musica = { carregar: carregarMusica, tocar() { musica.tocando = true; aplicarMusica(); }, get cfg() { return cfg.musica; }, get estado() { const a = musica.faixas[musica.atual]; return a && { faixa: musica.atual, t: a.currentTime, dur: a.duration, vol: a.volume, pausada: a.paused, carregadas: musica.faixas.length }; } };
 
   // ---------- posição e tamanho dos botões ----------
   function aplicarBotao(id, b) {
