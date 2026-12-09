@@ -4,8 +4,8 @@
 (() => {
   const $ = id => document.getElementById(id);
   const CHAVE = 'paraiso-dos-mortos-config';
-  const EDITAVEIS = ['correr', 'atacar', 'agachar', 'btMochila', 'mochila'];
-  const NOMES = { correr: 'Correr', atacar: 'Atacar', agachar: 'Agachar', btMochila: 'Mochila', mochila: 'Barra de itens' };
+  const EDITAVEIS = ['correr', 'atacar', 'agachar', 'btMochila', 'btKit', 'mochila'];
+  const NOMES = { correr: 'Correr', atacar: 'Atacar', agachar: 'Agachar', btMochila: 'Mochila', btKit: 'Caixinha de remédio', mochila: 'Barra de itens' };
   let cfg = { musica: { ativa: true, volume: 70 }, efeitos: { ...sonsCfg }, botoes: {} };
   try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s) cfg = { ...cfg, ...s, musica: { ...cfg.musica, ...s.musica }, efeitos: { ...cfg.efeitos, ...s.efeitos } }; } catch (e) {}
   const aplicarEfeitos = () => { Object.assign(sonsCfg, cfg.efeitos); volumeSons(); };

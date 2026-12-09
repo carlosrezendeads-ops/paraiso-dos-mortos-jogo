@@ -1,10 +1,23 @@
 // Paraíso dos Mortos — CAIXA DE PRIMEIROS SOCORROS (Carlos 08/12)
-// Cai de um dos zumbis mortos (sorteado) nas ondas 3, 5, 7 (1 caixa) e 9 (2 caixas). Fica girando, subindo e descendo. Pegou: +60% da vida.
-// Com a vida cheia ele não pega (fica guardada ali). A caixa é desenhada em 3D aqui mesmo, sem imagem.
+// Cai de um dos zumbis mortos (sorteado) nas ondas 3, 5, 7 (1 caixa) e 9 (2 caixas). Fica girando, subindo e descendo.
+// Pegou: GUARDA (Carlos 09/12). Aparece o botão da caixinha em cima do da mochila, com a quantidade (2, 3...). Tocou no botão: usa, +60% da vida. A caixa é desenhada em 3D aqui mesmo, sem imagem.
 'use strict';
 
 const KIT = { ondas: { 3: 1, 5: 1, 7: 1, 9: 2 }, cura: 0.6, pega: 0.8, giro: 1.6, sobe: 0.14, caixa: [0.27, 0.15, 0.31] };   // parte da vida cheia; m; rad/s; m; metade da largura, metade da fundura e altura (m)
 const kits = [];
+let kitsGuardados = 0;
+const btKit = document.getElementById('btKit');
+function mostrarKits() {
+  btKit.hidden = !kitsGuardados; btKit.querySelector('b').textContent = kitsGuardados > 1 ? kitsGuardados : '';
+}
+function usarKit() {
+  if (!kitsGuardados || raf.morto || pausado()) return;
+  if (raf.vida >= CFG.vida) return popups.push({ x: raf.x, y: raf.y, txt: 'vida cheia', t: 0, cor: '#ffe28a' });
+  kitsGuardados--; mostrarKits();
+  raf.vida = Math.min(CFG.vida, raf.vida + CFG.vida * KIT.cura); tocarSom('cura', 0.8);
+  popups.push({ x: raf.x, y: raf.y, txt: '+' + KIT.cura * 100 + '% VIDA', t: 0, cor: '#7dff8a' });
+}
+btKit.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); usarKit(); });
 function sortearKits(n, total) {   // qual morte da onda solta a caixa (1ª, 2ª, 3ª...)
   onda.mortes = 0; onda.kits = embaralhar([...Array(total).keys()]).slice(0, KIT.ondas[n] || 0);
 }
@@ -18,9 +31,9 @@ function talvezSoltarKit(z) {
 function atualizarKits(dt) {
   for (let i = kits.length - 1; i >= 0; i--) {
     const k = kits[i]; k.t += dt;
-    if (raf.morto || k.t < 0.5 || raf.vida >= CFG.vida || Math.hypot(raf.x - k.x, raf.y - k.y) > KIT.pega) continue;
-    raf.vida = Math.min(CFG.vida, raf.vida + CFG.vida * KIT.cura); kits.splice(i, 1); tocarSom('cura', 0.8);
-    popups.push({ x: raf.x, y: raf.y, txt: '+' + KIT.cura * 100 + '% VIDA', t: 0, cor: '#7dff8a' });
+    if (raf.morto || k.t < 0.5 || Math.hypot(raf.x - k.x, raf.y - k.y) > KIT.pega) continue;
+    kits.splice(i, 1); kitsGuardados++; mostrarKits(); tocarSom('cura', 0.5, null, 1.4);
+    popups.push({ x: raf.x, y: raf.y, txt: '+1 caixinha de remédio', t: 0, cor: '#7dff8a' });
   }
 }
 // uma face da caixa: 42 x 24 pontos, com a cruz vermelha (frente e trás) ou lisa

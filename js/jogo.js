@@ -17,7 +17,7 @@ const CFG = {
   tempoMorre: 1.3,       // s caindo; a tela de morte aparece um pouco depois
   guarda: 3,             // s em posição de luta depois de socar (se ficar parado)
   passoAgachado: 0.3,    // metros por quadro agachado
-  estamina: { max: 100, gastoCorrendo: 12, volta: 8, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
+  estamina: { max: 100, gastoCorrendo: 12, volta: 8, voltaAndando: 12, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
   limites: [-40, 52, -39, 84],
   martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
   tabuasNoInicio: 4,     // a cerca começa pela metade (4 de 8): os zumbis têm o que arrancar
@@ -222,6 +222,7 @@ addEventListener('keydown', e => {
   if (!e.repeat && (e.code === 'KeyC' || e.code === 'ControlLeft')) alternarAgachar();
   if (!e.repeat && /^Digit[1-8]$/.test(e.code)) usarItem(BARRA + +e.code[5] - 1);
   if (!e.repeat && (e.code === 'KeyM' || e.code === 'KeyI')) abrirMochila();
+  if (!e.repeat && e.code === 'KeyH') usarKit();   // caixinha de remédio guardada
   if (e.code === 'Escape') abrirMochila(false);
   if (!e.repeat && e.code === 'KeyQ' && inv.includes('cano')) alternarArma('cano');
   if (!e.repeat && e.code === 'Space') atacar();
@@ -249,7 +250,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'mochila', 'martelo', 'mapa'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'mochila', 'kit', 'martelo', 'mapa'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -342,6 +343,7 @@ function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
+  continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
@@ -456,9 +458,9 @@ function quadro(t) {
   fazerBarulho(raf.x, raf.y, raf.barulho);
   if (jogando && !raf.morto) { chegarZumbis(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt);
-  // estamina: correr gasta; parado/andando volta; agachado volta mais rápido
+  // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
-  raf.estamina += (raf.correndo ? -ES.gastoCorrendo : raf.agachado ? ES.voltaAgachado : ES.volta) * dt;
+  raf.estamina += (raf.correndo ? -ES.gastoCorrendo : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
   raf.estamina = Math.max(0, Math.min(ES.max, raf.estamina));
   if (raf.estamina <= 0) raf.cansado = true; else if (raf.estamina >= ES.minimoPraCorrer) raf.cansado = false;
   // qual folha
@@ -699,7 +701,7 @@ async function iniciar() {
   } catch (e) { bt.textContent = 'erro ao carregar: ' + e; return; }
   await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.${EXT_DESENHO}`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
   mostrarMapa(); addEventListener('resize', montarMapa);
-  icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila');
+  icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila'); icone('btKit', 'kit');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
   bt.disabled = false; bt.textContent = 'JOGAR'; const continuar = prepararInicio(bt);   // jogo salvo: CONTINUAR (salvar.js)
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece

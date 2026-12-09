@@ -1,7 +1,7 @@
 // Paraíso dos Mortos — PAUSA, PROGRESSO SALVO e PERFIL (Carlos 09/12). Tudo fica no próprio aparelho (localStorage): não precisa de conta.
 // Salva sozinho: a cada SALVO.cada s jogando, no começo de cada onda, ao pausar e quando o app sai da tela.
 // Ao abrir: CONTINUAR volta pro COMEÇO da onda em que parou, com a vida, as moedas, a mochila, as balas, o cano gasto, as cercas e as caixas como estavam.
-// Morreu e fechou: volta como no TENTAR DE NOVO (onda 1, vida cheia; moedas e mochila ficam).
+// Morreu: começa tudo de novo (ZERO): onda 1, sem as armas, itens, balas, caixinhas de remédio e moedas que pegou; caixas fechadas e cheias de novo (Carlos 09/12).
 // Perfil: nome do jogador + números (partidas, zumbis mortos, melhor onda). Usa o que está em jogo.js, zumbis.js, armas.js, bau.js e menu.js.
 'use strict';
 
@@ -23,16 +23,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pausa
 addEventListener('pagehide', () => salvarJogo());
 
 // ---------- salvar ----------
+// o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma
+const ZERO = {
+  versao: SALVO.versao, onda: 1, cronometro: 0, moedas: 0, vida: CFG.vida, pos: INICIO, naMao: null,
+  inv: [...inv], usoArma: { ...usoArma }, municao: 0, kits: 0, cercas: null,
+  baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [],
+};
 function fotoDoJogo() {
-  const morto = !!raf.morto;   // morreu: salva como ficaria no TENTAR DE NOVO
+  if (raf.morto) return { ...ZERO, quando: Date.now() };
   return {
-    versao: SALVO.versao, quando: Date.now(), onda: morto ? 1 : onda.n, cronometro: morto ? 0 : cronometro, moedas,
-    vida: morto ? CFG.vida : raf.vida, pos: morto ? INICIO : [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], usoArma: { ...usoArma }, municao,
-    cercas: BAR.map(b => morto ? Math.min(CFG.tabuasNoInicio, b.tabuas.length) : b.feitas),
+    versao: SALVO.versao, quando: Date.now(), onda: onda.n, cronometro, moedas,
+    vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
+    inv: [...inv], usoArma: { ...usoArma }, municao, kits: kitsGuardados,
+    cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })),
-    mortosDoMapa: morto ? [] : ZUMBIS_MAPA.map((m, i) => i).filter(i => ZUMBIS_MAPA[i].morto || zumbis.some(z => z.mapa === ZUMBIS_MAPA[i] && z.estado === 'morto')),
+    mortosDoMapa: ZUMBIS_MAPA.map((m, i) => i).filter(i => ZUMBIS_MAPA[i].morto || zumbis.some(z => z.mapa === ZUMBIS_MAPA[i] && z.estado === 'morto')),
   };
 }
 function salvarJogo() {
@@ -51,9 +57,9 @@ function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js)
 function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro;
-  inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao;
-  s.cercas.forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
-  s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b); });
+  inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao; kitsGuardados = s.kits || 0; mostrarKits();
+  (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
+  s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas);
   for (const i of s.mortosDoMapa) { const m = ZUMBIS_MAPA[i]; if (!m) continue; m.morto = true; const z = zumbis.find(z => z.mapa === m); if (z) zumbis.splice(zumbis.indexOf(z), 1); }
   prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (10 s de descanso antes)

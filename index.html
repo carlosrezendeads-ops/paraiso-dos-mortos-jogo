@@ -69,6 +69,10 @@
   #municao.acabou { color: #ff5a4a; border-color: #ff5a4a88; }
   #municao[hidden] { display: none; }
   #btMochila { width: 44px; height: 44px; right: calc(41px + env(safe-area-inset-right)); bottom: calc(218px + env(safe-area-inset-bottom)); }
+  /* caixinha de remédio guardada: em cima da mochila, mesmo tamanho; número = quantas tem (de 2 pra cima) */
+  #btKit { width: 44px; height: 44px; right: calc(41px + env(safe-area-inset-right)); bottom: calc(272px + env(safe-area-inset-bottom)); }
+  #btKit[hidden] { display: none; }
+  #btKit b { position: absolute; right: -4px; bottom: -4px; min-width: 18px; font: 800 14px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
   #agachar { width: 58px; height: 58px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
   /* mochila: quadradinhos embaixo, no meio */
   #mochila { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(2px + env(safe-area-inset-bottom));
@@ -145,7 +149,7 @@
   #telaMenu input[type=range] { flex: 1; accent-color: #f6b23c; }
   /* editor de controles */
   body.editando .bt { display: flex; align-items: center; justify-content: center; }
-  body.editando #correr, body.editando #atacar, body.editando #agachar, body.editando #btMochila, body.editando #mochila { outline: 2px dashed #fff8; outline-offset: 3px; cursor: move; }
+  body.editando #correr, body.editando #atacar, body.editando #agachar, body.editando #btMochila, body.editando #btKit, body.editando #mochila { outline: 2px dashed #fff8; outline-offset: 3px; cursor: move; }
   body.editando .selecionado { outline: 3px solid #6fd36f !important; }
   #editor { position: fixed; top: 0; left: 0; right: 0; z-index: 8; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     padding: calc(6px + env(safe-area-inset-top)) 10px 6px; background: #000c; }
@@ -206,6 +210,7 @@
 <button id="agachar" class="bt"><img alt=""></button>
 <div id="mochila"></div>
 <button id="btMochila" class="bt"><img alt=""></button>
+<button id="btKit" class="bt" hidden><img alt=""><b></b></button>
 <div id="painel"><div class="caixa" style="--q: min(52px, calc((100vw - 90px) / 8), calc((100vh - 150px) / 3))">
   <button id="fechar">✕</button>
   <h2>MOCHILA</h2>
