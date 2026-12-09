@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-09-sprite-rafael-batendo-cano-esq.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.172,
+  1.138,
+  1.11
+ ],
+ "quadro": [
+  327,
+  350
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  214.82008368200837,
+  342.8326530612245
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

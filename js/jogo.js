@@ -12,7 +12,6 @@ const CFG = {
   passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)
   escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
   agachado: 1.5,         // m/s andando agachado
-  tempoSoco: 0.3,        // s de um soco (estica e recolhe)
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
   vida: 100, golpesPraMorrer: 6,   // 6 golpes de zumbi matam o Rafael (Carlos 07/12); o veneno tira mais um pouco (EFE)
   tempoMorre: 1.3,       // s caindo; a tela de morte aparece um pouco depois
@@ -35,6 +34,8 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
+const FOLHAS_DEPOIS = ['batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq'];   // baixam depois que o JOGAR aparece
+const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const [spr, img] = await Promise.all([fetch(`assets/rafael/rafael-${n}.json`).then(r => r.json()), carregar(`assets/rafael/rafael-${n}.${EXT_DESENHO}`)]); FOL[n] = { spr, img }; } catch (e) {} }));
 // no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
 const EXT_DESENHO = 'webp';
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
@@ -126,7 +127,7 @@ function montarBarricadas() {
   }
 }
 function barricadaPerto() {   // a cerca que o Rafael alcança (do lado de dentro)
-  if (!raf.comCano && zumbiMaisPerto(1.5)) return null;   // zumbi em cima: o botão soca em vez de martelar
+  if (zumbiMaisPerto(1.5)) return null;   // zumbi em cima: o botão bate em vez de martelar
   for (const b of BAR) {
     const rx = raf.x - b.a[0], ry = raf.y - b.a[1], u = rx * b.U[0] + ry * b.U[1], dn = -(rx * b.n[0] + ry * b.n[1]);
     if (u > 0.1 && u < b.L - 0.1 && dn > -0.2 && dn < 0.75) return b;
@@ -262,21 +263,21 @@ painel.addEventListener('pointerdown', e => {
 });
 document.getElementById('btMochila').addEventListener('pointerdown', e => { e.preventDefault(); abrirMochila(); });
 function alternarAgachar() { raf.agachado = !raf.agachado; btAgachar.classList.toggle('ativo', raf.agachado); }
-function alternarCano() { if (!raf.comCano && inv.indexOf('cano') < BARRA) return; raf.comCano = !raf.comCano; desenharMochila(); }
+function alternarCano() { if (raf.soco) return; if (!raf.comCano && inv.indexOf('cano') < BARRA) return; raf.comCano = !raf.comCano; desenharMochila(); }
 let jogando = false;     // já apertou JOGAR
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
   if (raf.morto) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
-  if (raf.comCano || raf.soco) return;                       // golpe com o cano: vem depois
-  raf.soco = { t: 0, mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; raf.mao = 1 - raf.mao;  // alterna direita / esquerda
+  if (raf.soco) return;
+  raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
-  if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distMinima(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
+  if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
 }
 // investida: anda até o zumbi mirado; para quando encosta ou se algo estiver no caminho
 function investir(dt) {
-  const S = raf.soco, z = S.alvo, dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy), falta = d - distMinima(z);
+  const S = raf.soco, z = S.alvo, dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy), falta = d - distGolpe(z);
   if (falta <= 0.03) { S.indo = false; return; }
   const v = Math.min((raf.agachado ? ZCFG.investidaAgachado : ZCFG.investida) * dt, 0.25, falta);   // 0,25 m por quadro no máximo: não atravessa parede
   const ax = raf.x, ay = raf.y;
@@ -373,7 +374,7 @@ const sobrepoe = (o, r) => o.x < r[0] + r[2] && o.x + o.w > r[0] && o.y < r[1] +
 let tAnt = 0, fpsN = 0, fpsT = 0, fps = 0;
 function quadro(t) {
   requestAnimationFrame(quadro);
-  let dt = Math.min(0.05, (t - tAnt) / 1000 || 0); tAnt = t;
+  let dt = Math.max(0, Math.min(0.05, (t - tAnt) / 1000 || 0)); tAnt = t;
   fpsN++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
   if (cenaChefao > 0) { cenaChefao -= dt; dt = 0; }   // letreiro do chefão na tela: o jogo espera
 
@@ -435,17 +436,17 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) investir(dt);
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
-    const antesSoco = raf.soco.t; raf.soco.t += dt; const T = CFG.tempoSoco;
+    const antesSoco = raf.soco.t; raf.soco.t += dt; const T = raf.soco.arma.tempo;
     if (antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const s8 = OITO.findIndex(([l, e]) => l === raf.dir && e === raf.espelho), ang = s8 * Math.PI / 4;
       const [fx, fy] = mundoDaDirecaoTela(Math.cos(ang), Math.sin(ang)), fd = Math.hypot(fx, fy);
-      golpearZumbis(fx / fd, fy / fd, raf.soco.alvo);
+      golpearZumbis(fx / fd, fy / fd, raf.soco.alvo, raf.soco.arma);
     }
     if (raf.soco.t >= T) { raf.soco = null; raf.guarda = CFG.guarda; }
     else raf.quadro = 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = 0; }
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
-    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : raf.agachado ? 'soco-agachado' : 'soco';
+    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.comCano ? 'batendo-cano' : 'soco') + (raf.agachado ? '-agachado' : '');
     if (FOL[fs]) f = fs;
   }
   if (raf.apanha && (raf.andando || raf.soco || raf.martelo)) raf.apanha = null;   // mexeu: sai da pose
@@ -640,7 +641,7 @@ async function iniciar() {
   bt.disabled = false; bt.textContent = 'JOGAR';
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  criarZumbis(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  criarZumbis(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;

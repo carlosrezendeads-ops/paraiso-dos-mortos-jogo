@@ -8,18 +8,24 @@
 
 // NOMES que o Carlos usa (não aparecem no jogo): lento = João, mulher = Maria, gordo = Roberto, magro = Magrelo. Poderes: poderes.js
 const ZTIPOS = {
-  // socos / canos = quantos golpes matam (combinado com o Carlos 01/11: comum = 5 socos ou 3 canos)
-  lento: { socos: 5, canos: 3, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-lento-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
+  // socos = quantos socos matam; a força de cada arma está em ARMAS
+  lento: { socos: 5, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-lento-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
   // a mulher (Carlos 08/12): mesma força e jeito do lento, outra aparência e voz mais fina; o esqueleto é o mesmo
-  mulher: { socos: 5, canos: 3, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', parado: 'zumbi-mulher-parado' },
+  mulher: { socos: 5, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', parado: 'zumbi-mulher-parado' },
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. 5 socos e ele corre e explode (sobra só o resto no chão)
-  gordo: { socos: 5, canos: 3, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.65, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
+  gordo: { socos: 5, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.65, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). 5 socos e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
-  magro: { socos: 5, canos: 3, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
+  magro: { socos: 5, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
-  chefao: { socos: 40, canos: 24, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.7, passo: 0.5, passoCorre: 0.7 },
+  chefao: { socos: 40, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.7, passo: 0.5, passoCorre: 0.7 },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
 };
+// ARMAS (Carlos 09/12): forca = quantos socos vale um golpe. Cano: 2,5 socos; 25% de chance de CRÍTICO, que vale 5
+const ARMAS = {
+  soco: { forca: 1, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco' },                                       // s de um golpe; m
+  cano: { forca: 2.5, chance: 0.25, critico: 5, tempo: 0.45, alcance: 1.45, perto: 0.8, som: 'cano' },       // perto = m: com o cano não precisa chegar colado
+};
+const armaNaMao = () => raf.comCano ? ARMAS.cano : ARMAS.soco;
 const ZCFG = {
   raio: 0.32,           // m, colisão
   levantar: 2.0,        // s do chão até ficar de pé
@@ -31,7 +37,7 @@ const ZCFG = {
   alcance: 0.5,         // m: o zumbi chega até aqui do Rafael e ataca (era 0,75)
   // barulho do Rafael = raio em metros que acorda/atrai zumbi
   barulho: { andar: 3.5, correr: 11, martelada: 9, tiro: 30 },
-  devagar: 0.6,
+  devagar: 0.6,         // direcional empurrado menos que isso = andando devagar, sem barulho
   tempoBate: 1.1,       // s de um ataque (ergue, avança, agarra, morde, volta)
   esperaBate: 0,        // s a mais entre um ataque e outro (o preparo de 0,5 s já separa)
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
@@ -51,7 +57,6 @@ const ZCFG = {
   empurrao: 0.06,       // m que ele recua ao levar o golpe (Carlos 05/12: só um pouquinho)
   mira: 2.5,            // m: apertou socar com zumbi até aqui (perto ou médio perto), o Rafael vira, chega colado nele e soca; mais longe, soca no lugar
   investida: 7, investidaAgachado: 5,   // m/s dessa chegada
-  alcanceGolpe: 1.15,   // m: até onde o soco do Rafael pega         // direcional empurrado menos que isso = andando devagar, sem barulho
 };
 // ONDAS (Carlos 08/12). cada = João/Maria em CADA passagem, chegando em grupos de 1, 2 ou 3.
 // robertos / magrelos: cada = por passagem, total = no mapa todo (passagens sorteadas); depois = s desde o começo da onda; entra 1 a cada 5 s
@@ -301,8 +306,8 @@ function zumbiMaisPerto(r) {
 }
 
 // soco do Rafael: pega o alvo mirado (se ainda ao alcance) ou o zumbi mais perto na frente dele (fx, fy = direção no mundo)
-function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou 'canos'
-  let alvo = null, melhor = ZCFG.alcanceGolpe;
+function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
+  let alvo = null, melhor = arma.alcance;
   if (mirado && apanhavel(mirado) && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor) alvo = mirado;
   else for (const z of zumbis) {
     if (!apanhavel(z)) continue;
@@ -315,8 +320,10 @@ function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou '
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
-  alvo.dano += 1 / ZTIPOS[alvo.tipo][arma];
-  tocarSom('soco', 0.95); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
+  const critico = Math.random() < (arma.chance || 0);
+  alvo.dano += (critico ? arma.critico : arma.forca) / ZTIPOS[alvo.tipo].socos;
+  if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'CRÍTICO!', t: 0, cor: '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
+  tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999) { if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo); return true; }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
@@ -327,6 +334,7 @@ function golpearZumbis(fx, fy, mirado, arma = 'socos') {   // arma: 'socos' ou '
 // distância mínima entre o Rafael e o zumbi: de pé chega colado; deitado/levantando ocupa mais espaço
 const deitado = z => !z.emPe && (z.estado === 'dormindo' || z.estado === 'acordando');
 const distMinima = z => deitado(z) ? CFG.raio + ZCFG.raio : ZTIPOS[z.tipo].colado || ZCFG.colado;
+const distGolpe = z => Math.max(distMinima(z), armaNaMao().perto);   // até onde ele chega pra bater
 // o Rafael não atravessa zumbi (nem deitado)
 function empurrarRafael() {
   for (const z of zumbis) {
