@@ -71,6 +71,10 @@
     display: flex; align-items: center; justify-content: center; }
   #mochila .slot.na-mao { border-color: #f6b23c; background: #f6b23c33; }
   .slot img { width: 90%; height: 90%; object-fit: contain; pointer-events: none; }
+  /* vida útil da arma (armas.js): barrinha verde embaixo do item, vermelha dos 20% pra baixo */
+  .slot { position: relative; }
+  .slot .uso { position: absolute; left: 10%; bottom: 2px; height: 3px; border-radius: 2px; background: #5fd35f; box-shadow: 0 0 0 1px #0008; pointer-events: none; }
+  .slot .uso.baixo { background: #e8392f; }
   /* tela da mochila: 16 guardados (2 x 8) + os 8 de uso */
   #painel { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 5; }
   #painel.aberto, #painelBau.aberto { display: flex; }
@@ -209,6 +213,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/sons.js"></script>
 <script src="js/mapa.js"></script>
 <script src="js/jogo.js"></script>
+<script src="js/armas.js"></script>
 <script src="js/bau.js"></script>
 <script src="js/menu.js"></script>
 </body>

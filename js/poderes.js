@@ -47,7 +47,7 @@ function atualizarPoder(z, dt) {
   if (corre < 0) return;
   if (z.correndo) { if (!raf.morto && d <= P.encosta) return explodir(z, d); }   // onda 9: sem limite de tempo, estoura ao encostar
   else if (corre >= P.tempo - P.incha || (!raf.morto && d <= P.perto)) { z.incha = 0; z.quadro = 0; tocarSom('zmorte', 1, z); return; }
-  let ax = z.x, ay = z.y; const v = P.vel * dt, b = z.porta;
+  let ax = z.x, ay = z.y; const v = velZumbi(P) * dt, b = z.porta;
   if (!b) { const e = Math.min(v, d); z.x += dx / d * e; z.y += dy / d * e; resolver(z, ZCFG.raio); }
   else {   // ainda na passagem: com tábua não passa (estoura ali mesmo); aberta, entra correndo
     const [tx, ty] = naCerca(b, z.u, b.feitas ? ZCFG.chegada.fora : -ZCFG.chegada.dentro), px = tx - z.x, py = ty - z.y, dd = Math.hypot(px, py), e = Math.min(v, dd);

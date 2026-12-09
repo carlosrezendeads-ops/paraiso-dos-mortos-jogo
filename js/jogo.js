@@ -242,7 +242,7 @@ const inv = Array(24).fill(null); inv[16] = 'cano';
 const BARRA = 16, elMochila = document.getElementById('mochila'), painel = document.getElementById('painel');
 let selecionado = null;
 const slotHTML = i => `<div class="slot${inv[i] === 'cano' && raf.comCano ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
-  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + '</div>';
+  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + barraUso(inv[i]) + '</div>';
 function desenharMochila() {
   let h = ''; for (let i = BARRA; i < 24; i++) h += slotHTML(i); elMochila.innerHTML = h;
   if (painel.classList.contains('aberto')) {
@@ -279,7 +279,7 @@ function atacar() {
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.soco || raf.chute) return;
-  raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; if (raf.soco.arma.vento) tocarSom(raf.soco.arma.vento, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
+  raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; gastarArma(raf.comCano ? 'cano' : 'soco', raf.soco); if (raf.soco.arma.vento) tocarSom(raf.soco.arma.vento, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
   if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
 }
@@ -454,7 +454,7 @@ function quadro(t) {
       const [fx, fy] = mundoDaDirecaoTela(Math.cos(ang), Math.sin(ang)), fd = Math.hypot(fx, fy);
       golpearZumbis(fx / fd, fy / fd, raf.soco.alvo, raf.soco.arma);
     }
-    if (raf.soco.t >= T) { raf.soco = null; raf.guarda = CFG.guarda; }
+    if (raf.soco.t >= T) { const q = raf.soco.quebra; raf.soco = null; raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
     else raf.quadro = 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = 0; }
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
@@ -539,10 +539,10 @@ function desenhar(px, py) {
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
     figs.push({ f, r, pos: zp, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus, ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
-    figs.push({ solta: s, f: s, r, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
+    figs.push({ solta: s, f: s, r, pos: sp, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
   }
   figs.sort((a, b) => a.chave - b.chave);
   // figura de trás que encosta numa da frente não pode entrar depois dela na lista (ex.: zumbi atrás de uma palmeira e o Rafael logo atrás do zumbi)
@@ -569,7 +569,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.solta) return g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
@@ -665,7 +665,7 @@ async function iniciar() {
   bt.disabled = false; bt.textContent = 'JOGAR';
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  criarZumbis(); carregarBau(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;

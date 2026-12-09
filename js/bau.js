@@ -50,7 +50,7 @@ elPainelBau.addEventListener('pointerdown', e => {
   const i = +sl.dataset.i, it = bauAberto.itens[i]; if (!it) return;
   const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
   if (livre === undefined) return popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' });
-  inv[livre] = it; bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); abrirPainelBau(bauAberto); mostrarMapa();
+  inv[livre] = it; novaArma(it); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); abrirPainelBau(bauAberto); mostrarMapa();
 });
 
 function desenharBau(b) {
