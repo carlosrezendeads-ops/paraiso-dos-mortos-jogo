@@ -121,6 +121,17 @@ function brilhoGolpe(f, r, k) {
   const fx = r[0] + f.spr.pe[0] * k; ctx.save(); ctx.globalAlpha = 0.7 * g.forca; ctx.translate(fx, r[1]); if (f.espelhar) ctx.scale(-1, 1);
   ctx.drawImage(tela2, -f.spr.pe[0] * k, 0, w * k, h * k); ctx.restore();
 }
+// a tela escurece, aparece CHEFÃO bem grande e volta pro jogo (parado enquanto isso)
+const elCena = document.getElementById('cenaChefao'), CENA = 4;   // s (a animação no index.html tem o mesmo tempo)
+let cenaChefao = 0;
+function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'); void elCena.offsetWidth; elCena.classList.add('mostra'); tocarSom('zataque', 1, null, 0.45); }
+// enquanto o chefão vive: 1 zumbi de qualquer tipo, por qualquer passagem, a cada 20 s
+function reforcarChefao(dt) {
+  const cada = dadosDaOnda(onda.n).reforco; if (!cada || !(onda.fila.some(f => f.tipo === 'chefao') || zumbis.some(z => ehChefe(z) && z.estado !== 'morto'))) return;
+  if ((onda.reforco = (onda.reforco || 0) + dt) < cada) return;
+  onda.reforco -= cada; const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe), um = l => l[Math.floor(Math.random() * l.length)];
+  onda.fila.unshift({ t: 0, b: um(BAR), tipo: um(tipos) });
+}
 // barra de vida dele, embaixo do letreiro da onda
 const elChefe = document.getElementById('chefe');
 function mostrarChefe() {

@@ -373,8 +373,9 @@ const sobrepoe = (o, r) => o.x < r[0] + r[2] && o.x + o.w > r[0] && o.y < r[1] +
 let tAnt = 0, fpsN = 0, fpsT = 0, fps = 0;
 function quadro(t) {
   requestAnimationFrame(quadro);
-  const dt = Math.min(0.05, (t - tAnt) / 1000 || 0); tAnt = t;
+  let dt = Math.min(0.05, (t - tAnt) / 1000 || 0); tAnt = t;
   fpsN++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
+  if (cenaChefao > 0) { cenaChefao -= dt; dt = 0; }   // letreiro do chefão na tela: o jogo espera
 
   // movimento
   const e = lerEntrada(), m = Math.min(1, Math.hypot(e.x, e.y));

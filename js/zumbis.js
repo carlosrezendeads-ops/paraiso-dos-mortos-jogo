@@ -55,7 +55,7 @@ const ZCFG = {
 };
 // ONDAS (Carlos 08/12). cada = João/Maria em CADA passagem, chegando em grupos de 1, 2 ou 3.
 // robertos / magrelos: cada = por passagem, total = no mapa todo (passagens sorteadas); depois = s desde o começo da onda; entra 1 a cada 5 s
-// chefoes: igual aos robertos
+// chefoes: igual aos robertos; antes da onda a tela escurece e aparece CHEFÃO. reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
 // ritmo = outro tempo entre um e outro, em s (João/Maria: 1 por vez em cada passagem; robertos / magrelos: no mapa todo)
 const ONDAS = [
   { cada: 1 },
@@ -67,7 +67,7 @@ const ONDAS = [
   { cada: 10, robertos: { cada: 3, depois: 20 }, magrelos: { total: 2, depois: 45 } },
   { cada: 11, robertos: { cada: 3, depois: 20 }, magrelos: { total: 3, depois: 45 } },
   { cada: 5, ritmo: 2, robertos: { cada: 5, depois: 0, ritmo: 3 }, magrelos: { cada: 3, depois: 0, ritmo: 4 } },
-  { cada: 2, chefoes: { total: 1, depois: 3 } },
+  { cada: 0, chefoes: { total: 1, depois: 0 }, reforco: 20 },
 ];
 function dadosDaOnda(n) {   // da 11 em diante: igual à 9, com mais 1 João/Maria por passagem a cada onda; chefão de novo na 20, 30...
   if (n <= ONDAS.length) return ONDAS[n - 1];
@@ -132,7 +132,7 @@ function prepararOnda(n) {
     let portas = []; while (portas.length < (E.total || E.cada * BAR.length)) portas.push(...embaralhar(BAR));
     portas.slice(0, E.total || E.cada * BAR.length).forEach((b, i) => fila.push({ t: E.depois + i * (E.ritmo || K.entreEspeciais), b, tipo }));
   }
-  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso, tempo: 0, comecou: false });
+  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso, tempo: 0, reforco: 0, comecou: false });
   sortearKits(n, fila.length);
 }
 const vivosDaOnda = () => zumbis.filter(z => z.deFora && z.estado !== 'morto').length;
@@ -142,8 +142,9 @@ function chegarZumbis(dt) {
   const mortos = zumbis.filter(z => z.estado === 'morto'), some = z => zumbis.splice(zumbis.indexOf(z), 1);
   if (mortos.length > ZCFG.maxCorpos) { mortos.sort((a, b) => b.t - a.t); const v = mortos.find(z => dist(z) > 20) || (mortos.length > ZCFG.limiteCorpos && mortos[0]); if (v) some(v); }
   for (const z of mortos) if (!ZTIPOS[z.tipo].esqueleto && z.t > ZCFG.esqueleto + ZCFG.viraEsqueleto) some(z);   // resto da explosão
-  if (!onda.comecou) { if ((onda.t -= dt) > 0) return; onda.comecou = true; anunciarOnda(onda.n); }
+  if (!onda.comecou) { if ((onda.t -= dt) > 0) return; onda.comecou = true; if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); return; }
   onda.tempo += dt;
+  reforcarChefao(dt);
   // zumbi da onda preso atrás de algo fora da tela chega de novo pela passagem mais perto (senão a onda nunca acabaria)
   for (let i = zumbis.length - 1; i >= 0; i--) {
     const z = zumbis[i]; if (!z.deFora || z.porta || z.estado === 'morto' || usandoPoder(z)) continue;
@@ -155,7 +156,6 @@ function chegarZumbis(dt) {
     const naFila = u => zumbis.filter(z => z.porta === b && z.u === u && z.estado !== 'morto').length;
     const u = ZTIPOS[tipo].chefe ? b.L / 2 : embaralhar(K.lugares.map(l => l * b.L)).sort((p, q) => naFila(p) - naFila(q))[0];   // o lugar mais vazio da cerca
     const [x, y] = naCerca(b, u, Math.max(K.longe, K.fora + (naFila(u) + 1) * K.fila));
-    if (ZTIPOS[tipo].chefe) anunciar('CHEFÃO');
     zumbis.push({ x, y, tipo: tipoPronto(tipo) ? tipo : 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano });
   }
   if (!onda.fila.length && !vivosDaOnda()) prepararOnda(onda.n + 1);
