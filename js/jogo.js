@@ -569,7 +569,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
