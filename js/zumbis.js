@@ -13,8 +13,9 @@ const ZTIPOS = {
   lento: { socos: 5, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-lento-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
   // a mulher (Carlos 08/12): mesma força e jeito do lento, outra aparência e voz mais fina; o esqueleto é o mesmo
   mulher: { socos: 5, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', parado: 'zumbi-mulher-parado' },
+  // ganho = velocidade que ele ganha por onda, se for diferente dos outros (Carlos 09/12: Roberto +5% por onda a partir da 4, andando e correndo)
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. 5 socos e ele corre e explode (sobra só o resto no chão)
-  gordo: { socos: 5, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
+  gordo: { socos: 5, poder: 'explode', ganho: { aPartir: 4, velPorOnda: 0.05 }, voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). 5 socos e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
   magro: { socos: 5, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
@@ -129,8 +130,8 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 
 // ---------- chegada pelas passagens ----------
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
-const ondasExtras = () => Math.max(0, onda.n - ZCFG.onda.aPartir + 1);   // onda 3 = 1, onda 4 = 2...
-const velZumbi = T => T.vel * (1 + ZCFG.onda.velPorOnda * ondasExtras());
+const ondasExtras = (aPartir = ZCFG.onda.aPartir) => Math.max(0, onda.n - aPartir + 1);   // onda 3 = 1, onda 4 = 2...
+const velZumbi = (T, vel = T.vel) => { const G = T.ganho || ZCFG.onda; return vel * (1 + G.velPorOnda * ondasExtras(G.aPartir)); };   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => 1 + ZCFG.onda.ataquePorOnda * ondasExtras();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
