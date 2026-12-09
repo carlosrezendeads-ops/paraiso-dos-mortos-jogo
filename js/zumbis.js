@@ -7,23 +7,24 @@
 'use strict';
 
 // NOMES que o Carlos usa (não aparecem no jogo): lento = João, mulher = Maria, gordo = Roberto, magro = Magrelo. Poderes: poderes.js
+// vel = andar em m/s (Carlos 09/12: +15% em todos)
 const ZTIPOS = {
   // socos = quantos socos matam; a força de cada arma está em ARMAS
-  lento: { socos: 5, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-lento-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
+  lento: { socos: 5, morre: 'zumbi-lento-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-lento-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-lento-andando', levanta: 'zumbi-lento-levantando', bate: 'zumbi-lento-batendo', apanha: 'zumbi-lento-apanhando', parado: 'zumbi-lento-parado' },
   // a mulher (Carlos 08/12): mesma força e jeito do lento, outra aparência e voz mais fina; o esqueleto é o mesmo
-  mulher: { socos: 5, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', parado: 'zumbi-mulher-parado' },
+  mulher: { socos: 5, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', parado: 'zumbi-mulher-parado' },
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. 5 socos e ele corre e explode (sobra só o resto no chão)
-  gordo: { socos: 5, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.65, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
+  gordo: { socos: 5, poder: 'explode', voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). 5 socos e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
-  magro: { socos: 5, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.85, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
+  magro: { socos: 5, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', parado: 'zumbi-magro-parado' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
-  chefao: { socos: 40, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.7, passo: 0.5, passoCorre: 0.7 },
+  chefao: { socos: 40, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.805, passo: 0.5, passoCorre: 0.7 },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
 };
 // ARMAS (Carlos 09/12): forca = quantos socos vale um golpe. Cano: 2,5 socos; 25% de chance de CRÍTICO, que vale 5
 const ARMAS = {
   soco: { forca: 1, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco' },                                       // s de um golpe; m
-  cano: { forca: 2.5, chance: 0.25, critico: 5, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano' },       // perto = m: com o cano não precisa chegar colado
+  cano: { forca: 2.5, chance: 0.25, critico: 5, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', vento: 'vento' },   // vento = o cano cortando o ar (toca mesmo errando)       // perto = m: com o cano não precisa chegar colado
 };
 const armaNaMao = () => raf.comCano ? ARMAS.cano : ARMAS.soco;
 const ZCFG = {

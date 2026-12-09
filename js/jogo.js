@@ -279,7 +279,7 @@ function atacar() {
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.soco) return;
-  raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
+  raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; if (raf.soco.arma.vento) tocarSom(raf.soco.arma.vento, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
   if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
 }
@@ -330,8 +330,11 @@ function recomecar() {
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
-function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer) {   // tira = parte da vida cheia
+// celular vibra quando ele leva dano (Carlos 09/12): golpe comum 0,4 s; explosão ou chefão 1,5 s (iPhone não deixa site vibrar)
+const vibrar = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
+function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // tira = parte da vida cheia; forte = explosão ou golpe do chefão
   if (raf.morto) return;
+  vibrar(forte || ehChefe(z) ? 1500 : 400);
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
   perderVida(CFG.vida * tira); if (raf.morto) return virarPro(z);
   tocarSom('grito', 0.75);

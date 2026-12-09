@@ -63,7 +63,7 @@ function explodir(z, d) {
   }
   tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15));
   morrerZumbi(z); z.porta = null;
-  if (d <= P.raio) rafaelApanha(z, P.tira);
+  if (d <= P.raio) rafaelApanha(z, P.tira, true);
 }
 
 const dentroDeSolido = (x, y) => solidos.some(s => s.caixa ? x > s.caixa[0] && x < s.caixa[1] && y > s.caixa[2] && y < s.caixa[3] : Math.hypot(x - s.ponto[0], y - s.ponto[1]) < s.ponto[2]);

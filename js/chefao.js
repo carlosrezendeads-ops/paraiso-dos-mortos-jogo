@@ -22,7 +22,7 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
 const acidos = [];
 let ACIDO = null;
 const carregarAcido = async () => { try { const [spr, img] = await Promise.all([fetch('assets/zumbis/acido.json').then(r => r.json()), carregar(`assets/zumbis/acido.${EXT_DESENHO}`)]); ACIDO = { spr, img }; } catch (e) {} };
-const ehChefe = z => !!ZTIPOS[z.tipo].chefe;
+const ehChefe = z => !!(ZTIPOS[z.tipo] || {}).chefe;
 
 function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
@@ -84,7 +84,7 @@ function atualizarAcidos(dt) {
     const e = G.vel * dt; a.x += a.ux * e; a.y += a.uy * e; a.foi += e; a.z = Math.max(1.1, G.boca - a.foi * 0.9);
     const bateu = dentroDeSolido(a.x, a.y); if (!bateu) a.livre = true;
     const pegou = !raf.morto && Math.hypot(raf.x - a.x, raf.y - a.y) < G.acerta;
-    if (pegou || (bateu && a.livre)) { a.parou = pegou ? 'rafael' : 'coisa'; a.x -= a.ux * 0.2; a.y -= a.uy * 0.2; a.livre = true; tocarSom('explosao', 0.55, a, 1.8); if (pegou) rafaelApanha({ x: a.x - a.ux, y: a.y - a.uy }, G.tira); continue; }
+    if (pegou || (bateu && a.livre)) { a.parou = pegou ? 'rafael' : 'coisa'; a.x -= a.ux * 0.2; a.y -= a.uy * 0.2; a.livre = true; tocarSom('explosao', 0.55, a, 1.8); if (pegou) rafaelApanha({ x: a.x - a.ux, y: a.y - a.uy }, G.tira, true); continue; }
     const [sx, sy] = telaDe(a.x, a.y, a.z);   // passou do Rafael e saiu da tela: some
     if ((raf.x - a.x) * a.ux + (raf.y - a.y) * a.uy < 0 && (Math.abs(sx - cam.x) > W / zoom / 2 + 80 || Math.abs(sy - cam.y) > H / zoom / 2 + 80)) acidos.splice(i, 1);
   }
