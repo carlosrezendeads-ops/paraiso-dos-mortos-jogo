@@ -286,8 +286,8 @@ function atualizarZumbis(dt) {
     else if (z.deFora || z.estado === 'cacando' && d < ZCFG.perde) z.ultimo = [raf.x, raf.y];
     let andou = 0;
     if (z.estado === 'cacando' && z.ultimo) {
-      const [tx, ty] = z.ultimo, dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);
-      const pare = z.deFora || d < ZCFG.perde ? ZCFG.alcance : 0.3;
+      const via = passagem(z, z.ultimo), [tx, ty] = via, dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);   // via: a porta da loja, se o Rafael está do outro lado da parede (lojas.js)
+      const pare = via !== z.ultimo ? 0.05 : z.deFora || d < ZCFG.perde ? ZCFG.alcance : 0.3;
       if (dd > pare) {
         const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * dt, dd - pare);
         z.x += dx / dd * v; z.y += dy / dd * v; resolver(z, ZCFG.raio);

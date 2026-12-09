@@ -77,7 +77,7 @@ function mundoDaDirecaoTela(sx, sy) {            // direção na tela -> direç�
 const solidos = [];   // {caixa:[x0,x1,y0,y1]} ou {ponto:[x,y,r]}
 function montarSolidos() {
   for (const o of C.objetos) {
-    if (o.caixa) solidos.push({ caixa: o.caixa });
+    if (o.caixa && !o.loja) solidos.push({ caixa: o.caixa });   // loja que dá pra entrar: paredes e móveis (lojas.js)
     else if (o.ponto && o.ponto[2] > 0) solidos.push({ ponto: o.ponto });
   }
   // GP: vagas e cobertura solar andáveis até a frente da loja; pilares da cobertura
@@ -398,7 +398,7 @@ function rafaelAtras(o, p = raf) {   // o objeto esconde o Rafael (ou o zumbi p)
   let cx = o.caixa, px = p.x, py = p.y;
   if (o.grupo === 'gp') { if (dentroCoberturaGP(p)) return false; cx = [0, 52, 0, 37]; }
   if (o.grupo === 'posto') cx = [-2, 34, 39.5, 78];   // atrás de qualquer parte do posto: ele fica transparente
-  if (cx) { const [x0, x1, y0, y1] = cx; return (px > x1 && py <= y1) || (py < y0 && px >= x0); }
+  if (cx) { const [x0, x1, y0, y1] = cx; if (o.loja && px > x0 && px < x1 && py > y0 && py < y1) return true; return (px > x1 && py <= y1) || (py < y0 && px >= x0); }
   if (o.ponto) return (py - px) < (o.ponto[1] - o.ponto[0]);
   return false;
 }
@@ -546,12 +546,14 @@ function desenhar(px, py) {
   const rr = [px - SPR.pe[0] * k, py - SPR.pe[1] * k, fw * k, fh * k];
   // em que ponto da lista ele entra: antes da 1ª peça que o esconde
   let pos = C.objetos.length;
+  const dentro = lojaDe(raf), noComodo = lojaPronta(dentro) ? dentro : null;   // dentro de loja (lojas.js): telhado some, paredes da frente a 15%
   const perto = barricadaPerto(); let atrasCerca = false; const tampa = new Set();   // prédios que tampam o Rafael ficam transparentes
   for (let i = 0; i < C.objetos.length; i++) {
     const o = C.objetos[i]; if (!sobrepoe(o, rr) || !rafaelAtras(o)) continue;
     if (pos === C.objetos.length) pos = i;
     if (o.caixa || o.grupo) tampa.add(o.grupo || i);
   }
+  if (noComodo) { pos = noComodo.idx; tampa.delete(noComodo.idx); }
   // zumbis: cada um entra na lista antes da 1ª peça que o esconde; no mesmo ponto, quem está mais pra trás vem primeiro
   const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, figs = [{ raf: true, r: rr, pos, chave: raf.y - raf.x }];
   for (const z of zumbis) {
@@ -561,13 +563,15 @@ function desenhar(px, py) {
     if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
     let zp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, z)) { zp = i; break; } }
-    figs.push({ f, r, pos: zp, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
+    const zDentro = noComodo && lojaDe(z) === noComodo; if (zDentro) zp = noComodo.idx;
+    figs.push({ f, r, pos: zp, dentro: zDentro, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
   for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus, ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
     figs.push({ solta: s, f: s, r, pos: sp, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
   }
+  if (noComodo) figs.push(...figurasDaLoja(noComodo, noComodo.idx));
   figs.sort((a, b) => a.chave - b.chave);
   // figura de trás que encosta numa da frente não pode entrar depois dela na lista (ex.: zumbi atrás de uma palmeira e o Rafael logo atrás do zumbi)
   const objEntre = (r, a, b) => { for (let i = a; i < b; i++) if (sobrepoe(C.objetos[i], r)) return true; return false; };
@@ -576,6 +580,7 @@ function desenhar(px, py) {
     const A = figs[i], Bf = figs[j];
     if (A.pos > Bf.pos && encosta(A.r, Bf.r) && !objEntre(A.r, Bf.pos, A.pos)) A.pos = Bf.pos;
   }
+  if (noComodo) for (const g of figs) if (g.raf || g.dentro) g.pos = noComodo.idx;   // o que está no cômodo fica no cômodo (depois do chão dele)
   const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
   // cercas: na vez delas na lista; perto do Rafael, antes ou depois dele conforme quem está na frente
   const antes = [], depois = [];
@@ -593,14 +598,16 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
+    if (noComodo && i === noComodo.idx) desenharParte(noComodo.casca);   // chão e paredes do fundo, por baixo de quem está lá dentro
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
     for (const g of figs) if (g.pos === i && !g.lado) { if (g.raf) desenharRafael(rr, k, 1); else desenharZ(g); }
     for (const [j, b] of depois) if (j === i) desenharBarricada(b, b === perto);
     for (const g of figs) if (g.pos === i && g.lado === 1) desenharZ(g);
     const o = C.objetos[i]; if (!o) continue;
+    if (noComodo && i === noComodo.idx) { escuroDaLoja(noComodo); desenharParte(noComodo.paredes, LOJA.paredes); continue; }   // sem telhado; paredes da frente a 15%
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
     ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
     if (imgsObj[i]) ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);   // peça longe que ainda está chegando
@@ -681,7 +688,7 @@ async function iniciar() {
     nz.forEach((n, i) => { if (fz[i]) ZFOL[n] = { spr: fz[i] }; });
     SPR = SPR_ANDA = FOL.andando.spr;
     EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
-    montarSolidos(); for (const b of baus) solidos.push({ ponto: [b.x, b.y, BAU.solido] }); montarBarricadas(); prepararOnda(1);
+    await carregarLojas(); montarSolidos(); solidosDasLojas(); for (const b of baus) solidos.push({ ponto: [b.x, b.y, BAU.solido] }); montarBarricadas(); prepararOnda(1);
     // cenário (09/12): antes do JOGAR só o chão e as peças perto de onde o Rafael começa; o resto baixa depois (cenarioDepois)
     const [nx, ny] = C.blocos, B = C.bloco, lista = [], [sx, sy] = telaDe(...INICIO), m = CFG.metrosNaTela * C.px_por_metro * 0.8;
     const perto = (x, y, w, h) => x < sx + m && x + w > sx - m && y < sy + m && y + h > sy - m;
@@ -706,7 +713,7 @@ async function iniciar() {
   bt.disabled = false; bt.textContent = 'JOGAR'; const continuar = prepararInicio(bt);   // jogo salvo: CONTINUAR (salvar.js)
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons(); if (continuar) continuar();
     perfil.partidas++; salvarPerfil();
