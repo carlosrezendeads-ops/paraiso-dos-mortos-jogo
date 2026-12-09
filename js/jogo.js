@@ -39,14 +39,26 @@ const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { tr
 // no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
 const EXT_DESENHO = 'webp';
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
-// buscar: se um arquivo empacar (internet ruim), desiste dele em 20 s e pede de novo, até 3 vezes (antes o "carregando" podia travar pra sempre)
+// buscar (09/12): no máximo BAIXA.juntos arquivos ao mesmo tempo (os outros esperam a vez). Só pede de novo o arquivo que ficar
+// BAIXA.parado s sem chegar nada; demorar não é problema (antes: 20 s no total, e com internet fraca o telhado do GP nunca chegava e dava erro)
+const BAIXA = { juntos: 8, parado: 15, vezes: 5 };
+let baixando = 0; const filaBaixa = [];
+const vezDeBaixar = () => baixando < BAIXA.juntos ? (baixando++, Promise.resolve()) : new Promise(ok => filaBaixa.push(ok));
+const acabouDeBaixar = () => { const prox = filaBaixa.shift(); if (prox) prox(); else baixando--; };
 async function buscar(src, tipo = 'blob') {
-  for (let n = 1; ; n++) {
-    const pare = new AbortController(), prazo = setTimeout(() => pare.abort(), 20000);
-    try { const r = await fetch(n === 1 ? src : `${src}?de-novo=${n}`, { signal: pare.signal }); if (!r.ok) throw src; return await r[tipo](); }
-    catch (e) { if (n >= 3) throw src; }
-    finally { clearTimeout(prazo); }
-  }
+  await vezDeBaixar();
+  try {
+    for (let n = 1; ; n++) {
+      const pare = new AbortController(); let prazo; const vigia = () => { clearTimeout(prazo); prazo = setTimeout(() => pare.abort(), BAIXA.parado * 1000); };
+      try {
+        vigia(); const r = await fetch(n === 1 ? src : `${src}?de-novo=${n}`, { signal: pare.signal }); if (!r.ok) throw src;
+        const ler = r.body.getReader(), partes = [];
+        for (;;) { const { done, value } = await ler.read(); if (done) break; partes.push(value); vigia(); }   // chegou um pedaço: o prazo recomeça
+        return await new Response(new Blob(partes, { type: r.headers.get('content-type') || '' }))[tipo]();
+      } catch (e) { if (n >= BAIXA.vezes) throw src; }
+      finally { clearTimeout(prazo); }
+    }
+  } finally { acabouDeBaixar(); }
 }
 async function carregar(src) {
   const url = URL.createObjectURL(await buscar(src));
@@ -579,7 +591,7 @@ function desenhar(px, py) {
     const o = C.objetos[i]; if (!o) continue;
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
     ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
-    ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);
+    if (imgsObj[i]) ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);   // peça longe que ainda está chegando
   }
   ctx.globalAlpha = 1;
   const atrasChefe = figs.some(g => g.f && g.f.escala && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
@@ -630,6 +642,20 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
 }
 
 // ---------- início ----------
+// peças do cenário que baixam depois do JOGAR: sempre a mais perto do Rafael primeiro; quando chega tudo, o mapa (se ele tiver) é refeito
+const cenaDepois = [];
+const guardarCena = (t, i, im) => { if (t === 'c') imgsChao[i] = im; else imgsObj[i] = im; };
+function cenarioDepois() {
+  let faltam = cenaDepois.length;
+  const proxima = () => {
+    if (!cenaDepois.length) return;
+    const [px, py] = telaDe(raf.x, raf.y); let k = 0, melhor = Infinity;
+    cenaDepois.forEach(([, , , x, y], j) => { const d = (x - px) ** 2 + (y - py) ** 2; if (d < melhor) { melhor = d; k = j; } });
+    const [t, i, src] = cenaDepois.splice(k, 1)[0];
+    carregar(src).then(im => guardarCena(t, i, im), () => {}).then(() => { if (--faltam === 0 && temMapa()) montarMapa(); proxima(); });
+  };
+  for (let n = 0; n < BAIXA.juntos; n++) proxima();
+}
 async function iniciar() {
   const bt = document.getElementById('jogar');
   try {
@@ -643,9 +669,11 @@ async function iniciar() {
     SPR = SPR_ANDA = FOL.andando.spr;
     EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
     montarSolidos(); for (const b of baus) solidos.push({ ponto: [b.x, b.y, BAU.solido] }); montarBarricadas(); prepararOnda(1);
-    const [nx, ny] = C.blocos, lista = [];
-    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) lista.push(['c', j * nx + i, `assets/cena/chao_${i}_${j}.jpg`]);
-    C.objetos.forEach((o, i) => lista.push(['o', i, 'assets/cena/' + o.arq]));
+    // cenário (09/12): antes do JOGAR só o chão e as peças perto de onde o Rafael começa; o resto baixa depois (cenarioDepois)
+    const [nx, ny] = C.blocos, B = C.bloco, lista = [], [sx, sy] = telaDe(...INICIO), m = CFG.metrosNaTela * C.px_por_metro * 0.8;
+    const perto = (x, y, w, h) => x < sx + m && x + w > sx - m && y < sy + m && y + h > sy - m;
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) (perto(i * B, j * B, B, B) ? lista : cenaDepois).push(['c', j * nx + i, `assets/cena/chao_${i}_${j}.jpg`, (i + 0.5) * B, (j + 0.5) * B]);
+    C.objetos.forEach((o, i) => (perto(o.x, o.y, o.w, o.h) ? lista : cenaDepois).push(['o', i, 'assets/cena/' + o.arq, o.x + o.w / 2, o.y + o.h]));
     for (const n in FOL) lista.push(['r', n, `assets/rafael/rafael-${n}.${EXT_DESENHO}`]);
     for (let i = 0; i < 4; i++) lista.push(['t', i, `assets/barricada/tabua-${i + 1}.${EXT_DESENHO}`]);
     lista.push(['t', 'e', `assets/barricada/estaca.${EXT_DESENHO}`]);
@@ -653,7 +681,7 @@ async function iniciar() {
     let feitos = 0;
     await Promise.all(lista.map(async ([t, i, src]) => {
       const im = await carregar(src);
-      if (t === 'c') imgsChao[i] = im; else if (t === 'o') imgsObj[i] = im;
+      if (t === 'c' || t === 'o') guardarCena(t, i, im);
       else if (t === 'z') ZFOL[i].img = im; else if (t === 't') { if (i === 'e') imgEstaca = im; else TAB[i] = im; } else FOL[i].img = im;
       bt.textContent = `carregando ${Math.round(100 * ++feitos / lista.length)}%`;
     }));
@@ -665,7 +693,7 @@ async function iniciar() {
   bt.disabled = false; bt.textContent = 'JOGAR';
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
+  cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons();   // depois que o JOGAR aparece: não atrasa a abertura
   bt.onclick = async () => {
     ligarSons();
     document.getElementById('inicio').style.display = 'none'; jogando = true;
