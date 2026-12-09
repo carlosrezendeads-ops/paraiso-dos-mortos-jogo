@@ -529,7 +529,7 @@ function desenhar(px, py) {
     if (o.caixa || o.grupo) tampa.add(o.grupo || i);
   }
   // zumbis: cada um entra na lista antes da 1ª peça que o esconde; no mesmo ponto, quem está mais pra trás vem primeiro
-  const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, figs = [{ raf: true, pos, chave: raf.y - raf.x }];
+  const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, figs = [{ raf: true, r: rr, pos, chave: raf.y - raf.x }];
   for (const z of zumbis) {
     const f = figuraZumbi(z); if (!f) continue;
     const [zx, zy] = telaDe(z.x, z.y), q = f.spr.quadro, ke = kz * (f.escala || 1);
@@ -542,9 +542,16 @@ function desenhar(px, py) {
   for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
-    figs.push({ solta: s, f: s, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
+    figs.push({ solta: s, f: s, r, pos: sp, chave: s.chao ? -1e8 : s.y - s.x });
   }
   figs.sort((a, b) => a.chave - b.chave);
+  // figura de trás que encosta numa da frente não pode entrar depois dela na lista (ex.: zumbi atrás de uma palmeira e o Rafael logo atrás do zumbi)
+  const objEntre = (r, a, b) => { for (let i = a; i < b; i++) if (sobrepoe(C.objetos[i], r)) return true; return false; };
+  const encosta = (a, b) => a[0] < b[0] + b[2] && a[0] + a[2] > b[0] && a[1] < b[1] + b[3] && a[1] + a[3] > b[1];
+  for (let j = 1; j < figs.length; j++) for (let i = 0; i < j; i++) {
+    const A = figs[i], Bf = figs[j];
+    if (A.pos > Bf.pos && encosta(A.r, Bf.r) && !objEntre(A.r, Bf.pos, A.pos)) A.pos = Bf.pos;
+  }
   const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
   // cercas: na vez delas na lista; perto do Rafael, antes ou depois dele conforme quem está na frente
   const antes = [], depois = [];
