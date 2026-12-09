@@ -133,15 +133,16 @@
   #btMenu i { display: block; width: 18px; height: 3px; border-radius: 2px; background: #eee; }
   #menu { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 7; }
   #menu.aberto { display: flex; }
-  #telaMenu { background: #2b2a24f2; border: 2px solid #8a7a52; border-radius: 10px; padding: 14px 18px 16px; min-width: 250px; color: #eee; }
-  #telaMenu h2 { margin: 0 0 12px; font-size: 17px; color: #f6b23c; letter-spacing: 1px; }
-  #telaMenu .op { display: block; width: 100%; margin: 7px 0; padding: 11px 14px; text-align: left; font: 600 16px system-ui, sans-serif;
-    color: #eee; background: #0006; border: 1px solid #fff2; border-radius: 7px; }
-  #telaMenu .op.voltar { text-align: center; color: #bbb; font-weight: 400; }
-  #telaMenu label { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 12px 0; font-size: 15px; }
+  #telaMenu { background: #2b2a24f2; border: 2px solid #8a7a52; border-radius: 10px; padding: 16px 20px 18px; min-width: 260px; color: #eee; text-align: center; }
+  #telaMenu h2 { margin: 0 0 14px; font-size: 19px; color: #f6b23c; letter-spacing: 2px; }
+  /* opções em cartão: texto no centro, sem ícone */
+  #telaMenu .op { display: block; width: 100%; margin: 9px 0; padding: 13px 18px; text-align: center; font: 700 17px system-ui, sans-serif; letter-spacing: .5px;
+    color: #eee; background: linear-gradient(#4a4536, #34312a); border: 1px solid #a8945f; border-radius: 10px; box-shadow: 0 3px 0 #0008; }
+  #telaMenu .op:active { transform: translateY(2px); box-shadow: 0 1px 0 #0008; }
+  #telaMenu .op.voltar { color: #bbb; font-weight: 400; background: #0006; border-color: #fff2; box-shadow: none; }
+  #telaMenu label { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0; font-size: 15px; }
   #telaMenu input[type=checkbox] { width: 22px; height: 22px; accent-color: #f6b23c; }
   #telaMenu input[type=range] { flex: 1; accent-color: #f6b23c; }
-  #telaMenu .obs { font-size: 12px; color: #999; margin: 4px 0 0; }
   /* editor de controles */
   body.editando .bt { display: flex; align-items: center; justify-content: center; }
   body.editando #correr, body.editando #atacar, body.editando #agachar, body.editando #btMochila, body.editando #mochila { outline: 2px dashed #fff8; outline-offset: 3px; cursor: move; }
@@ -166,21 +167,24 @@
 <button id="btPausa" aria-label="Pausar"><i></i><i></i></button>
 <div id="menu"><div id="telaMenu">
   <div data-tela="inicio"><h2>EXTRAS</h2>
-    <button class="op" data-ir="musica">🎵 Música e sons</button>
-    <button class="op" data-ir="controles">🎮 Controles</button>
+    <button class="op" data-ir="musica">Música e sons</button>
+    <button class="op" data-ir="controles">Controles</button>
     <button class="op voltar" data-ir="">Fechar</button></div>
   <div data-tela="pausa" hidden><h2>PAUSADO</h2>
-    <button class="op" data-ir="">▶ Continuar</button>
-    <button class="op" data-ir="musica">🎵 Música e sons</button>
-    <button class="op" data-ir="controles">🎮 Controles</button>
-    <button class="op" id="salvarSair">💾 Salvar e sair</button>
-    <p class="obs">O jogo salva sozinho. Ao voltar, você continua no começo da onda em que parou.</p></div>
+    <button class="op" data-ir="">Continuar</button>
+    <button class="op" id="salvarSair">Salvar e sair</button>
+    <button class="op" data-ir="opcoes">Opções</button>
+    <button class="op" id="menuPrincipal">Menu principal</button></div>
+  <div data-tela="opcoes" hidden><h2>OPÇÕES</h2>
+    <button class="op" data-ir="musica">Música e sons</button>
+    <button class="op" data-ir="controles">Controles</button>
+    <button class="op voltar" data-ir="pausa">Voltar</button></div>
   <div data-tela="musica" hidden><h2>MÚSICA E SONS</h2>
     <label>Música ligada <input type="checkbox" id="musAtiva"></label>
     <label>Volume <input type="range" id="musVol" min="0" max="100" step="5"> <span id="musVolN">70</span></label>
     <label>Sons do jogo ligados <input type="checkbox" id="efeAtiva"></label>
     <label>Volume <input type="range" id="efeVol" min="0" max="100" step="5"> <span id="efeVolN">80</span></label>
-    <button class="op voltar" data-ir="inicio">Voltar</button></div>
+    <button class="op voltar" data-ir="volta">Voltar</button></div>
 </div></div>
 <div id="editor" hidden><span id="edDica"></span>
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>

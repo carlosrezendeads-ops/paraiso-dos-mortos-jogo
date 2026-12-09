@@ -60,7 +60,11 @@
 
   // ---------- menu ----------
   const menu = $('menu'), telaMenu = $('telaMenu');
+  let tela = null, antes = 'inicio';   // "Voltar" da música volta pra tela de onde veio (extras ou opções da pausa)
   function mostrar(qual) {
+    if (qual === 'volta') qual = antes;
+    else if (qual === 'musica') antes = tela || 'inicio';
+    tela = qual;
     for (const s of telaMenu.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== qual;
     menu.classList.toggle('aberto', !!qual);
     if (qual === 'musica') { $('musAtiva').checked = cfg.musica.ativa; $('musVol').value = cfg.musica.volume; $('musVolN').textContent = cfg.musica.volume; $('efeAtiva').checked = cfg.efeitos.ativa; $('efeVol').value = cfg.efeitos.volume; $('efeVolN').textContent = cfg.efeitos.volume; }

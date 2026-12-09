@@ -4,7 +4,7 @@
 // Desenho: assets/objetos/caixa.png (2 quadros: fechada, aberta), feito por ferramentas/recortar_caixa.py.
 'use strict';
 
-const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 8 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
+const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola'] }];   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 let FOLBAU = null;
 const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };
