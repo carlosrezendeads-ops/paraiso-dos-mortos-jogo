@@ -40,9 +40,9 @@
   #mapaGrande .moldura { position: relative; border: 3px solid #8a7a52; border-radius: 10px; box-shadow: 0 4px 20px #000; overflow: hidden; }
   #telaMapa { display: block; }
   #fecharMapa, #fecharBau { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 6px; background: #000a; color: #fff; font-size: 20px; }
-  #btAbrir { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(62px + env(safe-area-inset-bottom)); padding: 9px 26px; border: 2px solid #f6b23c; border-radius: 8px;
+  #btAbrir, #btDestrancar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(62px + env(safe-area-inset-bottom)); padding: 9px 26px; border: 2px solid #f6b23c; border-radius: 8px;
     background: #2b2a24ee; color: #f6b23c; font: 900 17px system-ui, sans-serif; letter-spacing: 2px; z-index: 4; }
-  #btAbrir[hidden] { display: none; }
+  #btAbrir[hidden], #btDestrancar[hidden] { display: none; }
   #onda { position: fixed; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); padding: 3px 12px; background: #0009; border: 1px solid #fff3;
     border-radius: 14px; color: #eee; font: bold 14px system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
   #cenaChefao { position: fixed; inset: 0; z-index: 8; background: #000; display: flex; align-items: center; justify-content: center; color: transparent; opacity: 0; pointer-events: none;
@@ -194,7 +194,7 @@
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
 <div id="onda"></div><div id="cenaChefao">CHEFÃO</div><div id="chefe" hidden><img alt=""><div><b>BRUTUMOR</b><span><i></i></span></div></div><div id="avisoOnda"></div>
-<div id="moedas"><i></i><span>0</span></div><canvas id="mapa" hidden></canvas><button id="btAbrir" hidden>ABRIR</button>
+<div id="moedas"><i></i><span>0</span></div><canvas id="mapa" hidden></canvas><button id="btAbrir" hidden>ABRIR</button><button id="btDestrancar" hidden></button>
 <div id="mapaGrande"><div class="moldura"><canvas id="telaMapa"></canvas><button id="fecharMapa">✕</button></div></div>
 <div id="painelBau"><div class="caixa" style="--q: min(52px, calc((100vw - 90px) / 8), calc((100vh - 150px) / 3))">
   <button id="fecharBau">✕</button>

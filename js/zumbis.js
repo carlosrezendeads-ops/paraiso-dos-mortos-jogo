@@ -52,10 +52,11 @@ const ZCFG = {
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
   chegada: { longe: 6, fora: 0.5, dentro: 2.1, fila: 0.85, lugares: [0.2, 0.5, 0.8] },   // m; até 3 lado a lado na cerca, os outros esperam atrás
-  // descanso antes da onda 1; entre uma onda e outra (Carlos 09/12: 10 s depois de matar o último). Os que dormem no mapa não contam
+  // descanso antes de cada onda (Carlos 09/12): 10 s antes da 1, 2 e 3; depois +5 s por onda até 40 s antes da 9; 1 min antes do chefão (10).
+  // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
-  onda: { descanso: 20, entreOndas: 10, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
+  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -149,7 +150,7 @@ function prepararOnda(n) {
   const porta = () => (portas.length ? portas : (portas = embaralhar(BAR))).pop();   // divide igual entre as passagens
   for (const tipo of lista) { fila.push({ t, b: porta(), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
   for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta(), tipo: 'chefao' });
-  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: n === 1 ? K.descanso : K.entreOndas, tempo: 0, reforco: 0, comecou: false });
+  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] || (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false });
   sortearKits(n, fila.length);
 }
 const vivosDaOnda = () => zumbis.filter(z => z.deFora && z.estado !== 'morto').length;

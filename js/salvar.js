@@ -27,7 +27,7 @@ addEventListener('pagehide', () => salvarJogo());
 const ZERO = {
   versao: SALVO.versao, onda: 1, cronometro: 0, moedas: 0, vida: CFG.vida, pos: INICIO, naMao: null,
   inv: [...inv], usoArma: { ...usoArma }, municao: 0, kits: 0, cercas: null,
-  baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [],
+  baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [], abertas: [],
 };
 function fotoDoJogo() {
   if (raf.morto) return { ...ZERO, quando: Date.now() };
@@ -37,7 +37,7 @@ function fotoDoJogo() {
     inv: [...inv], usoArma: { ...usoArma }, municao, kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
-    quebradas: quebradas.map(q => ({ ...q })),
+    quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
     mortosDoMapa: ZUMBIS_MAPA.map((m, i) => i).filter(i => ZUMBIS_MAPA[i].morto || zumbis.some(z => z.mapa === ZUMBIS_MAPA[i] && z.estado === 'morto')),
   };
 }
@@ -60,9 +60,9 @@ function continuarJogo(s) {
   inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao; kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
-  quebradas.splice(0, quebradas.length, ...s.quebradas);
+  quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)
   for (const i of s.mortosDoMapa) { const m = ZUMBIS_MAPA[i]; if (!m) continue; m.morto = true; const z = zumbis.find(z => z.mapa === m); if (z) zumbis.splice(zumbis.indexOf(z), 1); }
-  prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (10 s de descanso antes)
+  prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (com o descanso de antes dela)
   desenharMochila(); mostrarMapa();
 }
 // tela de início: CONTINUAR (se tem jogo salvo) ou NOVO JOGO; nome do jogador
