@@ -72,11 +72,16 @@ function figurasDaLoja(l, pos) {
              chave: ch + (rafAtras ? 0.5 : -0.5) + 1e-4 * ((y0 + y1) / 2 - (x0 + x1) / 2) };   // entre os móveis: o mais da frente por cima
   });
 }
-// porta trancada: correntes com cadeado deitadas no plano da fachada (logo depois do desenho do prédio)
-function desenharCorrentes(l) {
-  const im = IMG_LOJA['correntes.webp']; if (!im || !trancada(l)) return;
-  const x = l.caixa[0] - 0.05, a = l.porta.y - l.porta.largura / 2, H = LOJA.alturaCorrente, [ox, oy] = telaDe(x, a, H);
-  const u = l.porta.largura / im.width, v = H / im.height;   // m por px da imagem: largura ao longo de y, altura pra baixo
+// porta (logo depois do desenho do prédio): trancada = correntes com cadeado deitadas no plano da fachada;
+// aberta = o vão fica preto, mostrando que abriu (Carlos 09/12)
+function desenharPorta(l) {
+  const x = l.caixa[0] - 0.05, a = l.porta.y - l.porta.largura / 2, b = a + l.porta.largura, H = LOJA.alturaCorrente;
+  if (!trancada(l)) {
+    const q = [telaDe(x, a, 0), telaDe(x, b, 0), telaDe(x, b, H), telaDe(x, a, H)];
+    ctx.fillStyle = '#050506'; ctx.beginPath(); ctx.moveTo(...q[0]); for (const p of q.slice(1)) ctx.lineTo(...p); ctx.closePath(); ctx.fill(); return;
+  }
+  const im = IMG_LOJA['correntes.webp']; if (!im) return;
+  const [ox, oy] = telaDe(x, a, H), u = l.porta.largura / im.width, v = H / im.height;   // m por px da imagem: largura ao longo de y, altura pra baixo
   ctx.save(); ctx.transform(EY[0] * u, EY[1] * u, -EZ[0] * v, -EZ[1] * v, ox, oy); ctx.drawImage(im, 0, 0); ctx.restore();
 }
 // perto da porta trancada (sem dar pra abrir ainda): "Requer onda N concluída + X moedas"

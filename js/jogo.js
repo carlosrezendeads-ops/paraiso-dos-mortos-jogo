@@ -611,7 +611,7 @@ function desenhar(px, py) {
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
     ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
     if (imgsObj[i]) ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);   // peça longe que ainda está chegando
-    if (o.loja) desenharCorrentes(o.loja);
+    if (o.loja) desenharPorta(o.loja);
   }
   ctx.globalAlpha = 1;
   const atrasChefe = figs.some(g => g.f && g.f.escala && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
