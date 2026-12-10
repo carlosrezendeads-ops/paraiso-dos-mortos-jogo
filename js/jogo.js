@@ -316,7 +316,8 @@ const elOnda = document.getElementById('onda'), elAviso = document.getElementByI
 const anunciarOnda = n => anunciar('ONDA ' + n);
 function anunciar(txt) { elAviso.textContent = txt; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
-  const n = onda.fila.length + vivosDaOnda(), txt = (onda.comecou ? `ONDA ${onda.n} · ${n} ${n === 1 ? 'zumbi' : 'zumbis'}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`) + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
+  const txt = (onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
+    + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
   mostrarChefe();
 }
@@ -521,7 +522,7 @@ function quadro(t) {
   cam.x = Math.max(mw, Math.min(C.tamanho[0] - mw, cam.x)); cam.y = Math.max(mh, Math.min(C.tamanho[1] - mh, cam.y));
 
   desenhar(px, py); desenharMapa(dt);
-  info.textContent = `${fps} fps · ${raf.x.toFixed(1)}, ${raf.y.toFixed(1)}`;
+  info.textContent = `${fps} fps · ${raf.x.toFixed(1)}, ${raf.y.toFixed(1)}`;   // escondido (Carlos 09/12: sem fps na tela); o teste do Bruno lê daqui
   elVida.style.width = (100 * raf.vida / CFG.vida) + '%'; elVida.parentNode.classList.toggle('veneno', raf.veneno > 0);
   barra.style.width = (100 * raf.estamina / CFG.estamina.max) + '%'; barra.classList.toggle('cansado', raf.cansado);
 }
