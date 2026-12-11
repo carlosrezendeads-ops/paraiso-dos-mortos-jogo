@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-soco-agachado-v2.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.037,
+  1.026,
+  0.99,
+  0.966,
+  0.966
+ ],
+ "quadro": [
+  201,
+  216
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  103.07329842931938,
+  212.55609756097562
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

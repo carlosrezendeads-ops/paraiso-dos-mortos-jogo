@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-atirando-agachado-esq-v3.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.857,
+  0.818,
+  0.789
+ ],
+ "quadro": [
+  212,
+  205
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  133.57142857142856,
+  201.7142857142857
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

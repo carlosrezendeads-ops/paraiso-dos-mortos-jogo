@@ -1,0 +1,105 @@
+// Paraíso dos Mortos — abertura (Carlos 11/12):
+// 1) barra de CARREGANDO com a porcentagem; 2) capa com o título e JOGAR (quem já jogou vê o personagem da última partida e gira ele);
+// 3) modo de jogo (1 jogador / multiplayer, quadros desenhados); 4) escolha do personagem (3 fotos, o escolhido gira no meio);
+// 5) arte com "carregando" por 5 s; 6) tela preta 1,5 s; 7) o jogo clareia em 3 s.
+// Desenho do giro: assets/ui/capa-NOME.png (8 poses, de frente girando para a direita), feito por ferramentas/recortar_giro.py.
+'use strict';
+const CAPA = { pxPorPose: 42, atrito: 0.92, sombra: 0.32, arte: 5000, preto: 1500, clarear: 3000 };
+const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
+const TITULOS = { inicio: 'PARAÍSO DOS MORTOS', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM' };
+const capa = { artes: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
+
+function mostrarCarga(p) {   // 0 a 100
+  const v = Math.max(0, Math.min(100, Math.round(p)));
+  document.getElementById('pct').textContent = v + '%';
+  document.querySelector('#barra i').style.width = v + '%';
+}
+
+const desenhoUi = n => `assets/ui/${n}.${EXT_DESENHO}`;
+const baixarImagem = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = src; });
+function arteDoGiro(n) {   // baixa uma vez só
+  return capa.artes[n] || (capa.artes[n] = Promise.all([buscar(`assets/ui/capa-${n}.json`, 'json'), carregar(desenhoUi(`capa-${n}`))])
+    .then(([spr, img]) => { capa.prontas[n] = { spr, img }; }, () => { delete capa.artes[n]; }));
+}
+// personagem da última partida: baixa junto com o resto (só quem já jogou)
+const personagemDaCapa = () => NOMES[perfil.personagem] ? perfil.personagem : 'rafael';
+const jaJogou = () => perfil.partidas > 0 || !!lerSalvo(SALVO.chave);
+const carregarCapa = () => arteDoGiro(personagemDaCapa());
+
+function abrirCapa(aoJogar) {
+  const $ = id => document.getElementById(id), cartoes = document.querySelectorAll('.modo'), retratos = document.querySelectorAll('.retrato');
+  const arte = $('arte').querySelector('img');
+  // desenhos das próximas telas: baixam já com a capa na tela (fora da fila do cenário, pra não demorar)
+  document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
+  retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
+  arte.src = desenhoUi('arte-carregando');
+  const escolher = quem => {
+    capa.quem = quem; capa.pose = 0; capa.vel = 0; arteDoGiro(quem);
+    retratos.forEach(b => b.classList.toggle('sel', b.dataset.quem === quem));
+  };
+  const irPara = pg => {
+    $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = '';
+    $('voltar').hidden = $('proximo').hidden = pg === 'inicio';
+    $('passo1').hidden = pg !== 'inicio'; $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = pg !== 'personagem';
+    $('giro').hidden = !(pg === 'personagem' || (pg === 'inicio' && jaJogou()));
+    if (pg === 'personagem') { escolher('rafael'); for (const n in NOMES) arteDoGiro(n); }   // chegou: o Rafael já vem escolhido
+    if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; }
+  };
+  $('jogar').onclick = () => irPara('modo');
+  $('voltar').onclick = () => irPara($('capa').dataset.pg === 'personagem' ? 'modo' : 'inicio');
+  cartoes.forEach(b => { b.onclick = () => {
+    capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
+    $('aviso').textContent = capa.modo === 'multi' ? 'Multiplayer chega em breve!' : '';
+  }; });
+  retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
+  $('proximo').onclick = () => {
+    if ($('capa').dataset.pg === 'personagem') { $('proximo').onclick = null; return aoJogar(capa.quem); }
+    if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
+    irPara('personagem');
+  };
+  $('carregando').hidden = true; $('capa').hidden = false; irPara('inicio'); ligarGiro();
+}
+
+// arte "carregando" -> tela preta -> o jogo aparece clareando. preparar = o que precisa terminar de baixar; montar = chamado já no escuro
+async function abertura(preparar, montar) {
+  const arte = document.getElementById('arte'), preto = document.getElementById('preto'), espera = ms => new Promise(ok => setTimeout(ok, ms));
+  arte.classList.add('aberta');
+  await Promise.all([espera(CAPA.arte), preparar]);
+  preto.style.transition = 'none'; preto.style.opacity = 1; preto.style.display = 'block';
+  arte.classList.remove('aberta'); montar();
+  await espera(CAPA.preto);
+  preto.style.transition = `opacity ${CAPA.clarear}ms linear`; preto.style.opacity = 0;
+  await espera(CAPA.clarear);
+  preto.style.display = 'none';
+}
+
+// ---------- personagem girando ----------
+function ligarGiro() {
+  const giro = document.getElementById('giro'), cv = giro.querySelector('canvas'), g = cv.getContext('2d');
+  giro.addEventListener('pointerdown', e => { capa.dedo = { x: e.clientX, t: performance.now() }; capa.vel = 0; giro.setPointerCapture(e.pointerId); });
+  giro.addEventListener('pointermove', e => {
+    if (!capa.dedo) return;
+    const dx = e.clientX - capa.dedo.x, agora = performance.now();
+    capa.pose += dx / CAPA.pxPorPose; capa.vel = dx / CAPA.pxPorPose / Math.max(1, agora - capa.dedo.t) * 16;   // poses por quadro (60/s)
+    capa.dedo = { x: e.clientX, t: agora };
+  });
+  const solta = () => { capa.dedo = null; };
+  giro.addEventListener('pointerup', solta); giro.addEventListener('pointercancel', solta);
+  const desenhar = () => {
+    if (document.getElementById('inicio').style.display === 'none') return;   // entrou no jogo: para
+    requestAnimationFrame(desenhar);
+    if (!capa.dedo) {   // soltou: continua girando e vai parando numa pose
+      capa.pose += capa.vel; capa.vel *= CAPA.atrito;
+      if (Math.abs(capa.vel) < 0.02) { capa.vel = 0; capa.pose += (Math.round(capa.pose) - capa.pose) * 0.3; }
+    }
+    const r = devicePixelRatio || 1, W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    g.clearRect(0, 0, W, H);
+    const arte = capa.prontas[capa.quem]; if (!arte || giro.hidden) return;
+    const [qw, qh] = arte.spr.quadro, n = arte.spr.quadros, k = Math.min(H * 0.94 / qh, W * 0.9 / qw);
+    const q = ((Math.round(capa.pose) % n) + n) % n, px = W / 2, py = H * 0.97;
+    g.fillStyle = `rgba(0,0,0,${CAPA.sombra})`; g.beginPath(); g.ellipse(px, py - 4 * r, qw * k * 0.36, qw * k * 0.08, 0, 0, Math.PI * 2); g.fill();
+    g.drawImage(arte.img, q * qw, 0, qw, qh, px - arte.spr.pe[0] * k, py - qh * k, qw * k, qh * k);
+  };
+  requestAnimationFrame(desenhar);
+}

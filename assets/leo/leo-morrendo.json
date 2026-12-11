@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-morrendo.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.424,
+  1.591,
+  1.639,
+  1.722,
+  1.732
+ ],
+ "quadro": [
+  384,
+  280
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  191.25301204819277,
+  275.73248407643314
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

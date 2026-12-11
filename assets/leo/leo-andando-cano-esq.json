@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-andando-cano-esq.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.847,
+  0.863,
+  0.863
+ ],
+ "quadro": [
+  171,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  72.80634920634921,
+  277.38940809968847
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

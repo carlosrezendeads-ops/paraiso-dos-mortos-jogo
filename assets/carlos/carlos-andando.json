@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-andando-v2.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.986,
+  1.011,
+  1.015,
+  1.011,
+  0.954
+ ],
+ "quadro": [
+  197,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  84.4089219330855,
+  277.8175438596491
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

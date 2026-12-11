@@ -1,0 +1,32 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-martelando.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.968,
+  0.954,
+  0.965,
+  0.954
+ ],
+ "quadro": [
+  223,
+  315
+ ],
+ "colunas": 5,
+ "linhas": 4,
+ "pe": [
+  89.11743772241992,
+  311.2210526315789
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-andando.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.982,
+  1.004,
+  1.0,
+  1.0,
+  0.951
+ ],
+ "quadro": [
+  189,
+  282
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  94.33948339483395,
+  278.75524475524475
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

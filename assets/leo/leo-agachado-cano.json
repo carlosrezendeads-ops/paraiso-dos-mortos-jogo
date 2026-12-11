@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-agachado-cano.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.961,
+  0.966,
+  1.059,
+  0.985,
+  0.975
+ ],
+ "quadro": [
+  222,
+  216
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  119.22388059701493,
+  212.67980295566502
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

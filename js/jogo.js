@@ -35,8 +35,19 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
 const FOLHAS_DEPOIS = ['batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq',
-  'andando-pistola', 'andando-pistola-esq', 'agachado-pistola', 'agachado-pistola-esq', 'atirando', 'atirando-esq', 'atirando-agachado', 'atirando-agachado-esq'];   // baixam depois que o JOGAR aparece
-const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const [spr, img] = await Promise.all([fetch(`assets/rafael/rafael-${n}.json`).then(r => r.json()), carregar(`assets/rafael/rafael-${n}.${EXT_DESENHO}`)]); FOL[n] = { spr, img }; } catch (e) {} }));
+  'andando-pistola', 'andando-pistola-esq', 'agachado-pistola', 'agachado-pistola-esq', 'atirando', 'atirando-esq', 'atirando-agachado', 'atirando-agachado-esq',
+  'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq'];   // baixam depois que o JOGAR aparece
+// personagem escolhido na abertura (capa.js): o Rafael vem carregado; Carlos e Léo baixam na tela da arte, com as mesmas folhas (assets/NOME/NOME-pose)
+let personagem = 'rafael';
+const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([buscar(`assets/${quem}/${quem}-${n}.json`, 'json'), carregar(`assets/${quem}/${quem}-${n}.${EXT_DESENHO}`)]); return { spr, img }; };
+const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const f = await folhaDe('rafael', n); if (personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
+async function trocarPersonagem(quem) {
+  if (quem === personagem) return;
+  const nomes = [...FOLHAS, ...FOLHAS_DEPOIS], novas = await Promise.all(nomes.map(n => folhaDe(quem, n)));
+  personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); SPR = SPR_ANDA = FOL.andando.spr;
+  document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
+  document.getElementById('nomePersonagem').textContent = NOMES[quem];
+}
 // no site os desenhos vão em WebP (publicar-site.sh troca esta linha pela ferramentas/desenhos_leves.py)
 const EXT_DESENHO = 'webp';
 // imagem via fetch + blob: funciona no PC (servidor local) e no link do claude.ai (que só aceita blob:/data: em <img>)
@@ -227,7 +238,7 @@ addEventListener('keydown', e => {
   if (!e.repeat && e.code === 'KeyQ' && inv.includes('cano')) alternarArma('cano');
   if (!e.repeat && e.code === 'Space') atacar();
   teclas.add(e.code); if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault(); });
-addEventListener('keyup', e => teclas.delete(e.code));
+addEventListener('keyup', e => { teclas.delete(e.code); if (e.code === 'Space') soltarMira(); });
 addEventListener('blur', () => teclas.clear());
 const joy = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, elJoy = document.getElementById('joy'), RJ = 55;
 tela.addEventListener('pointerdown', e => {
@@ -250,7 +261,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'mochila', 'kit', 'martelo', 'mapa'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -296,6 +307,7 @@ function atacar() {
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (raf.soco || raf.chute) return;
   if (armaNaMao().tiro) return atirar(armaNaMao());           // pistola: armas.js
+  if (armaNaMao().granada) return comecarMira();              // granada: segura = mira, solta = joga (granada.js)
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; gastarArma(raf.naMao, raf.soco); if (raf.soco.arma.uso) tocarSom(raf.soco.arma.uso, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
   if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
@@ -343,7 +355,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
+  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = bombas.length = estouros.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
   continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
 }
@@ -368,7 +380,7 @@ function frenteDoRafael() {
 function virarPro(z) { if (z) [raf.dir, raf.espelho] = direcaoDoMundo(z.x - raf.x, z.y - raf.y); }
 btAgachar.addEventListener('pointerdown', e => { e.preventDefault(); alternarAgachar(); });
 btAtacar.addEventListener('pointerdown', e => { e.preventDefault(); segurando = true; atacar(); });
-for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btAtacar.addEventListener(ev, () => { segurando = false; });
+for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btAtacar.addEventListener(ev, () => { segurando = false; soltarMira(); });   // granada: soltou o botão, joga
 function lerEntrada() {
   if (raf.morto) return { x: 0, y: 0, correr: false };
   let x = 0, y = 0;
@@ -434,7 +446,8 @@ function quadro(t) {
   } else raf.martelo = null;
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
   atualizarBau(dt);
-  raf.andando = m > 0 && !raf.soco && !raf.martelo && !raf.chute;        // socando/martelando/chutando: fica plantado
+  raf.andando = m > 0 && !raf.soco && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
+  atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0);
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
   if (raf.andando) raf.guarda = 0;                           // andou/correu: sai da posição de luta
@@ -458,7 +471,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho);
   if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt);
+  atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -475,12 +488,13 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
     const antesSoco = raf.soco.t; raf.soco.t += dt; const T = raf.soco.arma.tempo;
-    if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
+    if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
+    else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const [fx, fy] = frenteDoRafael(); golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);
     }
-    if (raf.soco.t >= T) { const q = raf.soco.quebra; raf.soco = null; raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
-    else raf.quadro = raf.soco.arma.tiro ? quadroDoTiro(raf.soco.t / T) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
-  } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().tiro ? QTIRO.mira : 0; }
+    if (raf.soco.t >= T) { const q = raf.soco.quebra, S0 = raf.soco; raf.soco = null; if (S0.granada) fimDoArremesso(S0); raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
+    else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? quadroDoTiro(raf.soco.t / T) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
+  } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
   if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
     const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : armaNaMao().folha + (raf.agachado ? '-agachado' : '');
@@ -540,6 +554,7 @@ function desenhar(px, py) {
       const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
     }
   desenharManchas();   // sangue no chão
+  desenharGranadasNoChao();   // granada no chão e o círculo do raio piscando (granada.js)
   desenharGarras();    // meia-lua da garra do chefão
   // Rafael: retângulo na tela
   const k = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado * (raf.folha === 'correndo' ? CFG.escalaCorrida : 1);
@@ -619,6 +634,7 @@ function desenhar(px, py) {
   if (pos < C.objetos.length || atrasCerca || atrasChefe) desenharRafael(rr, k, atrasChefe ? 0.65 : 0.38, true);   // silhueta por cima quando está atrás de algo
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharClarao();        // fogo do cano da pistola
+  desenharGranadasNoAr();  // granada voando e explosão
   avisoDaTranca();
   // +25 subindo da cabeça
   ctx.font = `bold ${Math.round(0.55 * C.px_por_metro)}px system-ui, sans-serif`; ctx.textAlign = 'center';
@@ -681,6 +697,8 @@ function cenarioDepois() {
 }
 async function iniciar() {
   const bt = document.getElementById('jogar');
+  const paginaPronta = document.readyState === 'loading' ? new Promise(ok => addEventListener('DOMContentLoaded', ok)) : Promise.resolve();
+  const capaPronta = paginaPronta.then(() => jaJogou() && carregarCapa()).catch(() => {});   // personagem da capa (capa.js): junto com o resto
   try {
     C = await buscar('assets/cena/cena.json', 'json');
     // fichas dos desenhos: todas ao mesmo tempo (uma por uma demorava segundos)
@@ -706,27 +724,28 @@ async function iniciar() {
       const im = await carregar(src);
       if (t === 'c' || t === 'o') guardarCena(t, i, im);
       else if (t === 'z') ZFOL[i].img = im; else if (t === 't') { if (i === 'e') imgEstaca = im; else TAB[i] = im; } else FOL[i].img = im;
-      bt.textContent = `carregando ${Math.round(100 * ++feitos / lista.length)}%`;
+      mostrarCarga(95 * ++feitos / lista.length);
     }));
-  } catch (e) { bt.textContent = 'erro ao carregar: ' + e; return; }
+    await capaPronta;
+  } catch (e) { document.querySelector('#carregando span').textContent = 'ERRO AO CARREGAR: ' + e; return; }
   await Promise.all(ICONES.map(async n => { const r = await fetch(`assets/ui/${n}.${EXT_DESENHO}`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); }));
   mostrarMapa(); addEventListener('resize', montarMapa);
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila'); icone('btKit', 'kit');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
-  bt.disabled = false; bt.textContent = 'JOGAR'; const continuar = prepararInicio(bt);   // jogo salvo: CONTINUAR (salvar.js)
+  mostrarCarga(100); bt.disabled = false; const continuar = prepararInicio();   // jogo salvo (salvar.js)
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
-  cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
-  bt.onclick = async () => {
-    ligarSons(); if (continuar) continuar();
-    perfil.partidas++; salvarPerfil();
-    document.getElementById('inicio').style.display = 'none'; jogando = true; salvarJogo();
-    if (window.__musica) __musica.tocar();
-    if (ehToque) {
-      try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) {}
-      try { await screen.orientation.lock('landscape'); } catch (e) {}
-    }
-  };
+  cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarGranada(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
+  abrirCapa(quem => {   // escolheu o personagem e apertou PRÓXIMO
+    ligarSons(); if (window.__musica) __musica.tocar();   // o som e a tela cheia só são liberados dentro do toque
+    if (ehToque) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
+    document.body.classList.add('entrando');   // jogo parado até a tela clarear
+    abertura(trocarPersonagem(quem).catch(() => {}), () => {   // com a tela preta: monta o jogo por trás
+      if (continuar) continuar();
+      perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
+      document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');
+    }).then(() => { document.body.classList.remove('entrando'); jogando = true; salvarJogo(); });
+  });
 }
 window.__jogo = { raf, BAR, zumbis, fazerBarulho, golpearZumbis, get C() { return C; }, get moedas() { return moedas; } };
 iniciar();

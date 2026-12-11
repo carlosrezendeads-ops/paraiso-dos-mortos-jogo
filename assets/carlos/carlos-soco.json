@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-soco-v3.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.079,
+  1.071,
+  1.03,
+  1.05,
+  1.015
+ ],
+ "quadro": [
+  223,
+  296
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  87.59073359073358,
+  292.2686567164179
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

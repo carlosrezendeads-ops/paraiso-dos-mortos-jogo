@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-correndo.png",
+ "altura_parado": 250.0,
+ "fator_linhas": [
+  0.992,
+  1.042,
+  1.016,
+  0.996,
+  0.893
+ ],
+ "quadro": [
+  216,
+  269
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  104.10724126777976,
+  265.39285714285717
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

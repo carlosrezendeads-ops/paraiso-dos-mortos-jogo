@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-atirando-agachado.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.048,
+  1.037,
+  1.015,
+  0.961,
+  0.943
+ ],
+ "quadro": [
+  180,
+  205
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  72.71428571428571,
+  202.0952380952381
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

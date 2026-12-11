@@ -16,6 +16,7 @@ const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => 
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
   if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = ARMAS[n].usos;
   if (ARMAS[n] && ARMAS[n].municao) { municao += ARMAS[n].municao; mostrarMunicao(); }
+  if (ARMAS[n] && ARMAS[n].quantidade) { granadas += ARMAS[n].quantidade; mostrarMunicao(); }   // granada (granada.js)
 };
 
 // barrinha do quadradinho (HTML), só pra arma que gasta
@@ -49,9 +50,10 @@ const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 
 let municao = 0, clarao = 0;
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
-  elMunicao.hidden = !armaNaMao().tiro;
-  elMunicao.querySelector('span').textContent = municao; elMunicao.classList.toggle('acabou', municao <= 0);
-  const im = elMunicao.querySelector('img'); if (IC.municao && im.src !== IC.municao) im.src = IC.municao;
+  const gr = armaNaMao().granada, n = gr ? granadas : municao, ic = IC[gr ? 'granada' : 'municao'];   // com a granada na mão: quantas granadas sobram
+  elMunicao.hidden = !armaNaMao().tiro && !gr;
+  elMunicao.querySelector('span').textContent = n; elMunicao.classList.toggle('acabou', n <= 0);
+  const im = elMunicao.querySelector('img'); if (ic && im.src !== ic) im.src = ic;
 }
 // a bala passa daqui até ali sem bater em parede? (só as caixas: prédios, muros; poste e árvore fina não seguram)
 function linhaLivre(x0, y0, x1, y1) {

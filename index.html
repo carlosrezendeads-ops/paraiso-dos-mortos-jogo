@@ -115,18 +115,61 @@
     border: 3px solid #fff6; background: #0004; display: none; pointer-events: none; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
     border-radius: 50%; background: #fffa; }
-  #inicio { position: fixed; inset: 0; background: #111e; display: flex; flex-direction: column;
-    align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; }
-  #inicio h1 { margin: 0; color: #f6b23c; font-size: 30px; letter-spacing: 1px; }
-  #inicio p { margin: 0; color: #bbb; font-size: 14px; max-width: 520px; }
-  #jogar { font-size: 22px; font-weight: 700; padding: 14px 46px; border: 0; border-radius: 10px;
-    background: #f6b23c; color: #222; }
-  #instalar { font-size: 15px; padding: 9px 22px; border: 1px solid #f6b23c; border-radius: 9px; background: transparent; color: #f6b23c; }
-  #jogar:disabled { background: #555; color: #999; }
-  #nomeJogador { font: 600 16px system-ui, sans-serif; padding: 8px 12px; width: 200px; text-align: center; border: 1px solid #f6b23c88; border-radius: 8px; background: #0008; color: #eee; }
-  #novoJogo { font-size: 14px; padding: 7px 18px; border: 1px solid #888; border-radius: 8px; background: transparent; color: #bbb; }
-  #novoJogo[hidden] { display: none; }
+  /* abertura (capa.js): barra de carregando -> capa -> modo de jogo -> escolha do personagem -> arte carregando -> tela preta -> jogo */
+  #inicio { position: fixed; inset: 0; background: radial-gradient(ellipse at 50% 60%, #3a1410 0%, #160807 55%, #0b0505 100%); display: flex;
+    flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: calc(10px + env(safe-area-inset-top)) 20px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  body.na-capa #btPausa, body.na-capa #moedas { display: none; }
+  #carregando { width: min(440px, 80vw); display: flex; flex-direction: column; gap: 12px; }
+  #carregando b { font-size: 20px; letter-spacing: 3px; color: #f6b23c; text-shadow: 0 2px 4px #000; display: flex; justify-content: space-between; }
+  #barra { height: 16px; border: 2px solid #f6b23c; border-radius: 9px; background: #0009; padding: 2px; box-shadow: 0 0 14px #d8352b55; }
+  #barra i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(#ffd34a, #f6b23c 45%, #d8352b); transition: width .2s; }
+  #capa { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: inherit; gap: 6px; }
+  #inicio [hidden] { display: none !important; }
+  #inicio h1 { margin: 0; color: #f6b23c; font-size: clamp(28px, 7.5vmin, 58px); letter-spacing: 3px; font-weight: 900; text-shadow: 0 3px 0 #8a1c12, 0 6px 14px #000; }
+  #capa:not([data-pg=inicio]) h1 { font-size: clamp(19px, 6vmin, 38px); letter-spacing: 2px; padding: 0 70px; }
+  #capa:not([data-pg=inicio]) #perfil, #capa:not([data-pg=inicio]) #instalar, body.toque #ajuda { display: none; }
+  #meio { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  #giro { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; cursor: grab; }
+  #giro canvas { flex: 1; min-height: 0; width: 100%; }
+  #giro small { color: #f6b23c99; font-size: 12px; letter-spacing: 1px; }
+  #passo1 { display: flex; flex-direction: column; align-items: center; }
+  #inicio button.grande { font-size: 22px; font-weight: 800; letter-spacing: 2px; padding: 12px 0; width: 250px; border: 0; border-radius: 10px;
+    background: linear-gradient(#ffc75a, #f6b23c 60%, #d98e1f); color: #2a0c08; box-shadow: 0 3px 0 #8a1c12, 0 6px 14px #000a; }
+  #inicio button.grande:active { transform: translateY(2px); box-shadow: 0 1px 0 #8a1c12; }
+  #inicio #proximo { font-size: 19px; padding: 9px 0; flex: none; }
+  #voltar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); z-index: 1;
+    font-size: 15px; font-weight: 700; padding: 8px 14px; border: 1px solid #f6b23c; border-radius: 9px; background: #0009; color: #f6b23c; }
+  #pgModo { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  #cartoes { flex: 1; min-height: 0; max-height: 360px; display: flex; justify-content: center; gap: 18px; }
+  .modo { display: flex; flex-direction: column; height: 100%; width: min(42vw, 260px); padding: 0; overflow: hidden; border: 4px solid #ffffff22;
+    border-radius: 12px; background: #000a; color: #bbb; filter: brightness(.65); }
+  .modo img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 12%; }
+  .modo b { font-size: 16px; letter-spacing: 2px; padding: 6px 0; }
+  .modo.sel { border-color: #ffd34a; color: #ffd34a; filter: none; box-shadow: 0 0 18px #ffb52e99; }
+  #retratos { display: flex; justify-content: center; gap: 12px; }
+  .retrato { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0; border: 0; background: none; color: #bbb; font-size: 12px; font-weight: 700; letter-spacing: 1px; }
+  .retrato img { width: clamp(54px, 17vmin, 96px); aspect-ratio: 1; border: 3px solid #ffffff22; border-radius: 10px; filter: brightness(.65); background: #555; }
+  .retrato.sel { color: #ffd34a; }
+  .retrato.sel img { border-color: #ffd34a; filter: none; box-shadow: 0 0 14px #ffb52e99; }
+  #linhaNome { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+  #aviso { font-size: 13px; color: #ffd34a; }
+  #aviso:empty { display: none; }
+  #inicio p { margin: 0; color: #bbb; font-size: 12px; max-width: 620px; }
+  #instalar { font-size: 14px; padding: 7px 18px; border: 1px solid #f6b23c; border-radius: 9px; background: transparent; color: #f6b23c; }
+  #nomeJogador { font: 600 14px system-ui, sans-serif; padding: 5px 10px; width: 170px; text-align: center; border: 1px solid #f6b23c88; border-radius: 8px; background: #0008; color: #eee; }
+  #novoJogo { font-size: 12px; padding: 6px 12px; border: 1px solid #888; border-radius: 8px; background: transparent; color: #bbb; }
   #inicio #perfil { font-size: 13px; color: #999; }
+  /* arte de carregamento e tela preta antes do jogo */
+  #arte { position: fixed; inset: 0; z-index: 20; background: #000; display: none; }
+  #arte.aberta { display: block; }
+  #arte img { width: 100%; height: 100%; object-fit: cover; animation: surgir .8s ease-out; }
+  #arte::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(#0000, #000d 75%); }
+  #arte b { z-index: 1; position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; font-size: 22px; letter-spacing: 4px; color: #f6b23c;
+    text-shadow: 0 2px 6px #000, 0 0 14px #000; animation: pulsar 1.2s ease-in-out infinite alternate; }
+  @keyframes surgir { from { opacity: 0; } }
+  @keyframes pulsar { from { opacity: .55; } }
+  #preto { position: fixed; inset: 0; z-index: 21; background: #000; display: none; }
   /* pausa: ao lado do ☰ */
   #btPausa { position: fixed; top: calc(5px + env(safe-area-inset-top)); right: calc(54px + env(safe-area-inset-right)); width: 36px; height: 34px; z-index: 6;
     display: flex; align-items: center; justify-content: center; gap: 5px; padding: 0; border: 1px solid #fff4; border-radius: 7px; background: #0009; }
@@ -165,7 +208,7 @@
   @media (orientation: portrait) { body.toque #girar { display: flex; } }
 </style>
 </head>
-<body>
+<body class="na-capa">
 <canvas id="tela"></canvas>
 <button id="btMenu" aria-label="Extras"><i></i><i></i><i></i></button>
 <button id="btPausa" aria-label="Pausar"><i></i><i></i></button>
@@ -219,15 +262,35 @@
   <div class="grade" id="amao"></div>
 </div></div>
 <div id="inicio">
-  <h1>PARAÍSO DOS MORTOS</h1>
-  <p>Protótipo: Rafael andando no trecho do Cacau Show.<br>
-     PC: WASD ou setas, Shift corre, C agacha, Espaço ataca, 1 a 8 usa item da barra, M abre a mochila. Celular: arraste o dedo no lado esquerdo; botões à direita; toque no cano na mochila pra pegar/guardar.</p>
-  <input id="nomeJogador" maxlength="16" placeholder="Seu nome" autocomplete="off">
-  <button id="jogar" disabled>carregando…</button>
-  <button id="novoJogo" hidden>Novo jogo (apaga o progresso)</button>
-  <p id="perfil"></p>
-  <button id="instalar" hidden>📲 Instalar o jogo no celular</button>
+  <div id="carregando"><b><span>CARREGANDO</span><span id="pct">0%</span></b><div id="barra"><i></i></div></div>
+  <div id="capa" data-pg="inicio" hidden>
+    <button id="voltar" hidden>‹ VOLTAR</button>
+    <h1 id="titulo">PARAÍSO DOS MORTOS</h1>
+    <div id="meio">
+      <div id="retratos" hidden>
+        <button class="retrato" data-quem="carlos"><img alt="">CARLOS</button>
+        <button class="retrato" data-quem="rafael"><img alt="">RAFAEL</button>
+        <button class="retrato" data-quem="leo"><img alt="">LÉO</button>
+      </div>
+      <div id="giro" hidden><canvas></canvas><small>◀ arraste para girar ▶</small></div>
+      <div id="passo1"><button id="jogar" class="grande" disabled>JOGAR</button></div>
+      <div id="pgModo" hidden>
+        <div id="cartoes">
+          <button class="modo sel" data-modo="1"><img data-ui="modo-1" alt=""><b>1 JOGADOR</b></button>
+          <button class="modo" data-modo="multi"><img data-ui="modo-multi" alt=""><b>MULTIPLAYER</b></button>
+        </div>
+        <div id="aviso"></div>
+        <div id="linhaNome"><input id="nomeJogador" maxlength="16" placeholder="Seu nome" autocomplete="off"><span id="continuar" hidden></span><button id="novoJogo" hidden>Novo jogo (apaga o progresso)</button></div>
+        <p id="ajuda">PC: WASD ou setas, Shift corre, C agacha, Espaço ataca (segure para mirar a granada), 1 a 8 usa item, M abre a mochila.</p>
+      </div>
+    </div>
+    <button id="proximo" class="grande" hidden>PRÓXIMO</button>
+    <p id="perfil"></p>
+    <button id="instalar" hidden>📲 Instalar o jogo no celular</button>
+  </div>
 </div>
+<div id="arte"><img alt=""><b>CARREGANDO...</b></div>
+<div id="preto"></div>
 <div id="morte"><h1>VOCÊ MORREU</h1><p id="tempoMorte"></p><p id="recorde"></p><button id="deNovo">TENTAR DE NOVO</button></div>
 <div id="girar">Vire o celular de lado 🔄</div>
 <script>   // app instalável (site publicado): guarda os arquivos pra abrir rápido e sem internet
@@ -246,9 +309,11 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/efeitos.js"></script>
 <script src="js/sons.js"></script>
 <script src="js/mapa.js"></script>
+<script src="js/capa.js"></script>
 <script src="js/jogo.js"></script>
 <script src="js/lojas.js"></script>
 <script src="js/armas.js"></script>
+<script src="js/granada.js"></script>
 <script src="js/bau.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>

@@ -13,8 +13,8 @@ const salvarPerfil = () => gravar(SALVO.perfil, perfil);
 const contarMorte = () => { perfil.zumbisMortos++; };   // morrerZumbi (poderes.js)
 
 // ---------- pausa ----------
-// pausado = menu aberto (botão de pausa ou ☰) ou mudando os controles de lugar: o jogo para (zumbis, ondas, tempo)
-const pausado = () => document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando');
+// pausado = menu aberto (botão de pausa ou ☰), mudando os controles de lugar ou a tela ainda clareando na entrada: o jogo para (zumbis, ondas, tempo)
+const pausado = () => document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando') || document.body.classList.contains('entrando');
 function pausar() { if (!jogando || raf.morto) return; salvarJogo(); __menu.mostrar('pausa'); }
 document.getElementById('btPausa').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pausar(); });
 document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); location.reload(); });   // volta pra tela de início (com CONTINUAR)
@@ -26,7 +26,7 @@ addEventListener('pagehide', () => salvarJogo());
 // o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma
 const ZERO = {
   versao: SALVO.versao, onda: 1, cronometro: 0, moedas: 0, vida: CFG.vida, pos: INICIO, naMao: null,
-  inv: [...inv], usoArma: { ...usoArma }, municao: 0, kits: 0, cercas: null,
+  inv: [...inv], usoArma: { ...usoArma }, municao: 0, granadas: 0, kits: 0, cercas: null,
   baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [], abertas: [],
 };
 function fotoDoJogo() {
@@ -34,7 +34,7 @@ function fotoDoJogo() {
   return {
     versao: SALVO.versao, quando: Date.now(), onda: onda.n, cronometro, moedas,
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], usoArma: { ...usoArma }, municao, kits: kitsGuardados,
+    inv: [...inv], usoArma: { ...usoArma }, municao, granadas, kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
@@ -57,7 +57,7 @@ function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js)
 function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro;
-  inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao; kitsGuardados = s.kits || 0; mostrarKits();
+  inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao; granadas = s.granadas || 0; kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)
@@ -65,22 +65,21 @@ function continuarJogo(s) {
   prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (com o descanso de antes dela)
   desenharMochila(); mostrarMapa();
 }
-// tela de início: CONTINUAR (se tem jogo salvo) ou NOVO JOGO; nome do jogador
-function prepararInicio(jogar) {
-  const s = lerSalvo(SALVO.chave), novo = document.getElementById('novoJogo'), nome = document.getElementById('nomeJogador');
+// tela do modo de jogo: com jogo salvo, ele continua (ou NOVO JOGO, que apaga); nome do jogador. Devolve o que continua o salvo na hora de entrar
+function prepararInicio() {
+  const s = lerSalvo(SALVO.chave), novo = document.getElementById('novoJogo'), nome = document.getElementById('nomeJogador'), aviso = document.getElementById('continuar');
   nome.value = perfil.nome;
   nome.addEventListener('change', () => { perfil.nome = nome.value.trim().slice(0, 16); salvarPerfil(); mostrarPerfil(); });
   mostrarPerfil();
-  if (!s || s.versao !== SALVO.versao) return;
-  jogar.textContent = `CONTINUAR · ONDA ${s.onda}`; novo.hidden = false;
-  let certeza = false;
+  if (!s || s.versao !== SALVO.versao) return () => {};
+  aviso.textContent = `Continua da onda ${s.onda}`; aviso.hidden = false; novo.hidden = false;
+  let certeza = false, apagou = false;
   novo.onclick = () => {   // apaga o progresso: pede um segundo toque
     if (!certeza) { certeza = true; novo.textContent = 'Apagar o progresso? Toque de novo'; return; }
     try { localStorage.removeItem(SALVO.chave); } catch (e) {}
-    jogar.textContent = 'JOGAR'; novo.hidden = true; jogar.dataset.novo = '1';
+    aviso.hidden = true; novo.hidden = true; apagou = true;
   };
-  jogar.dataset.novo = '';
-  return () => { if (!jogar.dataset.novo) continuarJogo(s); };
+  return () => { if (!apagou) continuarJogo(s); };
 }
 function mostrarPerfil() {
   let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}

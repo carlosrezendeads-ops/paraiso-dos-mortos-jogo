@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-batendo-cano-agachado-esq.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.053,
+  0.985,
+  0.896
+ ],
+ "quadro": [
+  341,
+  307
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  216.25373134328356,
+  287.4148936170213
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

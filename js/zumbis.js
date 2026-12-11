@@ -30,6 +30,7 @@ const ZTIPOS = {
 const ARMAS = {
   soco: { danoChefe: 15, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco', folha: 'soco' },                                       // s de um golpe; m
   cano: { usos: 150, chance: 0.25, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // vento = o cano cortando o ar; perto = m: com o cano não precisa chegar colado
+  granada: { granada: true, quantidade: 3, danoChefe: 60, tempo: 0.75, alcance: 0, perto: 0, folha: 'arremessando' },   // Carlos 11/12 (granada.js); quantidade = quantas vêm; danoChefe assumido
   pistola: { tiro: true, municao: 30, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 13, perto: 0, uso: 'tiro', folha: 'atirando' },   // municao = balas que vêm com ela
 };
 for (const n in ARMAS) ARMAS[n].nome = n;
@@ -159,7 +160,7 @@ function chegarZumbis(dt) {
   const K = ZCFG.chegada, dist = p => Math.hypot(p.x - raf.x, p.y - raf.y);
   const mortos = zumbis.filter(z => z.estado === 'morto'), some = z => zumbis.splice(zumbis.indexOf(z), 1);
   if (mortos.length > ZCFG.maxCorpos) { mortos.sort((a, b) => b.t - a.t); const v = mortos.find(z => dist(z) > 20) || (mortos.length > ZCFG.limiteCorpos && mortos[0]); if (v) some(v); }
-  for (const z of mortos) if (!ZTIPOS[z.tipo].esqueleto && z.t > ZCFG.esqueleto + ZCFG.viraEsqueleto) some(z);   // resto da explosão
+  for (const z of mortos) if (!esqueletoDe(z) && z.t > ZCFG.esqueleto + ZCFG.viraEsqueleto) some(z);   // resto da explosão
   if (!onda.comecou) { if ((onda.t -= dt) > 0) return; onda.comecou = true; if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); return; }
   onda.tempo += dt;
   reforcarChefao(dt);
@@ -360,14 +361,16 @@ function empurrarRafael() {
   }
 }
 
+// esqueleto do zumbi: o do tipo, ou o que a granada deu (z.esqueleto: o gordo não tem o dele, usa o do lento, maior)
+const esqueletoDe = z => z.esqueleto || ZTIPOS[z.tipo].esqueleto;
 // figura pra desenhar: folha, quadro, linha, espelho
 function figuraZumbi(z) {
-  const T = ZTIPOS[z.tipo], E = ZFOL[T.esqueleto];
+  const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
     const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y };
     return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };
   }
-  const resto = z.estado === 'morto' && !T.esqueleto && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
+  const resto = z.estado === 'morto' && !esqueletoDe(z) && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
   const nome = z.estado === 'morto' || z.estado === 'jogando' ? T.morre : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;

@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-11-sprite-leo-arremessando-agachado.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.053,
+  1.048,
+  1.065,
+  1.0,
+  1.005
+ ],
+ "quadro": [
+  233,
+  208
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  96.47715736040608,
+  204.25806451612902
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

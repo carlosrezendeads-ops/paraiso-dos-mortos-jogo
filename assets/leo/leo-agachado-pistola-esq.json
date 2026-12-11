@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-leo-agachado-pistola-esq.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.857,
+  0.85,
+  0.818
+ ],
+ "quadro": [
+  213,
+  215
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  103.1244635193133,
+  212.0
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

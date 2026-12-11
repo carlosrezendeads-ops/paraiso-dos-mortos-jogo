@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-agachado-cano-esq.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.764,
+  0.88,
+  0.825
+ ],
+ "quadro": [
+  231,
+  212
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  92.33749999999999,
+  209.075
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

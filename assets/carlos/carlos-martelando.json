@@ -1,0 +1,32 @@
+{
+ "fonte": "imagens/2026-12-10-sprite-carlos-martelando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.978,
+  0.961,
+  0.965,
+  0.948
+ ],
+ "quadro": [
+  218,
+  312
+ ],
+ "colunas": 5,
+ "linhas": 4,
+ "pe": [
+  86.14388489208633,
+  308.1184668989547
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
