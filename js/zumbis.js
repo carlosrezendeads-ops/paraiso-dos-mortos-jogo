@@ -262,8 +262,8 @@ function atualizarZumbis(dt) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() : ZCFG.tempoApanha;
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
-      if (z.acao.tipo === 'apanha' && !z.porta) { const e = Math.max(0, 1 - z.acao.t / dur) * 2 / dur * ZCFG.empurrao * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao
-      if (z.acao.t >= dur) { z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate : 0.2; z.acao = null; z.quadro = 0; }
+      if (z.acao.tipo === 'apanha' && !z.porta) { const e = Math.max(0, 1 - z.acao.t / dur) * 2 / dur * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; morrerZumbi(z); } }
       continue;
     }
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
@@ -343,10 +343,13 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   alvo.dano += critico ? (R.mata && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: R.texto, t: 0, cor: '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
+  if (alvo.dano > 0.999 && critico && R.recuo && !ZTIPOS[alvo.tipo].poder) {   // soco crítico do Léo: recua bem longe e SÓ DEPOIS morre
+    alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
+  }
   if (alvo.dano > 0.999) { if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo); return true; }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
-  alvo.acao = { tipo: 'apanha', tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
+  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
 }
 
