@@ -44,6 +44,26 @@ function desenharQuebrada(q) {
   ctx.drawImage(F.img, x - S.pe[0] * k, y - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
 }
 
+// ---------- COMER (Carlos 12/12) ----------
+// Sanduíche na mão: o botão de atacar vira COMER. Parado, em pé (agachado levanta). 3 mordidas rápidas, uma pose de 0,3 s cada, com o som de mordida
+// (igual pra todos os personagens, sons.js); cada mordida cura 1/3 dos 25%. O sanduíche some da mochila na 1ª mordida. Levou pancada: para.
+function comer() {
+  if (raf.comendo || raf.soco || raf.chute || raf.morto || raf.martelo) return;
+  if (raf.vida >= CFG.vida - 0.01) return popups.push({ x: raf.x, y: raf.y, txt: 'vida cheia', t: 0, cor: '#ffe28a' });
+  if (raf.agachado) alternarAgachar();
+  raf.comendo = { t: 0, mordidas: 0 };
+}
+const QUADROS_COMER = [1, 2, 3];   // levando à boca, mordendo, mastigando (colunas da folha 'comendo')
+function atualizarComer(dt) {
+  const C0 = raf.comendo, A = ARMAS.sanduiche; C0.t += dt;
+  while (C0.mordidas < A.mordidas && C0.t >= C0.mordidas * A.tempoPose) {   // começou a pose: morde, cura e faz barulho
+    if (C0.mordidas++ === 0) { const i = inv.indexOf('sanduiche'); if (i >= 0) inv[i] = null; if (!inv.includes('sanduiche')) raf.naMao = null; desenharMochila(); }
+    raf.vida = Math.min(CFG.vida, raf.vida + CFG.vida * A.cura / A.mordidas); somDeMordida();
+    popups.push({ x: raf.x, y: raf.y, txt: '+' + Math.round(A.cura * 100 / A.mordidas) + '% VIDA', t: 0, cor: '#7dff8a' });
+  }
+  if (C0.t >= A.tempo) { raf.comendo = null; raf.guarda = 0; desenharMochila(); }
+}
+
 // ---------- PISTOLA ----------
 const TIRO = { clarao: 0.06, altura: 1.3, alturaAgachado: 0.85, frente: 0.6, passo: 0.25 };   // s do fogo; m: altura e distância do cano da arma; m entre as conferidas da linha de tiro
 const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 'atirando'

@@ -30,6 +30,7 @@ const ZTIPOS = {
 const ARMAS = {
   soco: { danoChefe: 15, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco', folha: 'soco' },                                       // s de um golpe; m
   cano: { usos: 150, chance: 0.25, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // vento = o cano cortando o ar; perto = m: com o cano não precisa chegar colado
+  sanduiche: { comer: true, cura: 0.25, mordidas: 3, tempoPose: 0.3, danoChefe: 0, tempo: 0.9, alcance: 0, perto: 0, folha: 'comendo' },   // Carlos 12/12: na mão, o botão de atacar vira COMER (jogo.js); cura 25% da vida em 3 mordidas rápidas (3 poses de 0,3 s)
   granada: { granada: true, quantidade: 3, danoChefe: 60, tempo: 0.75, alcance: 0, perto: 0, folha: 'arremessando' },   // Carlos 11/12 (granada.js); quantidade = quantas vêm; danoChefe assumido
   pistola: { tiro: true, municao: 30, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 13, perto: 0, uso: 'tiro', folha: 'atirando' },   // municao = balas que vêm com ela
 };

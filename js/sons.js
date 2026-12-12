@@ -48,6 +48,22 @@ function tocarSom(grupo, vol = 1, de = null, tom = 1) {
   s.start(0, l[i][0], l[i][1] + 0.05); return true;
 }
 
+// mordida do sanduíche (Carlos 12/12): estalo de casca de pão + mastigada, feito aqui na hora (sem arquivo); o mesmo som pra todos
+function somDeMordida() {
+  if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
+  const sr = actx.sampleRate, n = Math.floor(sr * 0.2), buf = actx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+  for (const [ms, forca] of [[0, 1], [28, 0.7], [62, 0.55], [105, 0.35]]) {   // vários estalinhos em seguida: crec-crec-crec
+    const ini = Math.floor(sr * ms / 1000), tam = Math.floor(sr * 0.03);
+    for (let i = 0; i < tam && ini + i < n; i++) d[ini + i] += (Math.random() * 2 - 1) * forca * Math.exp(-i / (tam * 0.28));
+  }
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), t = actx.currentTime;
+  s.buffer = buf; f.type = 'bandpass'; f.frequency.value = 1700 + Math.random() * 500; f.Q.value = 0.7; g.gain.value = 1.1;
+  s.connect(f); f.connect(g); g.connect(saida); s.start(t);
+  const o = actx.createOscillator(), og = actx.createGain();   // o baque grave da mordida
+  o.type = 'sine'; o.frequency.setValueAtTime(170, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.08);
+  og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og); og.connect(saida); o.start(t); o.stop(t + 0.11);
+}
+
 // a cada quadro: pé do Rafael no chão (quadros 1 e 3 das folhas de andar, correr e agachar) e gemidos
 function atualizarSons(dt, forca) {   // forca = quanto o direcional está empurrado (0 a 1)
   const indo = raf.soco && raf.soco.indo && raf.soco.corre;

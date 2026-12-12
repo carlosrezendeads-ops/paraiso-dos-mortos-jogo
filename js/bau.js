@@ -6,6 +6,18 @@
 
 const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
+// Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
+baus.push(
+  { x: 2.4, y: -36.2, bau: true, aberto: false, loja: 'bella-casa', itens: ['kit', 'municao', 'granada1'] },
+  { x: 23.8, y: -31, bau: true, aberto: false, loja: 'bella-casa', itens: ['cano', 'sanduiche', 'sanduiche'] },
+  { x: 2.4, y: -24.4, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['cano', 'calibre12'] },
+  { x: 23.6, y: -15.2, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['kit'] });
+const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
+  kit: () => { kitsGuardados++; mostrarKits(); },
+  municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },
+  granada1: () => { granadas += 1; mostrarMunicao(); },
+};
+const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;
 const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };
 const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
@@ -40,7 +52,7 @@ tela.addEventListener('pointerdown', e => {
 let bauAberto = null;
 function abrirPainelBau(b) {
   bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
-  let h = ''; for (let i = 0; i < BAU.quadradinhos; i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && IC[it] ? `<img src="${IC[it]}" alt="">` : ''}</div>`; }
+  let h = ''; for (let i = 0; i < BAU.quadradinhos; i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && iconeDoItem(it) ? `<img src="${iconeDoItem(it)}" alt="">` : ''}</div>`; }
   document.getElementById('itensBau').innerHTML = h;
 }
 elPainelBau.addEventListener('pointerdown', e => {
@@ -48,6 +60,10 @@ elPainelBau.addEventListener('pointerdown', e => {
   if (e.target.id === 'fecharBau' || e.target === elPainelBau) return abrirPainelBau(null);
   const sl = e.target.closest('.slot'); if (!sl || !bauAberto) return;
   const i = +sl.dataset.i, it = bauAberto.itens[i]; if (!it) return;
+  if (ESPECIAL[it]) { ESPECIAL[it](); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); abrirPainelBau(bauAberto); return; }
+  if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) {   // já tem essa arma: a nova só renova a vida útil
+    usoArma[it] = usosDe(it); bauAberto.itens[i] = null; popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return abrirPainelBau(bauAberto);
+  }
   const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
   if (livre === undefined) return popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' });
   inv[livre] = it; novaArma(it); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); abrirPainelBau(bauAberto); mostrarMapa();

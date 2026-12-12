@@ -34,7 +34,7 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 // folhas do Rafael (5 direções x 5 quadros cada); só 'andando' é obrigatória
 // '-esq' = lados esquerdos desenhados de verdade (com o cano não dá pra espelhar: trocaria a mão)
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
-const FOLHAS_DEPOIS = ['batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq',
+const FOLHAS_DEPOIS = ['comendo', 'batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq',
   'andando-pistola', 'andando-pistola-esq', 'agachado-pistola', 'agachado-pistola-esq', 'atirando', 'atirando-esq', 'atirando-agachado', 'atirando-agachado-esq',
   'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq'];   // baixam depois que o JOGAR aparece
 // personagem escolhido na abertura (capa.js): o Rafael vem carregado; Carlos e Léo baixam na tela da arte, com as mesmas folhas (assets/NOME/NOME-pose)
@@ -261,7 +261,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -280,7 +280,7 @@ function desenharMochila() {
 let iconeAtaque = null;
 function atualizarIconeAtaque(perto) {
   const n = perto ? 'martelo' : raf.naMao || 'soco';
-  if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); }
+  if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); btAtacar.classList.toggle('comer', n === 'sanduiche'); }
 }
 elMochila.addEventListener('pointerdown', e => { const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault(); usarItem(+sl.dataset.i); });
 function usarItem(i) { if (ARMAS[inv[i]]) alternarArma(inv[i]); else if (inv[i] === 'mapa') abrirMapaGrande(); }
@@ -305,7 +305,8 @@ function atacar() {
   if (raf.morto || pausado()) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length)) return;   // perto da cerca: martela (segurando)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
-  if (raf.soco || raf.chute) return;
+  if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
+  if (raf.soco || raf.chute || raf.comendo) return;
   if (armaNaMao().tiro) return atirar(armaNaMao());           // pistola: armas.js
   if (armaNaMao().granada) return comecarMira();              // granada: segura = mira, solta = joga (granada.js)
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; gastarArma(raf.naMao, raf.soco); if (raf.soco.arma.uso) tocarSom(raf.soco.arma.uso, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
@@ -382,7 +383,7 @@ btAgachar.addEventListener('pointerdown', e => { e.preventDefault(); alternarAga
 btAtacar.addEventListener('pointerdown', e => { e.preventDefault(); segurando = true; atacar(); });
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) btAtacar.addEventListener(ev, () => { segurando = false; soltarMira(); });   // granada: soltou o botão, joga
 function lerEntrada() {
-  if (raf.morto) return { x: 0, y: 0, correr: false };
+  if (raf.morto || raf.comendo) return { x: 0, y: 0, correr: false };   // comendo: parado
   let x = 0, y = 0;
   if (teclas.has('KeyA') || teclas.has('ArrowLeft')) x -= 1;
   if (teclas.has('KeyD') || teclas.has('ArrowRight')) x += 1;
@@ -500,6 +501,8 @@ function quadro(t) {
     const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : armaNaMao().folha + (raf.agachado ? '-agachado' : '');
     if (FOL[fs]) f = fs;
   }
+  if (raf.apanha) raf.comendo = null;                       // levou pancada: para de comer
+  if (raf.comendo) { atualizarComer(dt); if (raf.comendo && FOL.comendo) { f = 'comendo'; raf.guarda = 0; raf.quadro = QUADROS_COMER[Math.min(2, Math.floor(raf.comendo.t / ARMAS.sanduiche.tempoPose))]; } }
   if (raf.apanha && (raf.andando || raf.soco || raf.martelo)) raf.apanha = null;   // mexeu: sai da pose
   if (raf.apanha) {
     raf.apanha.t += dt; const fa = raf.agachado ? 'apanhando-agachado' : 'apanhando';
@@ -582,10 +585,10 @@ function desenhar(px, py) {
     const zDentro = noComodo && lojaDe(z) === noComodo; if (zDentro) zp = noComodo.idx;
     figs.push({ f, r, pos: zp, dentro: zDentro, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus, ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus.filter(b => !b.loja || (noComodo && noComodo.nome === b.loja)), ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
-    figs.push({ solta: s, f: s, r, pos: sp, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
+    figs.push({ solta: s, f: s, r, pos: s.loja ? noComodo.idx : sp, dentro: !!s.loja, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
   }
   if (noComodo) figs.push(...figurasDaLoja(noComodo, noComodo.idx));
   figs.sort((a, b) => a.chave - b.chave);
