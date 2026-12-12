@@ -346,7 +346,7 @@ function mostrarTempo() {
 }
 function perderVida(n) {
   if (raf.morto) return;
-  raf.vida -= n; if (raf.vida > 0.01) return;
+  raf.vida -= n / (passiva().vida || 1); if (raf.vida > 0.01) return;
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); mostrarTempo();
   tocarSom('gritomorte', 0.8);
 }
@@ -455,7 +455,7 @@ function quadro(t) {
     let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
-    const v = (corre ? CFG.correr : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m);
+    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m);
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
     const andou = Math.hypot(raf.x - ax, raf.y - ay);
@@ -469,12 +469,12 @@ function quadro(t) {
   // barulho: correr e andar normal fazem; andar devagar (direcional pouco empurrado) e agachado não
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
-  fazerBarulho(raf.x, raf.y, raf.barulho);
+  fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
-  raf.estamina += (raf.correndo ? -ES.gastoCorrendo : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
+  raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
   raf.estamina = Math.max(0, Math.min(ES.max, raf.estamina));
   if (raf.estamina <= 0) raf.cansado = true; else if (raf.estamina >= ES.minimoPraCorrer) raf.cansado = false;
   // qual folha
@@ -741,7 +741,7 @@ async function iniciar() {
     if (ehToque) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(trocarPersonagem(quem).catch(() => {}), () => {   // com a tela preta: monta o jogo por trás
-      if (continuar) continuar();
+      if (continuar) continuar(); aplicarPassivas();
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');
     }).then(() => { document.body.classList.remove('entrando'); jogando = true; salvarJogo(); });

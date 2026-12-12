@@ -7,22 +7,22 @@
 
 const USO = { vermelho: 0.2 };   // parte da vida útil em que a barrinha fica vermelha
 const usoArma = {};              // golpes que ainda restam de cada arma do inventário (só tem uma de cada)
-for (const n in ARMAS) if (ARMAS[n].usos) usoArma[n] = ARMAS[n].usos;
+for (const n in ARMAS) if (ARMAS[n].usos) usoArma[n] = ARMAS[n].usos;   // (a passiva do personagem muda isso: aplicarPassivas, passivas.js)
 const quebradas = [];            // armas quebradas no chão: { x, y, arma, quebrada: true }
 const FOLQ = {};                 // desenho de cada arma quebrada: { spr, img }
 const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => {
   try { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}-quebrado.json`, 'json'), carregar(`assets/objetos/${n}-quebrado.${EXT_DESENHO}`)]); FOLQ[n] = { spr, img }; } catch (e) {}
 }));
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
-  if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = ARMAS[n].usos;
-  if (ARMAS[n] && ARMAS[n].municao) { municao += ARMAS[n].municao; mostrarMunicao(); }
-  if (ARMAS[n] && ARMAS[n].quantidade) { granadas += ARMAS[n].quantidade; mostrarMunicao(); }   // granada (granada.js)
+  if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usosDe(n);
+  if (ARMAS[n] && ARMAS[n].municao) { municao += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
+  if (ARMAS[n] && ARMAS[n].quantidade) { granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js)
 };
 
 // barrinha do quadradinho (HTML), só pra arma que gasta
 function barraUso(item) {
   if (!item || !ARMAS[item] || !ARMAS[item].usos) return '';
-  const p = Math.max(0, usoArma[item]) / ARMAS[item].usos;
+  const p = Math.min(1, Math.max(0, usoArma[item]) / usosDe(item));
   return `<i class="uso${p <= USO.vermelho ? ' baixo' : ''}" style="width:${(p * 80).toFixed(1)}%"></i>`;
 }
 // um golpe com a arma n: gasta 1; se acabou, marca o golpe pra quebrar a arma quando terminar
@@ -81,7 +81,7 @@ function atirar(A) {
   raf.soco = { t: 0, arma: A, alvo: z };
   if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
   municao--; mostrarMunicao(); clarao = TIRO.clarao;
-  tocarSom(A.uso, 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro);   // tiro acorda e chama os zumbis de longe
+  tocarSom(A.uso, 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
 }
 // quadro da folha durante o tiro (p = 0 a 1): coice, volta, mira

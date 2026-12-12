@@ -132,6 +132,15 @@
   #meio { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   #giro { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; cursor: grab; }
   #giro canvas { flex: 1; min-height: 0; width: 100%; }
+  #capa[data-pg=personagem] #giro { width: 50%; align-self: flex-start; margin-left: 2%; }
+  #ficha { position: absolute; right: calc(3% + env(safe-area-inset-right)); top: 138px; bottom: 70px; width: 41%; text-align: left; overflow: hidden;
+    background: #000a; border: 1px solid #f6b23c66; border-radius: 10px; padding: 6px 12px; box-sizing: border-box; }
+  #ficha b { color: #ffd34a; font-size: 15px; letter-spacing: 2px; }
+  .barraF { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: #ddd; margin-top: 3px; }
+  .barraF span { width: 78px; } .barraF em { font-style: normal; width: 22px; text-align: right; color: #ffd34a; }
+  .barraF div { flex: 1; height: 8px; border-radius: 5px; background: #ffffff1a; overflow: hidden; } .barraF i { display: block; height: 100%; background: linear-gradient(90deg, #d8352b, #ffd34a); }
+  #ficha h4 { margin: 5px 0 2px; font-size: 10px; letter-spacing: 2px; color: #f6b23c; }
+  #ficha ul { margin: 0; padding-left: 15px; font-size: 10.5px; line-height: 1.22; color: #f1e6c8; } #ficha li { margin-bottom: 2px; }
   #giro small { color: #f6b23c99; font-size: 12px; letter-spacing: 1px; }
   #passo1 { display: flex; flex-direction: column; align-items: center; }
   #inicio button.grande { font-size: 22px; font-weight: 800; letter-spacing: 2px; padding: 12px 0; width: 250px; border: 0; border-radius: 10px;
@@ -273,6 +282,7 @@
         <button class="retrato" data-quem="leo"><img alt="">LÉO</button>
       </div>
       <div id="giro" hidden><canvas></canvas><small>◀ arraste para girar ▶</small></div>
+      <div id="ficha" hidden><b id="fNome"></b><div id="fBarras"></div><h4>PASSIVA</h4><ul id="fLista"></ul></div>
       <div id="passo1"><button id="jogar" class="grande" disabled>JOGAR</button></div>
       <div id="pgModo" hidden>
         <div id="cartoes">
@@ -303,6 +313,7 @@ addEventListener('DOMContentLoaded', () => document.getElementById('instalar').a
 addEventListener('appinstalled', () => { const b = document.getElementById('instalar'); if (b) b.hidden = true; });
 </script>
 <script src="js/zumbis.js"></script>
+<script src="js/passivas.js"></script>
 <script src="js/poderes.js"></script>
 <script src="js/chefao.js"></script>
 <script src="js/kits.js"></script>

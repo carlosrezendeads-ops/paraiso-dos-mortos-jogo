@@ -337,9 +337,10 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
-  const critico = Math.random() < (arma.chance || 0), T = ZTIPOS[alvo.tipo];
-  alvo.dano += (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / T.golpes[arma.nome]) * (critico ? arma.vezes : 1);
-  if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: arma.critico, t: 0, cor: '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
+  const R = regraDoGolpe(arma), critico = Math.random() < R.chance, T = ZTIPOS[alvo.tipo];   // passivas.js
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / T.golpes[arma.nome]) * R.forca;
+  alvo.dano += critico ? (R.mata && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: R.texto, t: 0, cor: '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999) { if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo); return true; }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho

@@ -33,14 +33,19 @@ function abrirCapa(aoJogar) {
   document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
   arte.src = desenhoUi('arte-carregando');
+  const fichaDe = quem => {   // nome, barras (força, velocidade, resistência) e a passiva explicada
+    const P = PASSIVAS[quem]; $('fNome').textContent = NOMES[quem];
+    $('fBarras').innerHTML = [['FORÇA', 'forca'], ['VELOCIDADE', 'velocidade'], ['RESISTÊNCIA', 'resistencia']].map(([n, k]) => `<div class="barraF"><span>${n}</span><div><i style="width:${P[k]}%"></i></div><em>${P[k]}</em></div>`).join('');
+    $('fLista').innerHTML = P.lista.map(t => `<li>${t}</li>`).join('');
+  };
   const escolher = quem => {
     capa.quem = quem; capa.pose = 0; capa.vel = 0; arteDoGiro(quem);
-    retratos.forEach(b => b.classList.toggle('sel', b.dataset.quem === quem));
+    retratos.forEach(b => b.classList.toggle('sel', b.dataset.quem === quem)); fichaDe(quem);
   };
   const irPara = pg => {
     $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = '';
     $('voltar').hidden = $('proximo').hidden = pg === 'inicio';
-    $('passo1').hidden = pg !== 'inicio'; $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = pg !== 'personagem';
+    $('passo1').hidden = pg !== 'inicio'; $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem';
     $('giro').hidden = !(pg === 'personagem' || (pg === 'inicio' && jaJogou()));
     if (pg === 'personagem') { escolher('rafael'); for (const n in NOMES) arteDoGiro(n); }   // chegou: o Rafael já vem escolhido
     if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; }
