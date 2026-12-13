@@ -11,7 +11,7 @@ baus.push(
   { x: 2.4, y: -36.2, bau: true, aberto: false, loja: 'bella-casa', itens: ['kit', 'municao', 'granada1'] },
   { x: 23.8, y: -31, bau: true, aberto: false, loja: 'bella-casa', itens: ['cano', 'sanduiche', 'sanduiche'] },
   { x: 2.4, y: -24.4, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['cano', 'calibre12'] },
-  { x: 23.6, y: -15.2, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['kit'] });
+  { x: 23.6, y: -15.2, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['kit', 'taco'] });
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
   municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },

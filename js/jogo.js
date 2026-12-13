@@ -261,7 +261,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -479,7 +479,7 @@ function quadro(t) {
   raf.estamina = Math.max(0, Math.min(ES.max, raf.estamina));
   if (raf.estamina <= 0) raf.cansado = true; else if (raf.estamina >= ES.minimoPraCorrer) raf.cansado = false;
   // qual folha
-  const comArma = p => raf.naMao && FOL[`${p}-${raf.naMao}`] ? `${p}-${raf.naMao}` : p;   // folha segurando a arma, se já chegou
+  const comArma = p => { const v = raf.naMao && (armaNaMao().como || raf.naMao); return v && FOL[`${p}-${v}`] ? `${p}-${v}` : p; };   // folha segurando a arma, se já chegou
   let f = comArma('andando');
   if (raf.correndo) f = 'correndo';
   else if (raf.agachado) f = comArma('agachado');

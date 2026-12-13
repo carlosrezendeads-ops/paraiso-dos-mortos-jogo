@@ -39,7 +39,7 @@ function quebrarArma(n) {
   tocarSom(ARMAS[n].som, 1, null, 0.7); desenharMochila();
 }
 function desenharQuebrada(q) {
-  const F = FOLQ[q.arma]; if (!F) return;
+  const F = FOLQ[q.arma] || FOLQ[ARMAS[q.arma].como]; if (!F) return;
   const S = F.spr, k = S.largura * C.px_por_metro / S.quadro[0], [x, y] = telaDe(q.x, q.y);
   ctx.drawImage(F.img, x - S.pe[0] * k, y - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
 }
