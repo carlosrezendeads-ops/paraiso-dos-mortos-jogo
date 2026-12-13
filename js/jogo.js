@@ -262,7 +262,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null); inv[16] = 'cano';
@@ -348,7 +348,9 @@ function mostrarTempo() {
 }
 function perderVida(n) {
   if (raf.morto) return;
+  if (raf.invulneravel > 0) return;
   raf.vida -= n / (passiva().vida || 1); if (raf.vida > 0.01) return;
+  if (usarSegundaVida()) return;   // coração 2 (suprimentos.js)
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); mostrarTempo();
   tocarSom('gritomorte', 0.8);
 }
@@ -358,7 +360,7 @@ function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = bombas.length = estouros.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
-  continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
+  reiniciarCeu(); continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
@@ -447,7 +449,7 @@ function quadro(t) {
     }
   } else raf.martelo = null;
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
-  atualizarBau(dt);
+  atualizarBau(dt); atualizarCeu(dt);
   raf.andando = m > 0 && !raf.soco && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
   atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0);
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
@@ -586,7 +588,7 @@ function desenhar(px, py) {
     const zDentro = noComodo && lojaDe(z) === noComodo; if (zDentro) zp = noComodo.idx;
     figs.push({ f, r, pos: zp, dentro: zDentro, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus.filter(b => !b.loja || (noComodo && noComodo.nome === b.loja)), ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus.filter(b => !b.queda && (!b.loja || (noComodo && noComodo.nome === b.loja))), ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
     figs.push({ solta: s, f: s, r, pos: s.loja ? noComodo.idx : sp, dentro: !!s.loja, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
@@ -638,6 +640,7 @@ function desenhar(px, py) {
   if (pos < C.objetos.length || atrasCerca || atrasChefe) desenharRafael(rr, k, atrasChefe ? 0.65 : 0.38, true);   // silhueta por cima quando está atrás de algo
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharClarao();        // fogo do cano da pistola
+  for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
   desenharGranadasNoAr();  // granada voando e explosão
   avisoDaTranca();
   // +25 subindo da cabeça

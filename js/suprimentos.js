@@ -1,0 +1,93 @@
+// Paraíso dos Mortos — CAIXA DO CÉU (Carlos 12/12): de duas em duas ondas, quando o último zumbi cai, uma caixa grande desce de paraquedas
+// num ponto do mapa que o Rafael consegue alcançar. Tem de 2 a 4 tipos de item; a 1ª leva a calibre 12; o coração "2" (segunda vida) vem UMA vez só na partida.
+// Usa baus (bau.js): a caixa é um baú com 'aereo' e 'escala'; só dá pra abrir depois de pousar. Itens novos entram em POOL.
+'use strict';
+
+const CEU = {
+  ondas: 2,            // cai depois das ondas 2, 4, 6...
+  altura: 12, vel: 4.5, // m de onde cai; m/s
+  escala: 1.55, quadradinhos: 32,   // caixa maior (desenho x1,55) e 4 fileiras de 8 quadradinhos
+  distancia: [8, 32],  // m do Rafael: não cai colado nem do outro lado do mapa
+  ondaDoCoracao: 6,    // o coração de segunda vida vem na caixa depois desta onda (só uma vez)
+};
+// o que pode vir: peso (sorte), qty = [mín, máx] de unidades; o que passa de 3 nunca vem (granada e sanduíche)
+const POOL = {
+  municao: { peso: 3, qty: [1, 1] },
+  cano: { peso: 2, qty: [1, 1], senao: () => inv.includes('cano') && usoArma.cano > usosDe('cano') * 0.6 },   // quem tem cano novinho nem precisa
+  granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
+  sanduiche: { peso: 3, qty: [1, 3] },
+  kit: { peso: 2, qty: [1, 1] },
+};
+let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;
+const reiniciarCeu = () => { caixasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
+
+// pontos que o Rafael alcança: andando de metro em metro a partir de onde está, sem bater em parede, e fora de dentro de loja
+function pontosAlcancaveis() {
+  const [a, b, c, d] = CFG.limites, R = 0.7, livre = (x, y) => { const p = { x, y }; resolver(p, R); return Math.hypot(p.x - x, p.y - y) < 0.01 && !lojaDe(p); };
+  const chave = (x, y) => Math.round(x) + ',' + Math.round(y), vistos = new Set([chave(raf.x, raf.y)]), fila = [[Math.round(raf.x), Math.round(raf.y)]], ok = [];
+  for (let i = 0; i < fila.length; i++) {
+    const [x, y] = fila[i];
+    if (livre(x, y)) {
+      const dist = Math.hypot(x - raf.x, y - raf.y); if (dist >= CEU.distancia[0] && dist <= CEU.distancia[1] && x > a + 2 && x < b - 2 && y > c + 2 && y < d - 2) ok.push([x, y]);
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy, k = chave(nx, ny); if (!vistos.has(k) && nx > a && nx < b && ny > c && ny < d) { vistos.add(k); fila.push([nx, ny]); } }
+    }
+  }
+  return ok;
+}
+const sortear = (n, a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function itensDaCaixa() {
+  const itens = [];
+  if (caixasDoCeu === 1) itens.push('calibre12');
+  if (!coracaoJaVeio && onda.n >= CEU.ondaDoCoracao) { itens.push('vida2'); coracaoJaVeio = true; }
+  const tipos = Object.keys(POOL).filter(k => !(POOL[k].senao && POOL[k].senao())), alvo = Math.max(2, sortear(0, 2, 4));   // 2 a 4 tipos no total
+  const tem = new Set();
+  while (tem.size + itens.length < alvo && tem.size < tipos.length) {
+    const falta = tipos.filter(k => !tem.has(k)), soma = falta.reduce((s, k) => s + POOL[k].peso, 0); let r = Math.random() * soma, k = falta[0];
+    for (const f of falta) { r -= POOL[f].peso; if (r <= 0) { k = f; break; } } tem.add(k);
+  }
+  for (const k of tem) {
+    const P = POOL[k], q = sortear(0, ...P.qty);
+    if (P.itens) itens.push(P.itens[q - 1]); else for (let i = 0; i < q; i++) itens.push(k);
+  }
+  return itens;
+}
+function soltarCaixaDoCeu() {
+  const pts = pontosAlcancaveis(); if (!pts.length) return;
+  for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo && !baus[i].itens.some(Boolean)) baus.splice(i, 1);   // caixa velha já vazia some
+  caixasDoCeu++;
+  const [x, y] = pts[Math.floor(Math.random() * pts.length)];
+  baus.push({ x, y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: itensDaCaixa() });
+  anunciar('CAIXA DO CÉU!'); tocarSom('chute', 0.4, null, 0.6);
+}
+function atualizarCeu(dt) {
+  if (raf.invulneravel > 0) raf.invulneravel -= dt;
+  for (const b of baus) if (b.aereo && b.queda > 0) {
+    b.queda = Math.max(0, b.queda - CEU.vel * dt);
+    if (b.queda === 0) { tocarSom('chute', 1, null, 0.8); tremor = Math.max(tremor, 0.3); popups.push({ x: b.x, y: b.y, txt: 'caixa pousou!', t: 0, cor: '#ffe28a' }); }
+  }
+}
+// desenho: a caixa na altura em que está; paraquedas (feito no código) enquanto cai; anel piscando depois de pousar, até abrir
+function desenharCeu(b, x, y) {
+  const m = C.px_por_metro, h = b.queda * m, t = performance.now() / 1000;
+  if (b.queda > 0) {
+    ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(x, y, 0.5 * m, 0.25 * m, 0, 0, 7); ctx.fill();   // sombra no chão
+    const cx = x, cy = y - h - 1.0 * m, r = 1.5 * m;   // copa do paraquedas acima da caixa
+    ctx.strokeStyle = '#e8e2cf'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (const dx of [-1, -0.5, 0.5, 1]) { ctx.moveTo(cx + dx * r, cy); ctx.lineTo(x + dx * 0.3 * m, y - h - 0.7 * m); } ctx.stroke();
+    const g = ctx.createLinearGradient(cx - r, cy, cx + r, cy); g.addColorStop(0, '#b34a2c'); g.addColorStop(0.5, '#f0e6cf'); g.addColorStop(1, '#b34a2c');
+    ctx.fillStyle = g; ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx, cy - 1.6 * r, cx + r, cy);
+    ctx.quadraticCurveTo(cx + r / 2, cy + 0.25 * r, cx, cy); ctx.quadraticCurveTo(cx - r / 2, cy + 0.25 * r, cx - r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
+  } else if (!b.aberto) {
+    ctx.strokeStyle = `rgba(255,226,138,${0.35 + 0.3 * Math.sin(t * 4)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 1.0 * m, 0.5 * m, 0, 0, 7); ctx.stroke();
+  }
+}
+// ITENS NOVOS (pegou: acontece na hora)
+ESPECIAL.granada2 = () => { granadas += 2; mostrarMunicao(); };
+ESPECIAL.granada3 = () => { granadas += 3; mostrarMunicao(); };
+ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
+// morreu com a segunda vida: levanta com a vida cheia, protegido por um instante (jogo.js: perderVida)
+function usarSegundaVida() {
+  if (!segundaVida) return false;
+  segundaVida = false; raf.vida = CFG.vida; raf.veneno = 0; raf.morto = null; raf.invulneravel = 3;
+  anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); return true;
+}

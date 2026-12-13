@@ -182,7 +182,7 @@ function chegarZumbis(dt) {
     zumbis.push({ x, y, tipo: tipoPronto(tipo) ? tipo : 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano });
     if (correndo && tipoPronto(tipo)) Object.assign(zumbis[zumbis.length - 1], { estado: 'furioso', correndo: true, t: POD.explode.raiva, incha: null, pisca: 0, acao: null });
   }
-  if (!onda.fila.length && !vivosDaOnda()) prepararOnda(onda.n + 1);
+  if (!onda.fila.length && !vivosDaOnda()) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); }   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
 }
 // TÁBUA ARRANCADA (Carlos 08/12): é a MESMA da cerca (madeira, cor e tamanho), na mão e voando. Vale pra todo zumbi, de agora e do futuro.
 const soltas = [];   // tábuas voando ou caídas no chão

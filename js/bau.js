@@ -21,7 +21,7 @@ const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;
 const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };
 const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
-const bauPerto = () => baus.find(b => Math.hypot(b.x - raf.x, b.y - raf.y) < BAU.perto);
+const bauPerto = () => baus.find(b => !b.queda && Math.hypot(b.x - raf.x, b.y - raf.y) < BAU.perto * (b.escala || 1));
 
 function atualizarBau(dt) {
   const b = bauPerto();
@@ -52,7 +52,7 @@ tela.addEventListener('pointerdown', e => {
 let bauAberto = null;
 function abrirPainelBau(b) {
   bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
-  let h = ''; for (let i = 0; i < BAU.quadradinhos; i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && iconeDoItem(it) ? `<img src="${iconeDoItem(it)}" alt="">` : ''}</div>`; }
+  let h = ''; for (let i = 0; i < (b.quadradinhos || BAU.quadradinhos); i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && iconeDoItem(it) ? `<img src="${iconeDoItem(it)}" alt="">` : ''}</div>`; }
   document.getElementById('itensBau').innerHTML = h;
 }
 elPainelBau.addEventListener('pointerdown', e => {
@@ -71,6 +71,7 @@ elPainelBau.addEventListener('pointerdown', e => {
 
 function desenharBau(b) {
   if (!FOLBAU) return;
-  const S = FOLBAU.spr, k = BAU.largura * C.px_por_metro / S.quadro[0], [x, y] = telaDe(b.x, b.y), q = b.aberto ? 1 : 0;
-  ctx.drawImage(FOLBAU.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+  const S = FOLBAU.spr, k = BAU.largura * (b.escala || 1) * C.px_por_metro / S.quadro[0], [x, y] = telaDe(b.x, b.y), q = b.aberto ? 1 : 0, alto = (b.queda || 0) * C.px_por_metro;
+  if (b.aereo) desenharCeu(b, x, y);   // paraquedas, sombra e anel (suprimentos.js)
+  ctx.drawImage(FOLBAU.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - alto - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
 }
