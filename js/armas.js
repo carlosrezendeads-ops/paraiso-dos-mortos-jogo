@@ -67,7 +67,9 @@ function atualizarComer(dt) {
 // ---------- PISTOLA ----------
 const TIRO = { clarao: 0.06, altura: 1.3, alturaAgachado: 0.85, frente: 0.6, passo: 0.25 };   // s do fogo; m: altura e distância do cano da arma; m entre as conferidas da linha de tiro
 const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 'atirando'
-let municao = 0, clarao = 0;
+let municao = 0, clarao = 0, coiceT = 0;
+// quanto o corpo anda pra trás (m) no coice: vai e volta suave nos primeiros 0,4 s do tiro
+const coiceAgora = () => { if (coiceT <= 0) return 0; coiceT -= 1 / 60; const A = armaNaMao(); return (A.coice || 0) * Math.sin(Math.max(0, coiceT) / (A.tempo * 0.5) * Math.PI); };
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
   const gr = armaNaMao().granada, n = gr ? granadas : municao, ic = IC[gr ? 'granada' : 'municao'];   // com a granada na mão: quantas granadas sobram
@@ -101,7 +103,8 @@ function atirar(A) {
   raf.soco = { t: 0, arma: A, alvo: z };
   if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
   municao--; mostrarMunicao(); clarao = TIRO.clarao;
-  tocarSom(A.uso, 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
+  if (A.coice) coiceT = A.tempo * 0.5;
+  tocarSom(A.uso, A.coice ? 1 : 1, null, A.coice ? 0.75 : 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
 }
 // quadro da folha durante o tiro (p = 0 a 1): coice, volta, mira

@@ -36,7 +36,8 @@ let C, SPR, imgsChao = [], imgsObj = [], imgRafael, SPR_ANDA;
 const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agachado', 'agachado-cano', 'agachado-cano-esq', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo'], FOL = {};
 const FOLHAS_DEPOIS = ['comendo', 'batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq',
   'andando-pistola', 'andando-pistola-esq', 'agachado-pistola', 'agachado-pistola-esq', 'atirando', 'atirando-esq', 'atirando-agachado', 'atirando-agachado-esq',
-  'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq'];   // baixam depois que o JOGAR aparece
+  'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq',
+  'andando-calibre12', 'andando-calibre12-esq', 'agachado-calibre12', 'agachado-calibre12-esq'];   // baixam depois que o JOGAR aparece
 // personagem escolhido na abertura (capa.js): o Rafael vem carregado; Carlos e Léo baixam na tela da arte, com as mesmas folhas (assets/NOME/NOME-pose)
 let personagem = 'rafael';
 const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([buscar(`assets/${quem}/${quem}-${n}.json`, 'json'), carregar(`assets/${quem}/${quem}-${n}.${EXT_DESENHO}`)]); return { spr, img }; };
@@ -494,11 +495,11 @@ function quadro(t) {
       const [fx, fy] = frenteDoRafael(); golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);
     }
     if (raf.soco.t >= T) { const q = raf.soco.quebra, S0 = raf.soco; raf.soco = null; if (S0.granada) fimDoArremesso(S0); raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
-    else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? quadroDoTiro(raf.soco.t / T) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
-  } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
+    else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? (raf.soco.arma.coice ? 0 : quadroDoTiro(raf.soco.t / T)) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
+  } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().coice ? 0 : armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
   if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
-    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : armaNaMao().folha + (raf.agachado ? '-agachado' : '');
+    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : armaNaMao().folha);
     if (FOL[fs]) f = fs;
   }
   if (raf.apanha) raf.comendo = null;                       // levou pancada: para de comer
@@ -531,7 +532,7 @@ function quadro(t) {
   atualizarSons(dt, m);
 
   // câmera segue o Rafael (suave), sem sair do mapa
-  const [px, py] = telaDe(raf.x, raf.y);
+  const [fcx, fcy] = frenteDoRafael(), kc = coiceAgora(), [px, py] = telaDe(raf.x - fcx * kc, raf.y - fcy * kc);   // coice da calibre 12 empurra o corpo pra trás (armas.js)
   const alvoX = px, alvoY = py - 25;
   const k = 1 - Math.exp(-dt * 8); cam.x += (alvoX - cam.x) * k; cam.y += (alvoY - cam.y) * k;
   if (!quadro.iniciado) { cam.x = alvoX; cam.y = alvoY; quadro.iniciado = true; }

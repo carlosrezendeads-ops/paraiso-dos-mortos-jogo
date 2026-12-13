@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-11-sprite-rafael-andando-calibre12-v2.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.996,
+  1.019,
+  1.019,
+  1.019,
+  0.954
+ ],
+ "quadro": [
+  191,
+  279
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  85.53558052434457,
+  275.09236947791163
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
