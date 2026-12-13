@@ -20,7 +20,7 @@ function comecarPoder(z) {
   Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
   tocarSom('zataque', 0.9, z);
 }
-function morrerZumbi(z, t = 0) { talvezSoltarKit(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
+function morrerZumbi(z, t = 0) { talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {
   const antes = z.t, dx = raf.x - z.x, dy = raf.y - z.y, d = Math.hypot(dx, dy) || 1; z.t += dt;
@@ -65,7 +65,14 @@ function explodir(z, d) {
   }
   tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15));
   morrerZumbi(z); z.porta = null;
-  if (d <= P.raio) rafaelApanha(z, P.tira, true);
+  for (const o of [...zumbis]) {   // Carlos 13/12: a explosão mata quem está em volta, como a granada; outro Roberto não morre: explode em cadeia
+    if (o === z || o.estado === 'morto') continue;
+    const T = ZTIPOS[o.tipo], dx = o.x - z.x, dy = o.y - z.y;
+    if (Math.hypot(dx, dy) > P.raio || !linhaLivre(z.x, z.y, o.x, o.y) || T.chefe) continue;
+    if (T.poder === 'explode') { if (o.incha === null || o.incha === undefined) Object.assign(o, { estado: 'furioso', incha: 0, quadro: 0, t: P.raiva, correndo: false, acao: null }); continue; }
+    sangrar(o.x, o.y, dx, dy); o.dano = 1; o.porta = null; o.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; morrerZumbi(o, ZCFG.esqueleto + ZCFG.viraEsqueleto);
+  }
+  if (d <= P.raio && !z.semDano) rafaelApanha(z, P.tira, true);
 }
 
 const dentroDeSolido = (x, y) => solidos.some(s => s.caixa ? x > s.caixa[0] && x < s.caixa[1] && y > s.caixa[2] && y < s.caixa[3] : Math.hypot(x - s.ponto[0], y - s.ponto[1]) < s.ponto[2]);

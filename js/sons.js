@@ -12,7 +12,12 @@ const SOM = {
 let actx = null, saida = null, sonsBuf = null, sonsTab = null, sonsBruto = null, ultimoPe = 0, ultimoGemido = 0;
 const sonsCfg = { ativa: true, volume: 80 }, ultimoSom = {};
 
+let instaBuf = null, instaBruto = null;   // áudio do Insta Kill (Carlos 13/12): arquivo à parte, baixa depois do JOGAR
+async function carregarInstaKill() { try { const r = await fetch('assets/sons/instakill.mp3'); if (!r.ok) return; instaBruto = await r.arrayBuffer(); abrirInsta(); } catch (e) {} }
+function abrirInsta() { if (!actx || !instaBruto) return; const b = instaBruto; instaBruto = null; actx.decodeAudioData(b, r => { instaBuf = r; }, () => {}); }
+function tocarInstaKill() { if (!instaBuf || !actx || !sonsCfg.ativa || actx.state !== 'running') return; const s = actx.createBufferSource(); s.buffer = instaBuf; s.connect(saida); s.start(); }
 async function carregarSons() {
+  carregarInstaKill();
   try {
     const [a, t] = await Promise.all(['mp3', 'json'].map(e => fetch('assets/sons/sons.' + e))); if (!a.ok || !t.ok) return;
     sonsTab = await t.json(); sonsBruto = await a.arrayBuffer(); abrirSons();
@@ -21,7 +26,7 @@ async function carregarSons() {
 // o navegador só libera som depois de um toque: ligarSons() é chamado no JOGAR
 function ligarSons() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); }
+  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); abrirInsta(); }
   actx.resume().catch(() => {});
 }
 function abrirSons() {

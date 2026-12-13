@@ -44,6 +44,10 @@ function desenharMapa(dt) {
       const [x, y] = naTela(z.x, z.y), r = (ehChefe(z) ? 2.8 : 1.5) * s; g.moveTo(x + r, y); g.arc(x, y, r, 0, 7);
     }
     g.fill();
+    for (const b of baus) if (b.aereo && !b.aberto) {   // caixa do céu: ponto amarelo brilhando
+      const [x, y] = naTela(b.x, b.y), p = 0.5 + 0.5 * Math.sin(performance.now() / 250);
+      g.fillStyle = '#ffd23a'; g.shadowColor = '#ffe27a'; g.shadowBlur = (6 + 10 * p) * s / 2; g.beginPath(); g.arc(x, y, (2 + 0.7 * p) * s, 0, 7); g.fill(); g.shadowBlur = 0;
+    }
     // Rafael: bolinha azul + setinha azul na frente, pra onde ele está virado (dir 0 baixo ... 4 cima; espelho = lado esquerdo)
     const [x, y] = naTela(raf.x, raf.y), a = raf.dir * Math.PI / 4, ux = Math.sin(a) * (raf.espelho ? -1 : 1), uy = Math.cos(a), R = 2.4 * s;
     g.fillStyle = '#2f8cff'; g.strokeStyle = '#0b2a66'; g.lineWidth = 0.6 * s;

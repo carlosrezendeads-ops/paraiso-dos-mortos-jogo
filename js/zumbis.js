@@ -16,7 +16,7 @@ const ZTIPOS = {
   // Roberto 50% maior (Carlos 09/12): escala = desenho 1,5x; raio = m que ocupa entre os zumbis (os outros 0,32)
   // ganho = velocidade que ele ganha por onda, se for diferente dos outros (Carlos 09/12: Roberto +5% por onda a partir da 4, andando e correndo)
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. Apanhou o bastante e ele corre e explode (sobra só o resto no chão)
-  gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, ganho: { aPartir: 4, velPorOnda: 0.05 }, voz: 0.8, morre: 'zumbi-gordo-explodindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
+  gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, ganho: { aPartir: 4, velPorOnda: 0.05 }, voz: 0.8, morre: 'zumbi-gordo-explodindo', cai: 'zumbi-gordo-caindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). Apanhou o bastante e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
   magro: { golpes: { soco: 6, cano: 4, pistola: 3 }, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', baleado: 'zumbi-magro-baleado', parado: 'zumbi-magro-parado' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
@@ -105,7 +105,7 @@ function criarZumbis() {
   for (const m of ZUMBIS_MAPA) if (folhaPronta(m) && !m.morto) criarDormindo(m);   // morto = já matou (jogo salvo: salvar.js)
 }
 // folhas que baixam depois do JOGAR (todo tipo fora o lento, e quem dorme em pé): esses zumbis só entram quando o desenho chega
-const ZACOES = ['anda', 'corre', 'incha', 'soco', 'mordida', 'garra', 'cuspe', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca'];
+const ZACOES = ['anda', 'corre', 'incha', 'cai', 'soco', 'mordida', 'garra', 'cuspe', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca'];
 const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] && ZFOL[ZTIPOS[t][a]].img);
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {
@@ -249,7 +249,7 @@ function atualizarZumbis(dt) {
   for (const z of zumbis) {
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') continue;
-    if (z.estado === 'morto') { const q = ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); continue; }   // cai e fica no chão
+    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); continue; }   // cai e fica no chão
     if (usandoPoder(z)) { atualizarPoder(z, dt); continue; }
     if (z.estado === 'acordando') {
       const dur = z.emPe ? ZCFG.despertar : ZCFG.levantar; z.t += dt;
@@ -340,15 +340,19 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
-  const R = regraDoGolpe(arma), critico = Math.random() < R.chance, T = ZTIPOS[alvo.tipo];   // passivas.js
+  const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca;
-  alvo.dano += critico ? (R.mata && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
-  if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: R.texto, t: 0, cor: '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
+  alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999 && critico && R.recuo && !ZTIPOS[alvo.tipo].poder) {   // soco crítico do Léo: recua bem longe e SÓ DEPOIS morre
     alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
-  if (alvo.dano > 0.999) { if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo); return true; }
+  if (alvo.dano > 0.999) {
+    if (ZTIPOS[alvo.tipo].poder === 'explode' && critico) { alvo.caindo = true; alvo.porta = null; morrerZumbi(alvo); }   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo)
+    else if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo);
+    return true;
+  }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
   alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
@@ -379,7 +383,7 @@ function figuraZumbi(z) {
   }
   const resto = z.estado === 'morto' && !esqueletoDe(z) && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
-  const nome = z.estado === 'morto' || z.estado === 'jogando' ? T.morre : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
+  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
   return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, escala: T.escala, golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita

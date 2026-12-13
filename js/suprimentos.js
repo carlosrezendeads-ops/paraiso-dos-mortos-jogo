@@ -57,9 +57,9 @@ function soltarCaixaDoCeu() {
   caixasDoCeu++;
   const [x, y] = pts[Math.floor(Math.random() * pts.length)];
   baus.push({ x, y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: itensDaCaixa() });
-  anunciar('CAIXA DO CÉU!'); tocarSom('chute', 0.4, null, 0.6);
 }
 function atualizarCeu(dt) {
+  atualizarPoderes(dt);
   if (raf.invulneravel > 0) raf.invulneravel -= dt;
   for (const b of baus) if (b.aereo && b.queda > 0) {
     b.queda = Math.max(0, b.queda - CEU.vel * dt);
@@ -77,8 +77,10 @@ function desenharCeu(b, x, y) {
     const g = ctx.createLinearGradient(cx - r, cy, cx + r, cy); g.addColorStop(0, '#b34a2c'); g.addColorStop(0.5, '#f0e6cf'); g.addColorStop(1, '#b34a2c');
     ctx.fillStyle = g; ctx.strokeStyle = '#3a2418'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - r, cy); ctx.quadraticCurveTo(cx, cy - 1.6 * r, cx + r, cy);
     ctx.quadraticCurveTo(cx + r / 2, cy + 0.25 * r, cx, cy); ctx.quadraticCurveTo(cx - r / 2, cy + 0.25 * r, cx - r, cy); ctx.closePath(); ctx.fill(); ctx.stroke();
-  } else if (!b.aberto) {
-    ctx.strokeStyle = `rgba(255,226,138,${0.35 + 0.3 * Math.sin(t * 4)})`; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(x, y, 1.0 * m, 0.5 * m, 0, 0, 7); ctx.stroke();
+  }
+  if (!b.aberto) {   // brilho amarelo em volta da caixa, até abrir
+    const gy = y - h - 0.6 * m, rr = (2.1 + 0.35 * Math.sin(t * 4)) * m, g = ctx.createRadialGradient(x, gy, 0, x, gy, rr);
+    g.addColorStop(0, 'rgba(255,214,60,0.55)'); g.addColorStop(1, 'rgba(255,214,60,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, gy, rr, 0, 7); ctx.fill();
   }
 }
 // ITENS NOVOS (pegou: acontece na hora)
@@ -90,4 +92,62 @@ function usarSegundaVida() {
   if (!segundaVida) return false;
   segundaVida = false; raf.vida = CFG.vida; raf.veneno = 0; raf.morto = null; raf.invulneravel = 3;
   anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); return true;
+}
+
+// ---------- PODERES SOLTOS PELOS ZUMBIS (Carlos 13/12): Insta Kill e Nuke ----------
+// Num zumbi sorteado da onda, ao morrer, sai um ícone boiando. Insta Kill: ondas 2, 5, 8... (onda sim, pula 2). Nuke: ondas 5, 7, 9... (só da 5 em diante).
+const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMortes: [3, 8], duracao: 30, some: 40, pega: 0.9 };   // [a partir da onda, de quantas em quantas]; qual morte da onda (sorteio)
+const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, jaInsta: false, jaNuke: false };
+let matandoTudo = false;
+function talvezSoltarPoder(z) {   // chamado em morrerZumbi (poderes.js)
+  if (matandoTudo || ZTIPOS[z.tipo].chefe) return;
+  const P = estadoPoder;
+  if (P.onda !== onda.n) Object.assign(P, { onda: onda.n, mortes: 0, jaInsta: false, jaNuke: false,
+    insta: onda.n >= PODER.instaOndas[0] && (onda.n - PODER.instaOndas[0]) % PODER.instaOndas[1] === 0 ? sortear(0, ...PODER.instaMortes) : 0,
+    nuke: onda.n >= PODER.nukeAPartir && onda.n % 2 === 1 ? sortear(0, ...PODER.nukeMortes) : 0 });
+  P.mortes++;
+  if (P.insta && !P.jaInsta && P.mortes >= P.insta) { P.jaInsta = true; itensChao.push({ x: z.x, y: z.y, tipo: 'instakill', t: 0 }); }
+  else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke) { P.jaNuke = true; itensChao.push({ x: z.x, y: z.y, tipo: 'nuke', t: 0 }); }
+}
+const elInsta = document.createElement('div'); elInsta.id = 'instaKill'; elInsta.hidden = true; elInsta.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elInsta);
+const elFlash = document.createElement('div'); elFlash.id = 'flashNuke'; document.body.appendChild(elFlash);
+function atualizarPoderes(dt) {
+  if (raf.instaT > 0) { raf.instaT -= dt; if (raf.instaT <= 0) { raf.instaT = 0; elInsta.hidden = true; } else elInsta.querySelector('b').textContent = Math.ceil(raf.instaT) + ' s'; }
+  for (let i = itensChao.length - 1; i >= 0; i--) {
+    const it = itensChao[i]; it.t += dt;
+    if (it.t > PODER.some) { itensChao.splice(i, 1); continue; }
+    if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); it.tipo === 'nuke' ? usarNuke() : usarInstaKill(); }
+  }
+}
+function usarInstaKill() {
+  raf.instaT = PODER.duracao; tocarInstaKill();   // áudio do Carlos (sons.js)
+  const im = elInsta.querySelector('img'); if (IC.caveira && im.src !== IC.caveira) im.src = IC.caveira; elInsta.hidden = false;
+  popups.push({ x: raf.x, y: raf.y, txt: 'INSTA KILL!', t: 0, cor: '#ffffff' });
+}
+function usarNuke() {
+  matandoTudo = true; tocarSom('explosao', 1); tremor = Math.max(tremor, 1.2); vibrar && vibrar(800);
+  elFlash.classList.remove('vai'); void elFlash.offsetWidth; elFlash.classList.add('vai');
+  for (const z of [...zumbis]) {
+    if (z.estado === 'morto') continue;
+    const T = ZTIPOS[z.tipo]; if (T.chefe) continue;
+    if (T.poder === 'explode') { if (z.incha === null || z.incha === undefined) Object.assign(z, { estado: 'furioso', incha: 0, quadro: 0, t: POD.explode.raiva, correndo: false, acao: null, semDano: true }); continue; }   // o gordão para e explode
+    z.dano = 1; z.porta = null; z.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
+  }
+  onda.fila = onda.fila.filter(f => ZTIPOS[f.tipo].chefe);   // quem ainda não entrou também morre (o chefão não)
+  matandoTudo = false;
+  popups.push({ x: raf.x, y: raf.y, txt: 'NUKE!', t: 0, cor: '#ffb040' });
+}
+const ICI = {};
+const imgIcone = n => { if (!ICI[n] && IC[n]) { ICI[n] = new Image(); ICI[n].src = IC[n]; } return ICI[n]; };
+function desenharPoderes() {   // por cima de tudo, boiando pra cima e pra baixo, com brilho
+  const t = performance.now() / 1000, m = C.px_por_metro;
+  for (const it of itensChao) {
+    const img = imgIcone(it.tipo === 'nuke' ? 'nuke' : 'caveira'); if (!img || !img.complete) continue;
+    if (it.t > PODER.some - 8 && Math.sin(t * 14) > 0) continue;   // pisca antes de sumir
+    const [sx, sy] = telaDe(it.x, it.y), alto = (1.15 + 0.18 * Math.sin(t * 3 + it.x)) * m, r = 0.5 * m, cor = it.tipo === 'nuke' ? '255,150,40' : '255,255,255';
+    ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(sx, sy - alto, 0, sx, sy - alto, r * 1.8); g.addColorStop(0, `rgba(${cor},0.55)`); g.addColorStop(1, `rgba(${cor},0)`);
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - alto, r * 1.8, 0, 7); ctx.fill();
+    ctx.drawImage(img, sx - r, sy - alto - r, r * 2, r * 2);
+  }
 }
