@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-carlos-correndo-calibre12.png",
+ "altura_parado": 250.0,
+ "fator_linhas": [
+  0.98,
+  1.012,
+  1.008,
+  0.992,
+  0.887
+ ],
+ "quadro": [
+  217,
+  270
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  103.59601419722877,
+  267.0709219858156
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

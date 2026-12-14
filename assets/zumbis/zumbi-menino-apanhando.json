@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-zumbi-menino-apanhando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.075,
+  1.101,
+  1.129,
+  1.188,
+  1.124
+ ],
+ "quadro": [
+  214,
+  313
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  86.92576419213975,
+  309.9669421487603
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

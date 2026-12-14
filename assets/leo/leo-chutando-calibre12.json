@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-leo-chutando-calibre12.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.986,
+  1.062,
+  1.046,
+  1.03,
+  0.961
+ ],
+ "quadro": [
+  209,
+  286
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  76.375,
+  275.0625
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -107,13 +107,89 @@ function atirar(A) {
   tocarSom(A.uso, A.coice ? 1 : 1, null, A.coice ? 0.75 : 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
 }
+// CALIBRE 12 (Carlos 14/12): solta o botão da mira = atira em leque; acerta todo zumbi dentro do funil (golpesDiv pela metade longe)
+const chumbos = [];   // bolinhas voando: {x, y, z, vx, vy, t, vida}
+function atirarLeque(A, fx, fy) {
+  if (raf.soco) return;
+  [raf.dir, raf.espelho] = direcaoDoMundo(fx, fy); raf.soco = { t: 0, arma: A, alvo: null };
+  if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
+  municao--; mostrarMunicao(); clarao = TIRO.clarao * 1.6; coiceT = A.tempo * 0.5; tremor = Math.max(tremor, 0.18);
+  tocarSom(A.uso, 1, null, 0.75); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
+  const [bx, by, bz] = bocaDaArma(A), meio = Math.atan2(fy, fx), abre = A.leque * Math.PI / 360;
+  for (let i = 0; i < A.chumbos; i++) {
+    const a = meio + (Math.random() * 2 - 1) * abre * (0.35 + 0.65 * Math.random()), v = sorteio(26, 38);
+    chumbos.push({ x: bx, y: by, z: bz * sorteio(0.85, 1.05), vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: sorteio(0.6, 1) * A.alcance / v });
+  }
+  const cos = Math.cos(abre);
+  for (const z of [...zumbis]) {
+    if (!apanhavel(z)) continue;
+    const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy);
+    if (d > A.alcance || (d > 0.3 && (dx * fx + dy * fy) / d < cos) || !linhaLivre(raf.x, raf.y, z.x, z.y)) continue;
+    golpearZumbis(0, 0, z, { ...A, mult: danoTiro12(A, d) });
+  }
+}
+// 12 de verdade: colado no zumbi 1,5x; até 'cheio' m 1 (comum morre com 1 tiro); depois os chumbos se espalham e cai até 0,3 no fim do alcance
+const danoTiro12 = (A, d) => d <= 1.2 ? 1.5 : d <= A.cheio ? 1 + 0.5 * (A.cheio - d) / (A.cheio - 1.2) : Math.max(0.3, 1 - 0.7 * (d - A.cheio) / (A.alcance - A.cheio));
+// de onde sai o fogo (mundo): a boca da arma na mão
+function bocaDaArma(A = armaNaMao()) {
+  const B = A.boca || { frente: TIRO.frente, altura: TIRO.altura, agachado: TIRO.alturaAgachado }, [fx, fy] = frenteDoRafael();
+  return [raf.x + fx * B.frente, raf.y + fy * B.frente, raf.agachado ? B.agachado : B.altura];
+}
+// funil da mira no chão (antes das figuras): de 'leque' graus, até o alcance; pontinhos andando pra fora
+function desenharFunil() {
+  if (!mira || !mira.leque || mira.fx === undefined) return;
+  const A = armaNaMao(), ppm = C.px_por_metro, meio = Math.atan2(mira.fy, mira.fx), abre = A.leque * Math.PI / 360, n = 24;
+  const ponto = (a, r) => telaDe(raf.x + Math.cos(a) * r, raf.y + Math.sin(a) * r);
+  ctx.save(); ctx.beginPath(); ctx.moveTo(...ponto(meio, 0.3));
+  for (let i = 0; i <= n; i++) ctx.lineTo(...ponto(meio - abre + 2 * abre * i / n, A.alcance));
+  ctx.closePath();
+  const [cx, cy] = telaDe(raf.x, raf.y), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, A.alcance * ppm * 1.2);
+  g.addColorStop(0, '#ffd35a55'); g.addColorStop(A.cheio / A.alcance / 1.2, '#ff9a3a33'); g.addColorStop(1, '#ff5a2a08');
+  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 0.04 * ppm; ctx.strokeStyle = '#fff8'; ctx.setLineDash([0.22 * ppm, 0.16 * ppm]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = ponto(meio - abre + 2 * abre * i / n, A.cheio); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+  ctx.strokeStyle = '#ffffff40'; ctx.stroke();
+  const anda = (relogioEfe * 1.2) % 1; ctx.fillStyle = '#fff';
+  for (let k = -2; k <= 2; k++) for (let s = 0; s < 4; s++) {
+    const r = 0.6 + (s + anda) / 4 * (A.alcance - 0.6), [x, y] = ponto(meio + k * abre / 2.6, r);
+    ctx.globalAlpha = 0.75 * (1 - (s + anda) / 4); ctx.beginPath(); ctx.arc(x, y, 0.05 * ppm, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
 // quadro da folha durante o tiro (p = 0 a 1): coice, volta, mira
 const quadroDoTiro = p => p < 0.35 ? QTIRO.coice : p < 0.65 ? QTIRO.volta : QTIRO.mira;
-// fogo na boca da pistola, por um instante
+// fogo na boca da arma, por um instante (Carlos 14/12: o da 12 parecia falso): labareda comprida na direção do tiro + raios + miolo branco,
+// fumaça que fica e sobe, e os chumbos riscando o ar
+const fumacasTiro = [];
 function desenharClarao() {
-  if (clarao <= 0) return; clarao -= 1 / 60;
-  const [fx, fy] = frenteDoRafael(), [x, y] = telaDe(raf.x + fx * TIRO.frente, raf.y + fy * TIRO.frente, raf.agachado ? TIRO.alturaAgachado : TIRO.altura);
-  const r = 0.35 * C.px_por_metro, g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, '#fffbe0'); g.addColorStop(0.35, '#ffd35aee'); g.addColorStop(1, '#ff7a1a00');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  const dt = 1 / 60, ppm = C.px_por_metro;
+  for (let i = chumbos.length - 1; i >= 0; i--) {
+    const c = chumbos[i]; c.t += dt; if (c.t > c.vida) { chumbos.splice(i, 1); continue; }
+    const [x0, y0] = telaDe(c.x, c.y, c.z); c.x += c.vx * dt; c.y += c.vy * dt; c.z = Math.max(0.05, c.z - 1.2 * dt);
+    const [x1, y1] = telaDe(c.x, c.y, c.z), u = c.t / c.vida;
+    ctx.globalAlpha = 0.9 * (1 - u * 0.6); ctx.strokeStyle = '#ffe9a0'; ctx.lineWidth = 0.035 * ppm; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.fillStyle = '#fff6d0'; ctx.beginPath(); ctx.arc(x1, y1, 0.03 * ppm, 0, Math.PI * 2); ctx.fill();
+  }
+  for (let i = fumacasTiro.length - 1; i >= 0; i--) {
+    const f = fumacasTiro[i]; f.t += dt; if (f.t > f.vida) { fumacasTiro.splice(i, 1); continue; }
+    const u = f.t / f.vida, [x, y] = telaDe(f.x + f.vx * f.t, f.y + f.vy * f.t, f.z + 0.5 * f.t), r = (0.12 + 0.35 * u) * ppm;
+    ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = '#c9c4bb'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  if (clarao <= 0) return;
+  const A = armaNaMao(), grande = !!A.leque, [bx, by, bz] = bocaDaArma(A), [fx, fy] = frenteDoRafael(), [x, y] = telaDe(bx, by, bz);
+  if (clarao >= TIRO.clarao * (grande ? 1.6 : 1) - dt / 2) for (let i = 0; i < (grande ? 5 : 2); i++) fumacasTiro.push({ x: bx, y: by, z: bz, vx: fx * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), vy: fy * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), t: 0, vida: sorteio(0.5, 0.9) });
+  clarao -= dt;
+  const [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x), L = (grande ? 0.95 : 0.5) * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * ppm;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
+  g.addColorStop(0, '#fffbe8'); g.addColorStop(0.25, '#ffd65aee'); g.addColorStop(0.6, '#ff8a2a99'); g.addColorStop(1, '#ff4a1000');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-0.05 * L, 0);
+  ctx.quadraticCurveTo(0.3 * L, -W, L, -W * 0.25 * sorteio(0.5, 1.4)); ctx.lineTo(L * sorteio(0.8, 1), 0); ctx.lineTo(L, W * 0.25 * sorteio(0.5, 1.4)); ctx.quadraticCurveTo(0.3 * L, W, -0.05 * L, 0); ctx.fill();
+  for (let i = 0; i < (grande ? 6 : 4); i++) {   // raios curtos pros lados
+    const a = sorteio(-1.1, 1.1), r = L * sorteio(0.25, 0.55); ctx.strokeStyle = '#ffd98acc'; ctx.lineWidth = 0.03 * ppm;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke();
+  }
+  const m = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.9); m.addColorStop(0, '#ffffff'); m.addColorStop(1, '#fff3c000');
+  ctx.fillStyle = m; ctx.beginPath(); ctx.arc(0, 0, W * 0.9, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
 }

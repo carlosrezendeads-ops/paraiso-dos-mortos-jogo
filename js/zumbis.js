@@ -6,7 +6,7 @@
 // Usa o que está no jogo.js (raf, telaDe, resolver, OITO, popups...), carregado depois deste arquivo.
 'use strict';
 
-// NOMES que o Carlos usa (não aparecem no jogo): lento = João, mulher = Maria, gordo = Roberto, magro = Magrelo. Poderes: poderes.js
+// NOMES que o Carlos usa (não aparecem no jogo): lento = João, mulher = Maria, gordo = Roberto, magro = Magrelo, menino = o Menino. Poderes: poderes.js
 // vel = andar em m/s (Carlos 09/12: +15% em todos)
 const ZTIPOS = {
   // golpes = quantos golpes de cada arma matam (Carlos 09/12); crítico do cano e headshot da pistola valem 3 (ARMAS.vezes). Chefão: vida em vidas do Rafael (ARMAS.danoChefe)
@@ -19,6 +19,9 @@ const ZTIPOS = {
   gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, ganho: { aPartir: 4, velPorOnda: 0.05 }, voz: 0.8, morre: 'zumbi-gordo-explodindo', cai: 'zumbi-gordo-caindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). Apanhou o bastante e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
   magro: { golpes: { soco: 6, cano: 4, pistola: 3 }, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', baleado: 'zumbi-magro-baleado', parado: 'zumbi-magro-parado' },
+  // o MENINO (Carlos 14/12): zumbi comum de uns 12 anos, sem o braço esquerdo, arrasta a perna direita; mesma força e jeito do João e da Maria, um pouco menor que eles (escala) e só um pouquinho mais lento (vel: 5% a menos);
+  // voz um pouco mais fina; esqueleto: o do João, do tamanho dele. Entra misturado com João e Maria (ZCFG.onda.menino)
+  menino: { golpes: { soco: 6, cano: 3, pistola: 2 }, escala: 0.86, voz: 1.15, morre: 'zumbi-menino-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-menino-arrancando', vel: 0.928, passo: 0.3, anda: 'zumbi-menino-andando', bate: 'zumbi-menino-batendo', apanha: 'zumbi-menino-apanhando', baleado: 'zumbi-menino-baleado', parado: 'zumbi-menino-parado' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
   chefao: { vida: 10, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.805, passo: 0.5, passoCorre: 0.7 },
   // rapido: { vel: 5.0, ... }, forte: { vel: 3.6, ... }, rastejante: { ... }  — nas próximas partes
@@ -31,7 +34,9 @@ const ARMAS = {
   soco: { danoChefe: 15, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco', folha: 'soco' },                                       // s de um golpe; m
   cano: { usos: 150, chance: 0.25, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // vento = o cano cortando o ar; perto = m: com o cano não precisa chegar colado
   taco: { como: 'cano', usos: 150, chance: 0.20, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // Carlos 12/12: quase igual ao cano, só com menos chance de crítico (20% contra 25%). 'como' = usa as poses e os golpes-pra-matar do cano (poses próprias do taco ainda não)
-  calibre12: { tiro: true, municao: 8, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 70, tempo: 0.8, alcance: 9, perto: 0, uso: 'tiro', folha: 'andando-calibre12', folhaAgachado: 'agachado-calibre12', golpesComo: 'pistola', golpesDiv: 2, coice: 0.18 },   // Carlos 12/12: calibre 12 (só as poses de ANDAR existem; as de atirar o gerador recusou): atira na pose de mira com coice desenhado no código; mata zumbi comum com 1 tiro, 'golpesDiv' = metade dos tiros da pistola; usa a mesma munição
+  calibre12: { tiro: true, leque: 80, cheio: 2.5, chumbos: 16, boca: { frente: 0.5, altura: 0.95, agachado: 0.62 }, municao: 8, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 70, tempo: 0.8, alcance: 7, perto: 0, uso: 'tiro', folha: 'andando-calibre12', folhaAgachado: 'agachado-calibre12', golpesComo: 'pistola', golpesDiv: 2, coice: 0.18 },   // Carlos 12/12: calibre 12 (só as poses de ANDAR existem; as de atirar o gerador recusou): atira na pose de mira com coice desenhado no código; mata zumbi comum com 1 tiro, 'golpesDiv' = metade dos tiros da pistola; usa a mesma munição
+  // Carlos 14/12: segura o botão = FUNIL de mira de 'leque' graus (Carlos: 120, depois 80) (direcional aponta; sem mexer, mira no zumbi mais perto); solta = atira (armas.js atirarLeque): pega TODO zumbi dentro do funil até 'alcance' m;
+  // dano como uma 12 de verdade (Carlos 14/12): quanto mais perto, mais forte (danoTiro12 em armas.js): colado 1,5x; até 'cheio' m o comum morre com 1 tiro; depois cai até 30% no fim do alcance. chumbos = bolinhas desenhadas voando. boca = onde sai o fogo (m)
   sanduiche: { comer: true, cura: 0.25, mordidas: 3, tempoPose: 0.3, danoChefe: 0, tempo: 0.9, alcance: 0, perto: 0, folha: 'comendo' },   // Carlos 12/12: na mão, o botão de atacar vira COMER (jogo.js); cura 25% da vida em 3 mordidas rápidas (3 poses de 0,3 s)
   granada: { granada: true, quantidade: 3, danoChefe: 60, tempo: 0.75, alcance: 0, perto: 0, folha: 'arremessando' },   // Carlos 11/12 (granada.js); quantidade = quantas vêm; danoChefe assumido
   pistola: { tiro: true, municao: 30, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 13, perto: 0, uso: 'tiro', folha: 'atirando' },   // municao = balas que vêm com ela
@@ -60,7 +65,7 @@ const ZCFG = {
   // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
-  onda: { quantidade: 2, descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
+  onda: { quantidade: 2, menino: 0.25, descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -142,12 +147,12 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 // ---------- chegada pelas passagens ----------
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
 const ondasExtras = (aPartir = ZCFG.onda.aPartir) => Math.max(0, onda.n - aPartir + 1);   // onda 3 = 1, onda 4 = 2...
-const VEL_GERAL = 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo; o passo da animação acompanha porque conta por distância
+const VEL_GERAL = 1.15 * 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo, e depois mais 15% em cima disso (o ganho por onda continua por cima); o passo da animação acompanha porque conta por distância
 const velZumbi = (T, vel = T.vel) => { const G = T.ganho || ZCFG.onda; return vel * VEL_GERAL * (1 + G.velPorOnda * ondasExtras(G.aPartir)); };   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => 1 + ZCFG.onda.ataquePorOnda * ondasExtras();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
-  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = (q, tipo) => Array.from({ length: q || 0 }, () => tipo || (Math.random() < 0.5 ? 'lento' : 'mulher'));
+  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = (q, tipo) => Array.from({ length: q || 0 }, () => tipo || (Math.random() < K.menino ? 'menino' : Math.random() < 0.5 ? 'lento' : 'mulher'));   // Carlos 14/12: o Menino entra no lugar de 1 em cada 4 João/Maria
   const Q = ZCFG.onda.quantidade;   // Carlos 14/12: o dobro de zumbis em cada onda (o chefão continua 1)
   const comuns = vezes(D.jm * Q), especiais = [...vezes(D.robertos * Q, 'gordo'), ...vezes(D.magrelos * Q, 'magro')];
   const espalhar = l => { const r = []; for (const t of l) { r.push(t); for (let i = r.length - 1; i > 0 && r[i] === r[i - 1]; i--) { const j = r.findIndex((x, k) => k < i - 1 && x !== t && r[k + 1] !== t); if (j < 0) break; [r[i], r[j]] = [r[j], r[i]]; } } return r; };   // mesma espécie nunca colada na outra, quando dá
@@ -351,7 +356,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
-  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca;
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
@@ -388,7 +393,7 @@ const esqueletoDe = z => z.esqueleto || ZTIPOS[z.tipo].esqueleto;
 function figuraZumbi(z) {
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
-    const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y };
+    const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)
     return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };
   }
   const resto = z.estado === 'morto' && !esqueletoDe(z) && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
@@ -396,7 +401,8 @@ function figuraZumbi(z) {
   const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
-  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, escala: T.escala, golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
+  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)
+    golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
     ...resto, ...(z.nasceu < 1.5 ? { alfa: z.nasceu / 1.5 } : {}) };   // surge aos poucos lá fora
 }
 

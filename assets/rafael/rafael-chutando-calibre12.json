@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-rafael-chutando-calibre12-v2.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.0,
+  1.071,
+  1.067,
+  1.05,
+  0.971
+ ],
+ "quadro": [
+  209,
+  289
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  73.74803149606299,
+  276.1333333333333
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

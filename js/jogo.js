@@ -10,6 +10,8 @@ const CFG = {
   raio: 0.3,             // raio do Rafael pra colisão (m)
   passo: 0.42,           // metros por quadro da animação (andando)
   passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)
+  // Carlos 14/12: os jogáveis pareciam pequenos perto do João e da Maria (que são curvados): Carlos e Léo do tamanho deles em pé, o Rafael um pouco mais alto
+  tamanho: { rafael: 1.1, carlos: 1.06, leo: 1.06 },
   escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
   agachado: 1.5,         // m/s andando agachado
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
@@ -38,14 +40,18 @@ const FOLHAS = ['andando', 'andando-cano', 'andando-cano-esq', 'correndo', 'agac
 const FOLHAS_DEPOIS = ['comendo', 'batendo-cano', 'batendo-cano-esq', 'batendo-cano-agachado', 'batendo-cano-agachado-esq', 'chutando', 'chutando-cano', 'chutando-cano-esq',
   'andando-pistola', 'andando-pistola-esq', 'agachado-pistola', 'agachado-pistola-esq', 'atirando', 'atirando-esq', 'atirando-agachado', 'atirando-agachado-esq',
   'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq',
-  'andando-calibre12', 'andando-calibre12-esq', 'agachado-calibre12', 'agachado-calibre12-esq'];   // baixam depois que o JOGAR aparece
+  'andando-calibre12', 'andando-calibre12-esq', 'agachado-calibre12', 'agachado-calibre12-esq', 'correndo-calibre12', 'chutando-calibre12', 'chutando-calibre12-esq'];   // baixam depois que o JOGAR aparece
 // personagem escolhido na abertura (capa.js): o Rafael vem carregado; Carlos e Léo baixam na tela da arte, com as mesmas folhas (assets/NOME/NOME-pose)
 let personagem = 'rafael';
 const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([buscar(`assets/${quem}/${quem}-${n}.json`, 'json'), carregar(`assets/${quem}/${quem}-${n}.${EXT_DESENHO}`)]); return { spr, img }; };
-const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const f = await folhaDe('rafael', n); if (personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
+// escolhido = quem o jogador escolheu (já na hora da escolha): folha do Rafael que chega atrasada não entra no lugar da do Carlos/Léo (Carlos 14/12: o Léo aparecia com poses do Rafael)
+let escolhido = 'rafael';
+const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
+const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
 async function trocarPersonagem(quem) {
-  if (quem === personagem) return;
-  const nomes = [...FOLHAS, ...FOLHAS_DEPOIS], novas = await Promise.all(nomes.map(n => folhaDe(quem, n)));
+  escolhido = quem; if (quem === personagem) return;
+  const nomes = [...FOLHAS, ...FOLHAS_DEPOIS], novas = await Promise.all(nomes.map(n => folhaTeimosa(quem, n)));
+  if (escolhido !== quem) return;
   personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); SPR = SPR_ANDA = FOL.andando.spr;
   document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
   document.getElementById('nomePersonagem').textContent = NOMES[quem];
@@ -309,8 +315,8 @@ function atacar() {
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
   if (raf.soco || raf.chute || raf.comendo) return;
-  if (armaNaMao().tiro) return atirar(armaNaMao());           // pistola: armas.js
-  if (armaNaMao().granada) return comecarMira();              // granada: segura = mira, solta = joga (granada.js)
+  if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
+  if (armaNaMao().granada || armaNaMao().leque) return comecarMira();   // granada e calibre 12: segura = mira, solta = joga/atira              // granada: segura = mira, solta = joga (granada.js)
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: zumbiMaisPerto(ZCFG.mira) }; gastarArma(raf.naMao, raf.soco); if (raf.soco.arma.uso) tocarSom(raf.soco.arma.uso, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
   if (z) { const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z); raf.soco.indo = falta > 0.03; raf.soco.corre = falta > 0.35; }   // e chega colado antes de socar (Carlos 07/12)
@@ -360,7 +366,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = bombas.length = estouros.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
+  cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
   reiniciarCeu(); continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
 }
@@ -485,7 +491,7 @@ function quadro(t) {
   // qual folha
   const comArma = p => { const v = raf.naMao && (armaNaMao().como || raf.naMao); return v && FOL[`${p}-${v}`] ? `${p}-${v}` : p; };   // folha segurando a arma, se já chegou
   let f = comArma('andando');
-  if (raf.correndo) f = 'correndo';
+  if (raf.correndo) f = comArma('correndo');   // Carlos 14/12: correndo com a 12 (folha própria; as outras armas ainda correm sem ela)
   else if (raf.agachado) f = comArma('agachado');
   if (!FOL[f]) f = 'andando';
   // soco: guarda -> soco (direita ou esquerda) -> recolhe; depois fica CFG.guarda s em posição de luta se parado
@@ -500,7 +506,7 @@ function quadro(t) {
     if (raf.soco.t >= T) { const q = raf.soco.quebra, S0 = raf.soco; raf.soco = null; if (S0.granada) fimDoArremesso(S0); raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
     else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? (raf.soco.arma.coice ? 0 : quadroDoTiro(raf.soco.t / T)) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().coice ? 0 : armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
-  if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !falta) atacar();   // segurando o botão com a pistola: vai atirando
+  if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !armaNaMao().leque && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
     const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : armaNaMao().folha);
     if (FOL[fs]) f = fs;
@@ -562,9 +568,10 @@ function desenhar(px, py) {
     }
   desenharManchas();   // sangue no chão
   desenharGranadasNoChao();   // granada no chão e o círculo do raio piscando (granada.js)
+  desenharFunil();            // calibre 12: funil da mira no chão (armas.js)
   desenharGarras();    // meia-lua da garra do chefão
   // Rafael: retângulo na tela
-  const k = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado * (raf.folha === 'correndo' ? CFG.escalaCorrida : 1);
+  const k = CFG.alturaRafael * (CFG.tamanho[personagem] || 1) * -EZ[1] / SPR_ANDA.altura_parado * ((raf.folha || '').startsWith('correndo') ? CFG.escalaCorrida : 1);
   const fw = SPR.quadro[0], fh = SPR.quadro[1];
   const rr = [px - SPR.pe[0] * k, py - SPR.pe[1] * k, fw * k, fh * k];
   // em que ponto da lista ele entra: antes da 1ª peça que o esconde
@@ -621,7 +628,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, kz); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     if (noComodo && i === noComodo.idx) { desenharParte(noComodo.casca); desenharParte(noComodo.paredes, LOJA.paredes); }   // chão e paredes do fundo; paredes da frente a 15% por baixo dos móveis (Carlos 09/12: gôndolas 100%)
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
@@ -637,7 +644,7 @@ function desenhar(px, py) {
     if (o.loja) desenharPorta(o.loja);
   }
   ctx.globalAlpha = 1;
-  const atrasChefe = figs.some(g => g.f && g.f.escala && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
+  const atrasChefe = figs.some(g => g.f && g.f.escala > 1 && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
   if (pos < C.objetos.length || atrasCerca || atrasChefe) desenharRafael(rr, k, atrasChefe ? 0.65 : 0.38, true);   // silhueta por cima quando está atrás de algo
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharClarao();        // fogo do cano da pistola

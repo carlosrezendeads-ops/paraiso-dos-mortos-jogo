@@ -1,0 +1,40 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-zumbi-menino-arrancando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.72,
+  0.672
+ ],
+ "quadro": [
+  205,
+  291
+ ],
+ "colunas": 6,
+ "linhas": 2,
+ "pe": [
+  77.55555555555556,
+  287.67195767195767
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "tabua": [
+  [
+   65,
+   108
+  ],
+  [
+   117,
+   92
+  ]
+ ]
+}

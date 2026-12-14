@@ -31,5 +31,7 @@
   "passo2",
   "passo3",
   "passo4"
- ]
+ ],
+ "escala": 1.41,
+ "escala_nota": "Carlos 14/12: a folha foi recortada menor (193 px em pé contra 273 das outras): o jogo desenha 1,41x"
 }
