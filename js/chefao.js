@@ -64,7 +64,7 @@ function atualizarChefe(z, dt, d) {
   z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6;
   [z.dir, z.espelho] = direcaoDoMundo(mx, my);
   if (dd <= pare) return;
-  const ax = z.x, ay = z.y, v = Math.min(T.vel * (z.correndo ? CHEFE.correVezes : 1) * dt, dd - pare);
+  const ax = z.x, ay = z.y, v = Math.min(T.vel * VEL_GERAL * (z.correndo ? CHEFE.correVezes : 1) * dt, dd - pare);
   z.x += mx / dd * v; z.y += my / dd * v; if (!b) resolver(z, T.raioParede);
   const andou = Math.hypot(z.x - ax, z.y - ay); z.dist += andou; if (andou > 0) z.quadro = 1 + Math.floor(z.dist / (z.correndo ? T.passoCorre : T.passo)) % 4;
 }

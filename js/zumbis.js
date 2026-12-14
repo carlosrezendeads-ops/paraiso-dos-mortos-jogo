@@ -60,7 +60,7 @@ const ZCFG = {
   // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
-  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
+  onda: { quantidade: 2, descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -142,18 +142,28 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 // ---------- chegada pelas passagens ----------
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
 const ondasExtras = (aPartir = ZCFG.onda.aPartir) => Math.max(0, onda.n - aPartir + 1);   // onda 3 = 1, onda 4 = 2...
-const velZumbi = (T, vel = T.vel) => { const G = T.ganho || ZCFG.onda; return vel * (1 + G.velPorOnda * ondasExtras(G.aPartir)); };   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+const VEL_GERAL = 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo; o passo da animação acompanha porque conta por distância
+const velZumbi = (T, vel = T.vel) => { const G = T.ganho || ZCFG.onda; return vel * VEL_GERAL * (1 + G.velPorOnda * ondasExtras(G.aPartir)); };   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => 1 + ZCFG.onda.ataquePorOnda * ondasExtras();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
   const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = (q, tipo) => Array.from({ length: q || 0 }, () => tipo || (Math.random() < 0.5 ? 'lento' : 'mulher'));
-  const comuns = vezes(D.jm), especiais = [...vezes(D.robertos, 'gordo'), ...vezes(D.magrelos, 'magro')];
-  const lista = D.noFim ? [...embaralhar(comuns), ...embaralhar(especiais)] : embaralhar([...comuns, ...especiais]);
+  const Q = ZCFG.onda.quantidade;   // Carlos 14/12: o dobro de zumbis em cada onda (o chefão continua 1)
+  const comuns = vezes(D.jm * Q), especiais = [...vezes(D.robertos * Q, 'gordo'), ...vezes(D.magrelos * Q, 'magro')];
+  const espalhar = l => { const r = []; for (const t of l) { r.push(t); for (let i = r.length - 1; i > 0 && r[i] === r[i - 1]; i--) { const j = r.findIndex((x, k) => k < i - 1 && x !== t && r[k + 1] !== t); if (j < 0) break; [r[i], r[j]] = [r[j], r[i]]; } } return r; };   // mesma espécie nunca colada na outra, quando dá
+  const lista = D.noFim ? [...espalhar(embaralhar(comuns)), ...espalhar(embaralhar(especiais))] : espalhar(embaralhar([...comuns, ...especiais]));
   const junta = Math.max(0, 1 - K.juntaPorOnda * Math.max(0, n - K.aPartir + 1));   // parte do intervalo normal entre um e outro: 0 = todos juntos
-  let portas = [], t = sorteio(0, 2) * junta;
-  const porta = () => (portas.length ? portas : (portas = embaralhar(BAR))).pop();   // divide igual entre as passagens
-  for (const tipo of lista) { fila.push({ t, b: porta(), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
-  for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta(), tipo: 'chefao' });
+  let t = sorteio(0, 2) * junta;
+  // Carlos 14/12: bem variado de onde surgem. Cada espécie tem a sua rodada de passagens (as 6, uma de cada vez, em ordem sorteada), então a mesma espécie
+  // não repete a passagem até passar por todas; e nunca entra pela mesma passagem de um dos 3 últimos que entraram, de qualquer espécie
+  const bolsa = {}, recentes = [];
+  const porta = tipo => {
+    if (!bolsa[tipo] || !bolsa[tipo].length) bolsa[tipo] = embaralhar(BAR);
+    let i = bolsa[tipo].findIndex(b => !recentes.includes(b)); if (i < 0) i = 0;
+    const b = bolsa[tipo].splice(i, 1)[0]; recentes.push(b); if (recentes.length > 3) recentes.shift(); return b;
+  };
+  for (const tipo of lista) { fila.push({ t, b: porta(tipo), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
+  for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta('chefao'), tipo: 'chefao' });
   Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] || (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false });
   sortearKits(n, fila.length);
 }

@@ -21,6 +21,7 @@ const CFG = {
   limites: [-40, 52, -39, 84],
   martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
   tabuasNoInicio: 4,     // a cerca começa pela metade (4 de 8): os zumbis têm o que arrancar
+  moedasPorZumbi: 5,    // Carlos 14/12: cada zumbi morto dá 5 moedas
   moedasPorTabua: 25,   // norte/sul: fim do cenário montado (as barricadas ainda não estão no trecho)
 };
 
