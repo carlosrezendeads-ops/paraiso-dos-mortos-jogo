@@ -314,7 +314,7 @@ function atualizarZumbis(dt) {
       continue;
     }
     z.pronto = 0;
-    if (d < ZCFG.visao) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }
+    if (d < ZCFG.visao && linhaLivre(z.x, z.y, raf.x, raf.y)) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }   // Carlos 15/12: parede tapa a visão (barulho continua passando)
     else if (z.deFora || z.estado === 'cacando' && d < ZCFG.perde) z.ultimo = [raf.x, raf.y];
     let andou = 0;
     if (z.estado === 'cacando' && z.ultimo) {
@@ -346,7 +346,7 @@ function zumbiMaisPerto(r) {
   for (const z of zumbis) {
     if (!apanhavel(z)) continue;
     const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (z.porta && d > ZCFG.alcanceCerca) continue;   // do lado de fora: só encostado na cerca
-    if (d < melhor) { melhor = d; alvo = z; }
+    if (d < melhor && linhaLivre(raf.x, raf.y, z.x, z.y)) { melhor = d; alvo = z; }   // Carlos 15/12: zumbi do outro lado da parede não conta
   }
   return alvo;
 }
@@ -354,11 +354,12 @@ function zumbiMaisPerto(r) {
 // soco do Rafael: pega o alvo mirado (se ainda ao alcance) ou o zumbi mais perto na frente dele (fx, fy = direção no mundo)
 function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   let alvo = null, melhor = arma.alcance;
-  if (mirado && apanhavel(mirado) && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor) alvo = mirado;
+  const livre = z => linhaLivre(raf.x, raf.y, z.x, z.y);   // Carlos 15/12: soco e cano não atravessam parede
+  if (mirado && apanhavel(mirado) && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor && livre(mirado)) alvo = mirado;
   else for (const z of zumbis) {
     if (!apanhavel(z)) continue;
     const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy);
-    if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35) { melhor = d; alvo = z; }
+    if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35 && livre(z)) { melhor = d; alvo = z; }
   }
   if (!alvo) return false;
   if (alvo.correndo) { if (arma.som) tocarSom(arma.som, 0.95); explodir(alvo, Math.hypot(alvo.x - raf.x, alvo.y - raf.y)); return true; }   // acertou: estoura na hora

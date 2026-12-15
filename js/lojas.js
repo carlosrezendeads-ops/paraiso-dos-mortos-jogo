@@ -35,7 +35,7 @@ function solidosDasLojas() {   // 4 paredes (a da fachada com o vão da porta) +
     const [fa, fb] = ladoPorta(l) < 0 ? [x0, x0 + p] : [x1 - p, x1], [ca, cb] = ladoPorta(l) < 0 ? [x1 - p, x1] : [x0, x0 + p];   // fachada e parede do fundo
     solidos.push({ caixa: [x0, x1, y0, y0 + p] }, { caixa: [x0, x1, y1 - p, y1] }, { caixa: [ca, cb, y0, y1] },
                  { caixa: [fa, fb, y0, a] }, { caixa: [fa, fb, b, y1] });
-    for (const m of l.moveis) solidos.push({ caixa: m.caixa });
+    for (const m of l.moveis) solidos.push({ caixa: m.caixa, baixo: /balcao|caida|checkout|ilha|carrinho|banheira/.test(m.tipo) });   // baixo: bala e visão passam por cima (armas.js linhaLivre)
     for (const c of l.solidos || []) solidos.push({ caixa: c });   // paredes de fora da loja (laterais do estacionamento da farmácia)
     l.tranca = { caixa: [fa, fb, a, b] };   // o vão da porta, enquanto está trancada (trancarLojas)
   }

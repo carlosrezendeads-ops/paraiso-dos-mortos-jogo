@@ -20,6 +20,7 @@ const pausado = () => document.getElementById('menu').classList.contains('aberto
 function pausar() { if (!jogando || raf.morto) return; __menu.mostrar('pausa'); }
 document.getElementById('btPausa').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pausar(); });
 document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); jogando = false; location.reload(); });   // volta pra tela de início (jogando = false: o pagehide não salva de novo)
+document.getElementById('menuPrincipal').addEventListener('click', () => { jogando = false; location.reload(); });   // Carlos 15/12: antes não fazia nada; sai sem salvar (saiu de propósito)
 addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyP') pausar(); });
 // Carlos 15/12: saiu sem querer (fechou, trocou de app, a tela apagou): salva sozinho, igual ao "Salvar e sair".
 // Voltou pro mesmo jogo sem fechar: o salvo automático sai (senão, depois de morrer, ainda daria pra continuar dele); se fechar de vez, fica.
