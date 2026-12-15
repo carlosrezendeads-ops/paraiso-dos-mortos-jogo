@@ -502,7 +502,7 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) investir(dt);
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
-    const antesSoco = raf.soco.t; raf.soco.t += dt; const T = raf.soco.arma.tempo;
+    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi(); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
     if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
     else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const [fx, fy] = frenteDoRafael(); golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);
