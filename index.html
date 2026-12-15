@@ -101,6 +101,9 @@
   #painel .slot.sel { border-color: #6fd36f; background: #6fd36f33; }
   #painel .slot.na-mao { border-color: #f6b23c; }
   #fechar { position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 6px; background: #0006; color: #fff; font-size: 20px; }
+  #escudoHud { display: flex; align-items: center; gap: 5px; margin-top: 3px; font: 900 13px system-ui, sans-serif; color: #8fa4b8; opacity: 0.55; }
+  #escudoHud[hidden] { display: none; } #escudoHud img { width: 22px; height: 22px; filter: grayscale(0.8); }
+  #escudoHud.ligado { color: #9fe8ff; opacity: 1; } #escudoHud.ligado img { filter: drop-shadow(0 0 4px #4cc8ff); }
   #vida { width: 140px; height: 11px; background: #0009; border: 1px solid #fff7; border-radius: 4px; overflow: hidden; }
   #vida i { display: block; height: 100%; width: 100%; background: linear-gradient(#e2473c, #a51d17); transition: width .25s; }
   #vida.veneno { border-color: #7be04a; box-shadow: 0 0 6px #7be04a; }
@@ -268,7 +271,7 @@
   <div class="grade" id="itensBau"></div>
   <div class="sep">Toque num item pra guardar na mochila</div>
 </div></div>
-<div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div></div></div>
+<div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div><div id="escudoHud" hidden><img src="assets/ui/escudo.webp" alt="Invencibilidade"><span></span></div></div></div>
 <div id="joy"><i></i></div>
 <button id="correr" class="bt"><img alt=""></button>
 <button id="atacar" class="bt"><img alt=""></button>
@@ -343,6 +346,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/granada.js"></script>
 <script src="js/bau.js"></script>
 <script src="js/suprimentos.js"></script>
+<script src="js/escudo.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>
 </body>

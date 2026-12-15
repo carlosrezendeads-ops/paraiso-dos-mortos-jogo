@@ -48,6 +48,7 @@ function desenharMapa(dt) {
       const [x, y] = naTela(b.x, b.y), p = 0.5 + 0.5 * Math.sin(performance.now() / 250);
       g.fillStyle = '#ffd23a'; g.shadowColor = '#ffe27a'; g.shadowBlur = (6 + 10 * p) * s / 2; g.beginPath(); g.arc(x, y, (2 + 0.7 * p) * s, 0, 7); g.fill(); g.shadowBlur = 0;
     }
+    for (const l of LOJAS) if (LOJA.libera[l.nome]) cadeadoNoMapa(g, ...naTela(xPorta(l) - ladoPorta(l) * 2, l.porta.y), 3.2 * s, !trancada(l));   // lojas com cadeado (lojas.js), logo pra dentro da porta
     // Rafael: bolinha azul + setinha azul na frente, pra onde ele está virado (dir 0 baixo ... 4 cima; espelho = lado esquerdo)
     const [x, y] = naTela(raf.x, raf.y), a = raf.dir * Math.PI / 4, ux = Math.sin(a) * (raf.espelho ? -1 : 1), uy = Math.cos(a), R = 2.4 * s;
     g.fillStyle = '#2f8cff'; g.strokeStyle = '#0b2a66'; g.lineWidth = 0.6 * s;
@@ -62,3 +63,13 @@ function abrirMapaGrande(abrir = true) {
 }
 elMapa.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); abrirMapaGrande(); });
 elMapaGrande.addEventListener('pointerdown', e => { e.preventDefault(); if (e.target.id === 'fecharMapa' || e.target === elMapaGrande) abrirMapaGrande(false); });
+
+// cadeado no mapa (Carlos 15/12): fechado = dourado com a alça descida; aberto = verde com a alça levantada e solta de um lado
+function cadeadoNoMapa(g, x, y, r, aberto) {
+  g.lineWidth = r * 0.32; g.strokeStyle = '#1b1b1b'; g.lineCap = 'round';
+  const sobe = aberto ? r * 0.55 : 0, alca = () => { g.beginPath(); g.moveTo(x - r * 0.5, y - r * 0.1); g.lineTo(x - r * 0.5, y - r * 0.55 - sobe); g.arc(x, y - r * 0.55 - sobe, r * 0.5, Math.PI, 0); if (!aberto) g.lineTo(x + r * 0.5, y - r * 0.1); g.stroke(); };
+  alca(); g.lineWidth = r * 0.18; g.strokeStyle = aberto ? '#bfe9c4' : '#e9e2c8'; alca();
+  g.fillStyle = aberto ? '#3fbf57' : '#e0a92a'; g.strokeStyle = '#1b1b1b'; g.lineWidth = r * 0.14;
+  g.beginPath(); g.rect(x - r * 0.8, y - r * 0.15, r * 1.6, r * 1.15); g.fill(); g.stroke();
+  g.fillStyle = '#1b1b1b'; g.beginPath(); g.arc(x, y + r * 0.32, r * 0.17, 0, 7); g.fill(); g.fillRect(x - r * 0.07, y + r * 0.35, r * 0.14, r * 0.35);
+}

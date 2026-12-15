@@ -269,7 +269,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2', 'caveira', 'nuke'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2', 'caveira', 'nuke', 'escudo'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null);   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
@@ -359,7 +359,7 @@ function mostrarTempo() {
 }
 function perderVida(n) {
   if (raf.morto) return;
-  if (raf.invulneravel > 0) return;
+  if (raf.invulneravel > 0 || bloqueouDano()) return;   // bloqueouDano: campo de força ligado (escudo.js)
   raf.vida -= n / (passiva().vida || 1); if (raf.vida > 0.01) return;
   if (usarSegundaVida()) return;   // coração 2 (suprimentos.js)
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0 }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); mostrarTempo();
@@ -379,7 +379,7 @@ document.getElementById('deNovo').addEventListener('click', e => { e.currentTarg
 // celular vibra quando ele leva dano (Carlos 09/12): golpe comum 0,4 s; explosão ou chefão 1,5 s (iPhone não deixa site vibrar)
 const vibrar = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // tira = parte da vida cheia; forte = explosão ou golpe do chefão
-  if (raf.morto) return;
+  if (raf.morto || bloqueouDano()) return;   // campo de força: nem sangra nem envenena
   vibrar(forte || ehChefe(z) ? 1500 : 400);
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
   perderVida(CFG.vida * tira); if (raf.morto) return virarPro(z);
@@ -485,7 +485,7 @@ function quadro(t) {
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
-  if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
+  if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
@@ -652,9 +652,10 @@ function desenhar(px, py) {
     if (imgsObj[i]) ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);   // peça longe que ainda está chegando
     if (o.loja) desenharPorta(o.loja);
   }
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = 1; correntesPorCima();   // lojas.js
   const atrasChefe = figs.some(g => g.f && g.f.escala > 1 && !g.deitado && g.chave > raf.y - raf.x && Math.abs(g.f.x - raf.x) < 4 && px > g.r[0] && px < g.r[0] + g.r[2] && py > g.r[1]);
   if (pos < C.objetos.length || atrasCerca || atrasChefe) desenharRafael(rr, k, atrasChefe ? 0.65 : 0.38, true);   // silhueta por cima quando está atrás de algo
+  desenharEscudo();        // campo de força (escudo.js)
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharClarao();        // fogo do cano da pistola
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)

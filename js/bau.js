@@ -12,15 +12,23 @@ baus.push(
   { x: 23.8, y: -31, bau: true, aberto: false, loja: 'bella-casa', itens: ['cano', 'sanduiche', 'sanduiche'] },
   { x: 2.4, y: -24.4, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['cano', 'calibre12'] },
   { x: 23.6, y: -15.2, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['kit', 'taco'] },
-  // Carlos 15/12: 2 caixas no mercado GP (padaria e fundo do corredor sul) e, assumido, 1 na farmácia
-  { x: 49.4, y: 10.0, bau: true, aberto: false, loja: 'gp', itens: ['sanduiche', 'sanduiche', 'sanduiche'] },
-  { x: 40.5, y: 34.9, bau: true, aberto: false, loja: 'gp', itens: ['kit', 'sanduiche', 'taco'] },
-  { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'kit', 'sanduiche'] });
+  // Carlos 15/12: 3 caixas no mercado GP com itens variados (munição, lanche, primeiros socorros, 2 armas: calibre 12 e taco, 1 granada)
+  // e 2 na farmácia, com menos itens
+  { x: 49.4, y: 10.0, bau: true, aberto: false, loja: 'gp', itens: ['sanduiche', 'kit', 'municao'] },
+  { x: 40.5, y: 34.9, bau: true, aberto: false, loja: 'gp', itens: ['calibre12', 'sanduiche', 'granada1'] },
+  { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao', 'kit'] },
+  { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
+  { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] });
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
   municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },
-  granada1: () => { granadas += 1; mostrarMunicao(); },
+  granada1: () => ganharGranadas(1),
 };
+// granada avulsa (Carlos 15/12): sem a granada na mochila, ela entra num quadradinho; senão não dava pra jogar (só somava o número)
+function ganharGranadas(n) {
+  granadas += n; mostrarMunicao();
+  if (!inv.includes('granada')) { const k = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]); if (k !== undefined) { inv[k] = 'granada'; desenharMochila(); } }
+}
 const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;
 const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };

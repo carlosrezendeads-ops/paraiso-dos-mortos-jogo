@@ -8,7 +8,7 @@
 'use strict';
 
 const LOJA = { parede: 0.3, paredes: 0.15, porta: 1.3,   // m; opacidade das paredes da frente com o Rafael dentro; m do vão da porta pra fora/dentro (zumbi)
-  libera: { 'paraiso-encanador': [1, 100], 'bella-casa': [3, 500] },   // Carlos 09/12: corrente e cadeado; abre com [onda concluída, moedas]. Loja fora da lista: aberta
+  libera: { 'paraiso-encanador': [1, 100], farmacia: [3, 500], 'bella-casa': [5, 1000], gp: [7, 2000] },   // corrente e cadeado; abre com [onda concluída, moedas] (Carlos 15/12). Loja fora da lista: aberta
   alturaCorrente: 2.4, aviso: 2.5,                          // m: altura das correntes na porta; distância da porta que mostra o aviso
   municao: { preco: 1000, perto: 2.2 } };                   // Carlos 15/12: parede do GP "MUNIÇÃO R$ 1000": perto dela, botão COMPRAR (moedas; distância em m)
 let LOJAS = [];
@@ -90,8 +90,13 @@ function figurasDaLoja(l, pos) {
 }
 // porta (logo depois do desenho do prédio): trancada = correntes com cadeado deitadas no plano da fachada;
 // aberta = o vão fica preto, mostrando que abriu (Carlos 09/12)
-function desenharPorta(l) {
-  if (!LOJA.libera[l.nome]) return;   // loja sem cadeado: o vão já está no desenho do prédio
+// GP (porta embaixo da cobertura solar) e farmácia (porta do lado que a câmera não vê): as correntes vão por cima de tudo, com o jogador perto
+const portaEscondida = l => l.grupo || ladoPorta(l) > 0;
+function correntesPorCima() {   // depois de todos os objetos (jogo.js)
+  for (const l of LOJAS) if (portaEscondida(l) && trancada(l) && Math.hypot(raf.x - xPorta(l), raf.y - l.porta.y) < 10) { ctx.globalAlpha = 1; desenharPorta(l, true); }
+}
+function desenharPorta(l, porCima = false) {
+  if (!LOJA.libera[l.nome] || (portaEscondida(l) && !porCima)) return;   // loja sem cadeado; porta escondida: só pelo correntesPorCima
   const x = xPorta(l) + ladoPorta(l) * 0.05, a = l.porta.y - l.porta.largura / 2, b = a + l.porta.largura, H = LOJA.alturaCorrente;
   if (!trancada(l)) {
     const q = [telaDe(x, a, 0), telaDe(x, b, 0), telaDe(x, b, H), telaDe(x, a, H)];

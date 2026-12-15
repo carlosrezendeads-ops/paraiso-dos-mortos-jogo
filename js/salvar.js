@@ -48,6 +48,8 @@ function fotoDoJogo() {
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
+    escudo: escudo.tem, escudoT: escudo.t, escudoJaVeio: escudo.jaVeio, escudoOnda: escudo.onda,   // invencibilidade (escudo.js)
+    ceu: { caixas: caixasDoCeu, coracao: coracaoJaVeio, segundaVida },   // Carlos 15/12: antes o coração 2 se perdia ao continuar
     mortosDoMapa: ZUMBIS_MAPA.map((m, i) => i).filter(i => ZUMBIS_MAPA[i].morto || zumbis.some(z => z.mapa === ZUMBIS_MAPA[i] && z.estado === 'morto')),
   };
 }
@@ -75,6 +77,8 @@ function continuarJogo(s) {
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)
   for (const i of s.mortosDoMapa) { const m = ZUMBIS_MAPA[i]; if (!m) continue; m.morto = true; const z = zumbis.find(z => z.mapa === m); if (z) zumbis.splice(zumbis.indexOf(z), 1); }
+  Object.assign(escudo, { tem: !!s.escudo, t: s.escudoT || 0, jaVeio: !!s.escudoJaVeio }); if (s.escudoOnda) escudo.onda = s.escudoOnda; else sortearOndaEscudo();
+  if (s.ceu) { caixasDoCeu = s.ceu.caixas; coracaoJaVeio = s.ceu.coracao; segundaVida = s.ceu.segundaVida; }
   prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (com o descanso de antes dela)
   desenharMochila(); mostrarMapa();
 }

@@ -39,6 +39,7 @@ function itensDaCaixa() {
   const itens = [];
   if (caixasDoCeu === 1) itens.push('calibre12');
   if (!coracaoJaVeio && onda.n >= CEU.ondaDoCoracao) { itens.push('vida2'); coracaoJaVeio = true; }
+  if (!escudo.jaVeio && onda.n >= escudo.onda) { itens.push('escudo'); escudo.jaVeio = true; }   // invencibilidade: uma vez por jogo (escudo.js)
   const tipos = Object.keys(POOL).filter(k => !(POOL[k].senao && POOL[k].senao())), alvo = Math.max(2, sortear(0, 2, 4));   // 2 a 4 tipos no total
   const tem = new Set();
   while (tem.size + itens.length < alvo && tem.size < tipos.length) {
@@ -84,8 +85,8 @@ function desenharCeu(b, x, y) {
   }
 }
 // ITENS NOVOS (pegou: acontece na hora)
-ESPECIAL.granada2 = () => { granadas += 2; mostrarMunicao(); };
-ESPECIAL.granada3 = () => { granadas += 3; mostrarMunicao(); };
+ESPECIAL.granada2 = () => ganharGranadas(2);
+ESPECIAL.granada3 = () => ganharGranadas(3);
 ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
 // morreu com a segunda vida: levanta com a vida cheia, protegido por um instante (jogo.js: perderVida)
 function usarSegundaVida() {
