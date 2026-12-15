@@ -27,12 +27,19 @@ function atualizarBau(dt) {
   const b = bauPerto();
   elAbrir.hidden = !(FOLBAU && b && !b.aberto && !raf.chute && !raf.morto);
   if (!raf.chute) return;
-  const C2 = raf.chute, antes = C2.t; C2.t += dt; virarPro(C2.bau);
-  if (antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
+  const C2 = raf.chute, antes = C2.t; C2.t += dt; virarPro(C2.bau || C2.zumbi);
+  if (C2.zumbi && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) { const [fx, fy] = frenteDoRafael(); if (!golpearZumbis(fx, fy, C2.zumbi, ARMAS.chute)) tocarSom('chute', 0.4); }   // chute no bebê
+  else if (C2.bau && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
     C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
     popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' });
   }
   if (C2.t >= BAU.chute) raf.chute = null;
+}
+// chute num zumbi baixinho (bebê, Carlos 14/12): a mesma pose de chutar a caixa
+function chutarZumbi(z) {
+  if (raf.chute || raf.morto) return;
+  if (raf.agachado) alternarAgachar();
+  raf.soco = raf.martelo = raf.apanha = null; raf.guarda = 0; raf.chute = { t: 0, zumbi: z }; virarPro(z);
 }
 function chutarBau() {
   const b = bauPerto(); if (!b || b.aberto || raf.chute || raf.morto) return;

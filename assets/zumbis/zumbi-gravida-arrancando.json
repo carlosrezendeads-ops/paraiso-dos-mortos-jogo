@@ -1,0 +1,40 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-zumbi-gravida-arrancando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.694,
+  0.673
+ ],
+ "quadro": [
+  209,
+  279
+ ],
+ "colunas": 6,
+ "linhas": 2,
+ "pe": [
+  87.84158415841584,
+  276.01980198019805
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "tabua": [
+  [
+   82,
+   88
+  ],
+  [
+   139,
+   80
+  ]
+ ]
+}

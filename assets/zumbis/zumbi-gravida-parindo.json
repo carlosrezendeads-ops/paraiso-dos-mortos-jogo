@@ -1,0 +1,36 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-zumbi-gravida-parindo-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.314,
+  1.391,
+  1.389,
+  1.405,
+  1.288
+ ],
+ "quadro": [
+  480,
+  369
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  311.974706782254,
+  209.50304054054055
+ ],
+ "alinhado_com": "zumbi-gravida-morrendo (último quadro)",
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "morta",
+  "incha",
+  "rasga",
+  "bebe-saindo",
+  "vazia"
+ ]
+}

@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-14-sprite-zumbi-gravida-batendo-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.034,
+  1.05,
+  1.011,
+  1.011,
+  0.993
+ ],
+ "quadro": [
+  193,
+  283
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  78.53231939163499,
+  279.95620437956205
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
