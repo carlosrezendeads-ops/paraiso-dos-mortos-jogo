@@ -24,6 +24,7 @@ function arteDoGiro(n) {   // baixa uma vez só
 // personagem da última partida: baixa junto com o resto (só quem já jogou)
 const personagemDaCapa = () => NOMES[perfil.personagem] ? perfil.personagem : 'rafael';
 const jaJogou = () => perfil.partidas > 0 || !!lerSalvo(SALVO.chave);
+// aoJogar(quem, salvo): salvo = jogo salvo pra continuar (ou nada = partida nova)
 const carregarCapa = () => arteDoGiro(personagemDaCapa());
 
 function abrirCapa(aoJogar) {
@@ -52,15 +53,31 @@ function abrirCapa(aoJogar) {
   };
   $('jogar').onclick = () => irPara('modo');
   $('voltar').onclick = () => irPara($('capa').dataset.pg === 'personagem' ? 'modo' : 'inicio');
+  // jogo salvo deste modo (Carlos 14/12): ao tocar no modo pergunta CONTINUAR JOGO ou INICIAR NOVA PARTIDA
+  let entrou = false;
+  const entrar = (quem, salvo) => { if (entrou) return; entrou = true; $('proximo').onclick = null; $('escolhaSalvo').hidden = true; aoJogar(quem, salvo); };
+  const novaPartida = () => {
+    $('escolhaSalvo').hidden = true;
+    if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
+    irPara('personagem');
+  };
+  const perguntar = () => {
+    const s = jogoSalvo(capa.modo); if (!s) return false;
+    $('nomeSalvo').textContent = nomeDoSalvo(s); $('escolhaSalvo').hidden = false;
+    $('btContinuar').onclick = () => entrar(s.personagem || 'rafael', s);
+    return true;
+  };
+  $('btNova').onclick = novaPartida;
+  $('btFecharSalvo').onclick = () => { $('escolhaSalvo').hidden = true; };
   cartoes.forEach(b => { b.onclick = () => {
     capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
     $('aviso').textContent = capa.modo === 'multi' ? 'Multiplayer chega em breve!' : '';
+    perguntar();
   }; });
   retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
   $('proximo').onclick = () => {
-    if ($('capa').dataset.pg === 'personagem') { $('proximo').onclick = null; return aoJogar(capa.quem); }
-    if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
-    irPara('personagem');
+    if ($('capa').dataset.pg === 'personagem') return entrar(capa.quem, null);
+    if (!perguntar()) novaPartida();
   };
   $('carregando').hidden = true; $('capa').hidden = false; irPara('inicio'); ligarGiro();
 }

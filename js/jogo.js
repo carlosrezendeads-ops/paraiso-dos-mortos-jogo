@@ -272,7 +272,7 @@ const btAgachar = document.getElementById('agachar'), btAtacar = document.getEle
 const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2', 'caveira', 'nuke'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
-const inv = Array(24).fill(null); inv[16] = 'cano';
+const inv = Array(24).fill(null);   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
 const BARRA = 16, elMochila = document.getElementById('mochila'), painel = document.getElementById('painel');
 let selecionado = null;
 const slotHTML = i => `<div class="slot${raf.naMao && inv[i] === raf.naMao ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
@@ -368,7 +368,7 @@ function recomecar() {
   if (raf.agachado) alternarAgachar();
   cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
   reiniciarCeu(); continuarJogo(ZERO);   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
-  quadro.iniciado = false; elMorte.classList.remove('aberto'); salvarJogo();
+  quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); recomecar(); });
 // zumbi acertou o Rafael: a pose de apanhar só aparece se ele estiver PARADO (sem andar, socar ou martelar) — Carlos 05/12
@@ -748,19 +748,19 @@ async function iniciar() {
   mostrarMapa(); addEventListener('resize', montarMapa);
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila'); icone('btKit', 'kit');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
-  mostrarCarga(100); bt.disabled = false; const continuar = prepararInicio();   // jogo salvo (salvar.js)
+  mostrarCarga(100); bt.disabled = false; prepararInicio();   // nome do jogador (salvar.js)
   if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
   requestAnimationFrame(quadro);
   cenarioDepois(); criarZumbis(); carregarBau(); carregarQuebradas(); carregarGranada(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
-  abrirCapa(quem => {   // escolheu o personagem e apertou PRÓXIMO
+  abrirCapa((quem, salvo) => {   // escolheu o personagem e apertou PRÓXIMO, ou CONTINUAR JOGO (salvo)
     ligarSons(); if (window.__musica) __musica.tocar();   // o som e a tela cheia só são liberados dentro do toque
     if (ehToque) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(trocarPersonagem(quem).catch(() => {}), () => {   // com a tela preta: monta o jogo por trás
-      if (continuar) continuar(); aplicarPassivas();
+      if (salvo) usarSalvo(salvo); aplicarPassivas();
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');
-    }).then(() => { document.body.classList.remove('entrando'); jogando = true; salvarJogo(); });
+    }).then(() => { document.body.classList.remove('entrando'); jogando = true; });
   });
 }
 window.__jogo = { raf, BAR, zumbis, fazerBarulho, golpearZumbis, get C() { return C; }, get moedas() { return moedas; } };

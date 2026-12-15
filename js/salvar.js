@@ -1,11 +1,13 @@
 // Paraíso dos Mortos — PAUSA, PROGRESSO SALVO e PERFIL (Carlos 09/12). Tudo fica no próprio aparelho (localStorage): não precisa de conta.
-// Salva sozinho: a cada SALVO.cada s jogando, no começo de cada onda, ao pausar e quando o app sai da tela.
-// Ao abrir: CONTINUAR volta pro COMEÇO da onda em que parou, com a vida, as moedas, a mochila, as balas, o cano gasto, as cercas e as caixas como estavam.
+// Carlos 14/12: todo jogo começa NOVO. Só salva no "Salvar e sair" da pausa, e só 1 jogo (o último salvo substitui o anterior),
+// com nome: personagem · dia · onda · minuto. Ao tocar em 1 JOGADOR (ou MULTIPLAYER) com jogo salvo daquele modo: CONTINUAR JOGO ou INICIAR NOVA PARTIDA.
+// Continuar volta pro COMEÇO da onda em que parou, com a vida, as moedas, a mochila, as balas, o cano gasto, as cercas e as caixas como estavam;
+// o jogo salvo é usado (apagado) ao continuar: só volta a existir no próximo "Salvar e sair".
 // Morreu: começa tudo de novo (ZERO): onda 1, sem as armas, itens, balas, caixinhas de remédio e moedas que pegou; caixas fechadas e cheias de novo (Carlos 09/12).
 // Perfil: nome do jogador + números (partidas, zumbis mortos, melhor onda). Usa o que está em jogo.js, zumbis.js, armas.js, bau.js e menu.js.
 'use strict';
 
-const SALVO = { chave: 'paraiso-dos-mortos-progresso', perfil: 'paraiso-dos-mortos-perfil', cada: 20, versao: 1 };
+const SALVO = { chave: 'paraiso-dos-mortos-progresso', perfil: 'paraiso-dos-mortos-perfil', versao: 2 };   // versão 2: os jogos salvos sozinhos (versão 1) não aparecem mais
 const lerSalvo = ch => { try { return JSON.parse(localStorage.getItem(ch)); } catch (e) { return null; } };
 const gravar = (ch, v) => { try { localStorage.setItem(ch, JSON.stringify(v)); } catch (e) {} };
 const perfil = { nome: '', partidas: 0, zumbisMortos: 0, melhorOnda: 0, ...lerSalvo(SALVO.perfil) };
@@ -15,12 +17,11 @@ const contarMorte = () => { perfil.zumbisMortos++; };   // morrerZumbi (poderes.
 // ---------- pausa ----------
 // pausado = menu aberto (botão de pausa ou ☰), mudando os controles de lugar ou a tela ainda clareando na entrada: o jogo para (zumbis, ondas, tempo)
 const pausado = () => document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando') || document.body.classList.contains('entrando');
-function pausar() { if (!jogando || raf.morto) return; salvarJogo(); __menu.mostrar('pausa'); }
+function pausar() { if (!jogando || raf.morto) return; __menu.mostrar('pausa'); }
 document.getElementById('btPausa').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pausar(); });
-document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); location.reload(); });   // volta pra tela de início (com CONTINUAR)
+document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); location.reload(); });   // o ÚNICO lugar que salva o jogo; volta pra tela de início
 addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyP') pausar(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });   // atendeu o telefone, trocou de app: pausa e salva
-addEventListener('pagehide', () => salvarJogo());
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });   // atendeu o telefone, trocou de app: pausa (não salva)
 
 // ---------- salvar ----------
 // o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma
@@ -32,7 +33,7 @@ const ZERO = {
 function fotoDoJogo() {
   if (raf.morto) return { ...ZERO, quando: Date.now() };
   return {
-    versao: SALVO.versao, quando: Date.now(), onda: onda.n, cronometro, moedas,
+    versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas,
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
     inv: [...inv], usoArma: { ...usoArma }, municao, granadas, kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
@@ -42,16 +43,19 @@ function fotoDoJogo() {
   };
 }
 function salvarJogo() {
-  if (!jogando) return;
+  if (!jogando || raf.morto) return;
   gravar(SALVO.chave, fotoDoJogo());
   perfil.melhorOnda = Math.max(perfil.melhorOnda, onda.n); salvarPerfil();
 }
-let salvoT = 0, salvoOnda = 1;
-function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js)
-  if (!jogando || raf.morto) return;
-  salvoT += dt;
-  if (salvoT >= SALVO.cada || onda.n !== salvoOnda) { salvoT = 0; salvoOnda = onda.n; salvarJogo(); }
+let salvoOnda = 1;
+function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js): o jogo NÃO se salva sozinho; só o perfil guarda a melhor onda
+  if (!jogando || raf.morto || onda.n === salvoOnda) return;
+  salvoOnda = onda.n; perfil.melhorOnda = Math.max(perfil.melhorOnda, onda.n); salvarPerfil();
 }
+// o jogo salvo do modo ('1' ou 'multi'), ou nada; nome dele: RAFAEL · 14/12/26 · Onda 3 · 12:40
+const jogoSalvo = modo => { const s = lerSalvo(SALVO.chave); return s && s.versao === SALVO.versao && (s.modo || '1') === modo ? s : null; };
+const nomeDoSalvo = s => { const d = new Date(s.quando), dd = n => String(n).padStart(2, '0');
+  return `${NOMES[s.personagem] || 'RAFAEL'} · ${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${dd(d.getFullYear() % 100)} · Onda ${s.onda} · ${relogio(s.cronometro)}`; };
 
 // ---------- continuar ----------
 function continuarJogo(s) {
@@ -65,22 +69,14 @@ function continuarJogo(s) {
   prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (com o descanso de antes dela)
   desenharMochila(); mostrarMapa();
 }
-// tela do modo de jogo: com jogo salvo, ele continua (ou NOVO JOGO, que apaga); nome do jogador. Devolve o que continua o salvo na hora de entrar
+// tela do modo de jogo: nome do jogador (a escolha CONTINUAR / NOVA PARTIDA fica na capa.js)
 function prepararInicio() {
-  const s = lerSalvo(SALVO.chave), novo = document.getElementById('novoJogo'), nome = document.getElementById('nomeJogador'), aviso = document.getElementById('continuar');
+  const nome = document.getElementById('nomeJogador');
   nome.value = perfil.nome;
   nome.addEventListener('change', () => { perfil.nome = nome.value.trim().slice(0, 16); salvarPerfil(); mostrarPerfil(); });
   mostrarPerfil();
-  if (!s || s.versao !== SALVO.versao) return () => {};
-  aviso.textContent = `Continua da onda ${s.onda}`; aviso.hidden = false; novo.hidden = false;
-  let certeza = false, apagou = false;
-  novo.onclick = () => {   // apaga o progresso: pede um segundo toque
-    if (!certeza) { certeza = true; novo.textContent = 'Apagar o progresso? Toque de novo'; return; }
-    try { localStorage.removeItem(SALVO.chave); } catch (e) {}
-    aviso.hidden = true; novo.hidden = true; apagou = true;
-  };
-  return () => { if (!apagou) continuarJogo(s); };
 }
+const usarSalvo = s => { try { localStorage.removeItem(SALVO.chave); } catch (e) {} continuarJogo(s); };   // continuou: o salvo foi usado
 function mostrarPerfil() {
   let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
   document.getElementById('perfil').textContent = (perfil.partidas ? `${perfil.partidas} ${perfil.partidas === 1 ? 'partida' : 'partidas'} · ${perfil.zumbisMortos} zumbis mortos · melhor onda ${perfil.melhorOnda}` : '') +

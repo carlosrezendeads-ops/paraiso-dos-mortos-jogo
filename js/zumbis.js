@@ -34,7 +34,7 @@ const ARMAS = {
   soco: { danoChefe: 15, tempo: 0.3, alcance: 1.15, perto: 0, som: 'soco', folha: 'soco' },                                       // s de um golpe; m
   cano: { usos: 150, chance: 0.25, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // vento = o cano cortando o ar; perto = m: com o cano não precisa chegar colado
   taco: { como: 'cano', usos: 150, chance: 0.20, vezes: 3, critico: 'CRÍTICO!', danoChefe: 30, tempo: 0.37, alcance: 1.45, perto: 0.8, som: 'cano', uso: 'vento', folha: 'batendo-cano' },   // Carlos 12/12: quase igual ao cano, só com menos chance de crítico (20% contra 25%). 'como' = usa as poses e os golpes-pra-matar do cano (poses próprias do taco ainda não)
-  calibre12: { tiro: true, leque: 80, cheio: 2.5, chumbos: 16, boca: { frente: 0.5, altura: 0.95, agachado: 0.62 }, municao: 8, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 70, tempo: 0.8, alcance: 7, perto: 0, uso: 'tiro', folha: 'andando-calibre12', folhaAgachado: 'agachado-calibre12', golpesComo: 'pistola', golpesDiv: 2, coice: 0.18 },   // Carlos 12/12: calibre 12 (só as poses de ANDAR existem; as de atirar o gerador recusou): atira na pose de mira com coice desenhado no código; mata zumbi comum com 1 tiro, 'golpesDiv' = metade dos tiros da pistola; usa a mesma munição
+  calibre12: { tiro: true, leque: 80, linha: 2.6, cheio: 2.5, chumbos: 16, boca: { frente: 0.5, altura: 0.95, agachado: 0.62 }, municao: 8, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 70, tempo: 0.8, alcance: 7, perto: 0, uso: 'tiro', folha: 'andando-calibre12', folhaAgachado: 'agachado-calibre12', golpesComo: 'pistola', golpesDiv: 2, coice: 0.18 },   // Carlos 12/12: calibre 12 (só as poses de ANDAR existem; as de atirar o gerador recusou): atira na pose de mira com coice desenhado no código; mata zumbi comum com 1 tiro, 'golpesDiv' = metade dos tiros da pistola; usa a mesma munição
   // Carlos 14/12: segura o botão = FUNIL de mira de 'leque' graus (Carlos: 120, depois 80) (direcional aponta; sem mexer, mira no zumbi mais perto); solta = atira (armas.js atirarLeque): pega TODO zumbi dentro do funil até 'alcance' m;
   // dano como uma 12 de verdade (Carlos 14/12): quanto mais perto, mais forte (danoTiro12 em armas.js): colado 1,5x; até 'cheio' m o comum morre com 1 tiro; depois cai até 30% no fim do alcance. chumbos = bolinhas desenhadas voando. boca = onde sai o fogo (m)
   sanduiche: { comer: true, cura: 0.25, mordidas: 3, tempoPose: 0.3, danoChefe: 0, tempo: 0.9, alcance: 0, perto: 0, folha: 'comendo' },   // Carlos 12/12: na mão, o botão de atacar vira COMER (jogo.js); cura 25% da vida em 3 mordidas rápidas (3 poses de 0,3 s)
@@ -276,7 +276,7 @@ function atualizarZumbis(dt) {
     if (T.chefe) { atualizarChefe(z, dt, d); continue; }
     // ataque / reação ao golpe: fica plantado até terminar
     if (z.acao) {
-      const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() : ZCFG.tempoApanha;
+      const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha' && !z.porta) { const e = Math.max(0, 1 - z.acao.t / dur) * 2 / dur * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao
@@ -355,13 +355,22 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
+  // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
+  const CB = arma.nome === 'soco' && passiva().combo; let combo = false;
+  if (CB) {
+    const c = raf.combo || (raf.combo = { n: 0, t: -99, alvo: null }), agora = performance.now() / 1000;
+    if (c.alvo !== alvo || agora - c.t > CB.janela) c.n = 0;
+    c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
+  }
+  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura } : null;
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
-  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1);   // mult: calibre 12, dano pela distância (armas.js)
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
-  if (alvo.dano > 0.999 && critico && R.recuo && !ZTIPOS[alvo.tipo].poder) {   // soco crítico do Léo: recua bem longe e SÓ DEPOIS morre
-    alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
+  if (alvo.dano > 0.999 && (critico && R.recuo || voa) && !ZTIPOS[alvo.tipo].poder && !T.chefe) {   // soco crítico / 3º soco do Léo: recua bem longe e SÓ DEPOIS morre
+    alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, ...voa, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
   if (alvo.dano > 0.999) {
     if (ZTIPOS[alvo.tipo].poder === 'explode' && critico) { alvo.caindo = true; alvo.porta = null; morrerZumbi(alvo); }   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo)
@@ -370,7 +379,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
-  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
+  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, ...voa, tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
 }
 

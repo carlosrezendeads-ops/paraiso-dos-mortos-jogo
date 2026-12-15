@@ -129,29 +129,25 @@ function atirarLeque(A, fx, fy) {
   }
 }
 // 12 de verdade: colado no zumbi 1,5x; até 'cheio' m 1 (comum morre com 1 tiro); depois os chumbos se espalham e cai até 0,3 no fim do alcance
-const danoTiro12 = (A, d) => d <= 1.2 ? 1.5 : d <= A.cheio ? 1 + 0.5 * (A.cheio - d) / (A.cheio - 1.2) : Math.max(0.3, 1 - 0.7 * (d - A.cheio) / (A.alcance - A.cheio));
+// Carlos 14/12: à queima-roupa (até 1,2 m) muito forte (3x); cai até o normal em A.cheio m; longe quase nada (15% no fim do alcance)
+const danoTiro12 = (A, d) => d <= 1.2 ? 3 : d <= A.cheio ? 1 + 2 * (A.cheio - d) / (A.cheio - 1.2) : Math.max(0.15, 1 - 0.85 * (d - A.cheio) / (A.alcance - A.cheio));
 // de onde sai o fogo (mundo): a boca da arma na mão
 function bocaDaArma(A = armaNaMao()) {
   const B = A.boca || { frente: TIRO.frente, altura: TIRO.altura, agachado: TIRO.alturaAgachado }, [fx, fy] = frenteDoRafael();
   return [raf.x + fx * B.frente, raf.y + fy * B.frente, raf.agachado ? B.agachado : B.altura];
 }
 // funil da mira no chão (antes das figuras): de 'leque' graus, até o alcance; pontinhos andando pra fora
+// mira da 12 (Carlos 14/12): só 2 linhas curtas nos lados do leque (80°), pra saber pra onde vai o tiro
 function desenharFunil() {
   if (!mira || !mira.leque || mira.fx === undefined) return;
-  const A = armaNaMao(), ppm = C.px_por_metro, meio = Math.atan2(mira.fy, mira.fx), abre = A.leque * Math.PI / 360, n = 24;
+  const A = armaNaMao(), ppm = C.px_por_metro, meio = Math.atan2(mira.fy, mira.fx), abre = A.leque * Math.PI / 360;
   const ponto = (a, r) => telaDe(raf.x + Math.cos(a) * r, raf.y + Math.sin(a) * r);
-  ctx.save(); ctx.beginPath(); ctx.moveTo(...ponto(meio, 0.3));
-  for (let i = 0; i <= n; i++) ctx.lineTo(...ponto(meio - abre + 2 * abre * i / n, A.alcance));
-  ctx.closePath();
-  const [cx, cy] = telaDe(raf.x, raf.y), g = ctx.createRadialGradient(cx, cy, 0, cx, cy, A.alcance * ppm * 1.2);
-  g.addColorStop(0, '#ffd35a55'); g.addColorStop(A.cheio / A.alcance / 1.2, '#ff9a3a33'); g.addColorStop(1, '#ff5a2a08');
-  ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 0.04 * ppm; ctx.strokeStyle = '#fff8'; ctx.setLineDash([0.22 * ppm, 0.16 * ppm]); ctx.stroke(); ctx.setLineDash([]);
-  ctx.beginPath(); for (let i = 0; i <= n; i++) { const [x, y] = ponto(meio - abre + 2 * abre * i / n, A.cheio); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-  ctx.strokeStyle = '#ffffff40'; ctx.stroke();
-  const anda = (relogioEfe * 1.2) % 1; ctx.fillStyle = '#fff';
-  for (let k = -2; k <= 2; k++) for (let s = 0; s < 4; s++) {
-    const r = 0.6 + (s + anda) / 4 * (A.alcance - 0.6), [x, y] = ponto(meio + k * abre / 2.6, r);
-    ctx.globalAlpha = 0.75 * (1 - (s + anda) / 4); ctx.beginPath(); ctx.arc(x, y, 0.05 * ppm, 0, Math.PI * 2); ctx.fill();
+  ctx.save(); ctx.lineCap = 'round';
+  for (const lado of [-1, 1]) {
+    const [x0, y0] = ponto(meio + lado * abre, 0.45), [x1, y1] = ponto(meio + lado * abre, A.linha), g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, '#ffffffdd'); g.addColorStop(1, '#ffffff00');
+    ctx.strokeStyle = '#000a'; ctx.lineWidth = 0.09 * ppm; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 0.045 * ppm; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
   }
   ctx.restore();
 }
