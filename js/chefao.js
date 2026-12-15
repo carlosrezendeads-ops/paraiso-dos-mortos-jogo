@@ -129,7 +129,8 @@ function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'
 function reforcarChefao(dt) {
   const cada = dadosDaOnda(onda.n).reforco; if (!cada || !(onda.fila.some(f => f.tipo === 'chefao') || zumbis.some(z => ehChefe(z) && z.estado !== 'morto'))) return;
   if ((onda.reforco = (onda.reforco || 0) + dt) < cada) return;
-  onda.reforco -= cada; const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe), um = l => l[Math.floor(Math.random() * l.length)];
+  onda.reforco -= cada; const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe && t !== 'bebe'),   // o bebê só nasce da grávida
+    um = l => l[Math.floor(Math.random() * l.length)];
   onda.fila.unshift({ t: 0, b: um(BAR), tipo: um(tipos) });
 }
 // rosto, nome (BRUTUMOR) e barra de vida dele, embaixo do letreiro da onda

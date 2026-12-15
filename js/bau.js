@@ -59,7 +59,9 @@ tela.addEventListener('pointerdown', e => {
 let bauAberto = null;
 function abrirPainelBau(b) {
   bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
-  let h = ''; for (let i = 0; i < (b.quadradinhos || BAU.quadradinhos); i++) { const it = b.itens[i]; h += `<div class="slot" data-i="${i}">${it && iconeDoItem(it) ? `<img src="${iconeDoItem(it)}" alt="">` : ''}</div>`; }
+  // item repetido (3 lanches) = 1 quadradinho só, com o número no canto (Carlos 14/12); tocar pega 1
+  const grupos = []; b.itens.forEach((it, i) => { if (!it) return; const g = grupos.find(g => g.it === it); if (g) g.n++; else grupos.push({ it, i, n: 1 }); });
+  let h = ''; for (let k = 0; k < (b.quadradinhos || BAU.quadradinhos); k++) { const g = grupos[k]; h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
   document.getElementById('itensBau').innerHTML = h;
 }
 elPainelBau.addEventListener('pointerdown', e => {

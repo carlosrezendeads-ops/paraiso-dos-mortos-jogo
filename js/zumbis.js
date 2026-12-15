@@ -14,9 +14,8 @@ const ZTIPOS = {
   // a mulher (Carlos 08/12): mesma força e jeito do lento, outra aparência e voz mais fina; o esqueleto é o mesmo
   mulher: { golpes: { soco: 6, cano: 3, pistola: 2 }, voz: 1.22, morre: 'zumbi-mulher-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-mulher-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-mulher-andando', emPe: 'zumbi-mulher-dormindo-em-pe', bate: 'zumbi-mulher-batendo', apanha: 'zumbi-mulher-apanhando', baleado: 'zumbi-mulher-baleado', parado: 'zumbi-mulher-parado' },
   // Roberto 50% maior (Carlos 09/12): escala = desenho 1,5x; raio = m que ocupa entre os zumbis (os outros 0,32)
-  // ganho = velocidade que ele ganha por onda, se for diferente dos outros (Carlos 09/12: Roberto +5% por onda a partir da 4, andando e correndo)
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. Apanhou o bastante e ele corre e explode (sobra só o resto no chão)
-  gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, ganho: { aPartir: 4, velPorOnda: 0.05 }, voz: 0.8, morre: 'zumbi-gordo-explodindo', cai: 'zumbi-gordo-caindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
+  gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, voz: 0.8, morre: 'zumbi-gordo-explodindo', cai: 'zumbi-gordo-caindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). Apanhou o bastante e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
   magro: { golpes: { soco: 6, cano: 4, pistola: 3 }, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', baleado: 'zumbi-magro-baleado', parado: 'zumbi-magro-parado' },
   // o MENINO (Carlos 14/12): zumbi comum de uns 12 anos, sem o braço esquerdo, arrasta a perna direita; mesma força e jeito do João e da Maria, um pouco menor que eles (escala) e só um pouquinho mais lento (vel: 5% a menos);
@@ -73,7 +72,8 @@ const ZCFG = {
   // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
-  onda: { quantidade: 2, menino: 0.25, descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, velPorOnda: 0.1, ataquePorOnda: 0.05 },
+  // ganho (Carlos 14/12) = quanto mais rápido que no começo andam E atacam, em cada onda (onda 1 = 0, onda 2 = +10%...); da 10 em diante fica o da 9
+  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, ganho: [0, 0.10, 0.20, 0.35, 0.50, 0.70, 0.95, 1.10, 1.30] },
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -86,25 +86,27 @@ const ZCFG = {
   mira: 2.5,            // m: apertou socar com zumbi até aqui (perto ou médio perto), o Rafael vira, chega colado nele e soca; mais longe, soca no lugar
   investida: 7, investidaAgachado: 5,   // m/s dessa chegada
 };
-// ONDAS (Carlos 09/12): quantos entram em cada onda, no mapa todo, divididos entre as 6 passagens (João/Maria sorteados meio a meio).
-// ritmo = s em média entre um e outro; noFim = Robertos e Magrelos por último; correndo = Robertos já entram correndo e explodem
-// ao levar qualquer golpe, ao encostar no Rafael ou na cerca com tábua (derrubam as tábuas). Onda 1: + os 2 que dormem no mapa = 5.
+// ONDAS (Carlos 14/12): quantos de cada tipo entram em cada onda (número exato), no mapa todo, divididos entre as 6 passagens. Onda 1: + os 2 que dormem no mapa.
+// joao = lento, maria = mulher, menino, magro = Magrelo, gordo = Roberto, gravida. ladosGordo = os Robertos entram em passagens de lados opostos do mapa.
+// ritmo = s em média entre um e outro; correndo = Robertos já entram correndo e explodem ao levar qualquer golpe, ao encostar no jogador ou na cerca com tábua.
 // chefoes: antes da onda a tela escurece e aparece CHEFÃO; reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
 const ONDAS = [
-  { jm: 3, ritmo: 6 },
-  { jm: 7, robertos: 1, ritmo: 4 },
-  { jm: 8, robertos: 2, ritmo: 3.5, noFim: true },
-  { jm: 11, robertos: 2, magrelos: 2, ritmo: 3 },
-  { jm: 15, robertos: 3, magrelos: 2, gravidas: 1, ritmo: 2.5 },   // gravidas: quantas grávidas, número exato (Carlos 14/12)
-  { jm: 22, robertos: 4, magrelos: 4, gravidas: 3, ritmo: 2 },
-  { jm: 30, robertos: 8, magrelos: 2, gravidas: 5, ritmo: 1.6 },
-  { jm: 50, robertos: 5, magrelos: 5, gravidas: 10, ritmo: 1.3 },   // onda 8 = 60 (Carlos 09/12)
-  { jm: 34, robertos: 10, magrelos: 6, gravidas: 15, ritmo: 1.2, correndo: true },
+  { joao: 2, maria: 1, ritmo: 6 },
+  { joao: 5, maria: 3, ritmo: 4 },
+  { joao: 8, maria: 5, menino: 3, ritmo: 3.5 },
+  { joao: 10, maria: 8, menino: 6, magro: 2, ritmo: 3 },
+  { joao: 20, maria: 16, menino: 10, magro: 6, gordo: 2, ladosGordo: true, ritmo: 2.5 },
+  { joao: 35, maria: 28, menino: 15, magro: 10, gordo: 6, gravida: 2, ritmo: 2 },
+  { joao: 40, maria: 32, menino: 18, magro: 20, gordo: 8, gravida: 6, ritmo: 1.6 },
+  { joao: 45, maria: 36, menino: 24, magro: 25, gordo: 12, gravida: 20, ritmo: 1.3 },
+  { joao: 60, maria: 50, menino: 30, magro: 35, gordo: 20, gravida: 35, ritmo: 1.2, correndo: true },
   { chefoes: 1, reforco: 20 },
 ];
-function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 09/12): igual à 9 com mais 5 João/Maria a cada onda; chefão de novo na 20, 30...
+const TIPOS_ONDA = { joao: 'lento', maria: 'mulher', menino: 'menino', magro: 'magro', gordo: 'gordo', gravida: 'gravida' };
+function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual à 9 com 10% a mais de cada tipo a cada onda; chefão de novo na 20, 30...
   if (n <= ONDAS.length) return ONDAS[n - 1];
-  return n % 10 === 0 ? ONDAS[9] : { ...ONDAS[8], jm: ONDAS[8].jm + 5 * (n - ONDAS.length) };
+  if (n % 10 === 0) return ONDAS[9];
+  const D = { ...ONDAS[8] }; for (const k in TIPOS_ONDA) D[k] = Math.round(ONDAS[8][k] * (1 + 0.1 * (n - ONDAS.length))); return D;
 }
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho, em pé?]
 const ZUMBIS_MAPA = [   // só estes dois (Carlos 08/12)
@@ -154,23 +156,25 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 
 // ---------- chegada pelas passagens ----------
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
-const ondasExtras = (aPartir = ZCFG.onda.aPartir) => Math.max(0, onda.n - aPartir + 1);   // onda 3 = 1, onda 4 = 2...
 const VEL_GERAL = 1.15 * 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo, e depois mais 15% em cima disso (o ganho por onda continua por cima); o passo da animação acompanha porque conta por distância
-const velZumbi = (T, vel = T.vel) => { const G = T.ganho || ZCFG.onda; return vel * VEL_GERAL * (1 + G.velPorOnda * ondasExtras(G.aPartir)); };   // vel = outra velocidade do mesmo tipo (Roberto correndo)
-const ataqueZumbi = () => 1 + ZCFG.onda.ataquePorOnda * ondasExtras();   // divide o tempo do preparo e do ataque
+const ganhoDaOnda = () => { const G = ZCFG.onda.ganho; return 1 + G[Math.min(Math.max(onda.n, 1), G.length) - 1]; };
+const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * ganhoDaOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
-  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = (q, tipo) => Array.from({ length: q || 0 }, () => tipo || (Math.random() < K.menino ? 'menino' : Math.random() < 0.5 ? 'lento' : 'mulher'));   // Carlos 14/12: o Menino entra no lugar de 1 em cada 4 João/Maria
-  const Q = ZCFG.onda.quantidade;   // Carlos 14/12: o dobro de zumbis em cada onda (o chefão continua 1)
-  const comuns = vezes(D.jm * Q), especiais = [...vezes(D.robertos * Q, 'gordo'), ...vezes(D.magrelos * Q, 'magro'), ...vezes(D.gravidas, 'gravida')];
+  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], vezes = k => Array.from({ length: D[k] || 0 }, () => TIPOS_ONDA[k]);
   const espalhar = l => { const r = []; for (const t of l) { r.push(t); for (let i = r.length - 1; i > 0 && r[i] === r[i - 1]; i--) { const j = r.findIndex((x, k) => k < i - 1 && x !== t && r[k + 1] !== t); if (j < 0) break; [r[i], r[j]] = [r[j], r[i]]; } } return r; };   // mesma espécie nunca colada na outra, quando dá
-  const lista = D.noFim ? [...espalhar(embaralhar(comuns)), ...espalhar(embaralhar(especiais))] : espalhar(embaralhar([...comuns, ...especiais]));
+  const lista = espalhar(embaralhar(Object.keys(TIPOS_ONDA).flatMap(vezes)));
   const junta = Math.max(0, 1 - K.juntaPorOnda * Math.max(0, n - K.aPartir + 1));   // parte do intervalo normal entre um e outro: 0 = todos juntos
   let t = sorteio(0, 2) * junta;
   // Carlos 14/12: bem variado de onde surgem. Cada espécie tem a sua rodada de passagens (as 6, uma de cada vez, em ordem sorteada), então a mesma espécie
   // não repete a passagem até passar por todas; e nunca entra pela mesma passagem de um dos 3 últimos que entraram, de qualquer espécie
   const bolsa = {}, recentes = [];
   const porta = tipo => {
+    if (tipo === 'gordo' && D.ladosGordo) {   // Robertos um de cada lado do mapa (Carlos 14/12): as 2 passagens mais longe uma da outra, alternando
+      const par = BAR.flatMap(a => BAR.map(c => [a, c])).sort((p, q) => Math.hypot(q[0].mx - q[1].mx, q[0].my - q[1].my) - Math.hypot(p[0].mx - p[1].mx, p[0].my - p[1].my))[0];
+      return par[fila.filter(f => f.tipo === 'gordo').length % 2];
+    }
     if (!bolsa[tipo] || !bolsa[tipo].length) bolsa[tipo] = embaralhar(BAR);
     let i = bolsa[tipo].findIndex(b => !recentes.includes(b)); if (i < 0) i = 0;
     const b = bolsa[tipo].splice(i, 1)[0]; recentes.push(b); if (recentes.length > 3) recentes.shift(); return b;
