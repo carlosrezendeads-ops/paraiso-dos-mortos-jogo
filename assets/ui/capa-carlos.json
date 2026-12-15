@@ -1,12 +1,14 @@
 {
- "fonte": "imagens/2026-12-11-capa-carlos-girando-v1.png",
+ "fonte": "imagens/2026-12-15-giro-carlos-360.mp4",
  "quadro": [
-  220,
-  449
+  248,
+  600
  ],
- "quadros": 8,
+ "quadros": 72,
+ "colunas": 12,
+ "frente": true,
  "pe": [
-  108.7,
-  449
+  124.3,
+  600
  ]
 }
