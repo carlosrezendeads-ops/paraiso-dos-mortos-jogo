@@ -1,5 +1,5 @@
 // Paraíso dos Mortos — PAUSA, PROGRESSO SALVO e PERFIL (Carlos 09/12). Tudo fica no próprio aparelho (localStorage): não precisa de conta.
-// Carlos 14/12: todo jogo começa NOVO. Só salva no "Salvar e sair" da pausa, e só 1 jogo (o último salvo substitui o anterior),
+// Carlos 14/12: todo jogo começa NOVO. Salva no "Salvar e sair" da pausa (e sozinho ao sair sem querer, 15/12), e só 1 jogo (o último salvo substitui o anterior),
 // com nome: personagem · dia · onda · minuto. Ao tocar em 1 JOGADOR (ou MULTIPLAYER) com jogo salvo daquele modo: CONTINUAR JOGO ou INICIAR NOVA PARTIDA.
 // Continuar volta pro COMEÇO da onda em que parou, com a vida, as moedas, a mochila, as balas, o cano gasto, as cercas e as caixas como estavam;
 // o jogo salvo é usado (apagado) ao continuar: só volta a existir no próximo "Salvar e sair".
@@ -19,9 +19,17 @@ const contarMorte = () => { perfil.zumbisMortos++; };   // morrerZumbi (poderes.
 const pausado = () => document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando') || document.body.classList.contains('entrando');
 function pausar() { if (!jogando || raf.morto) return; __menu.mostrar('pausa'); }
 document.getElementById('btPausa').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pausar(); });
-document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); location.reload(); });   // o ÚNICO lugar que salva o jogo; volta pra tela de início
+document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); jogando = false; location.reload(); });   // volta pra tela de início (jogando = false: o pagehide não salva de novo)
 addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyP') pausar(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });   // atendeu o telefone, trocou de app: pausa (não salva)
+// Carlos 15/12: saiu sem querer (fechou, trocou de app, a tela apagou): salva sozinho, igual ao "Salvar e sair".
+// Voltou pro mesmo jogo sem fechar: o salvo automático sai (senão, depois de morrer, ainda daria pra continuar dele); se fechar de vez, fica.
+let salvoAuto = false;
+function salvarAoSair() { if (!jogando || raf.morto) return; salvarJogo(); salvoAuto = true; }
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { pausar(); salvarAoSair(); }
+  else if (salvoAuto) { salvoAuto = false; try { localStorage.removeItem(SALVO.chave); } catch (e) {} }
+});
+addEventListener('pagehide', salvarAoSair);   // fechou a aba ou o app
 
 // ---------- salvar ----------
 // o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma

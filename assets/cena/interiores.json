@@ -342,6 +342,967 @@
      ]
     }
    ]
+  },
+  {
+   "nome": "gp",
+   "caixa": [
+    8.0,
+    52.0,
+    0.0,
+    37.0
+   ],
+   "porta": {
+    "lado": "oeste",
+    "y": 26.6,
+    "largura": 3.0
+   },
+   "luz_raio": 30,
+   "casca": {
+    "arq": "interior-gp-casca.webp",
+    "x": 3801,
+    "y": 1566,
+    "w": 3130,
+    "h": 2412
+   },
+   "contorno": [
+    [
+     3801.4,
+     2987.6
+    ],
+    [
+     5229.4,
+     3977.6
+    ],
+    [
+     6930.9,
+     2799.9
+    ],
+    [
+     6930.9,
+     2556.2
+    ],
+    [
+     5502.9,
+     1566.2
+    ],
+    [
+     3801.4,
+     2743.9
+    ]
+   ],
+   "luz": [
+    4847.3,
+    3686.0
+   ],
+   "grupo": "gp",
+   "frente": [
+    "gp-lateral-sul",
+    "gp-modulo-frente-1-vazio",
+    "gp-modulo-frente-2-vazio",
+    "gp-modulo-frente-3-cheio",
+    "gp-modulo-frente-4-vazio",
+    "gp-letreiro"
+   ],
+   "municao": {
+    "x": 28.5,
+    "y": 0.8999999999999999
+   },
+   "moveis": [
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 3999,
+     "y": 2832,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      1.6,
+      2.5
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4118,
+     "y": 2915,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      4.7,
+      5.6
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4238,
+     "y": 2998,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      7.8,
+      8.7
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4358,
+     "y": 3081,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      10.9,
+      11.8
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4477,
+     "y": 3164,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      14.0,
+      14.9
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4597,
+     "y": 3247,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      17.1,
+      18.0
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4717,
+     "y": 3330,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      20.2,
+      21.1
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4836,
+     "y": 3413,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      23.3,
+      24.2
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 4956,
+     "y": 3496,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      26.4,
+      27.3
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 5076,
+     "y": 3579,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      29.5,
+      30.4
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-gp-checkout.webp",
+     "x": 5195,
+     "y": 3662,
+     "w": 135,
+     "h": 127,
+     "caixa": [
+      11.6,
+      14.2,
+      32.6,
+      33.5
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 4361,
+     "y": 2633,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      18.0,
+      23.0,
+      4.6,
+      5.8
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 4622,
+     "y": 2521,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      4.6,
+      6.5
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 4914,
+     "y": 2266,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      32.0,
+      37.0,
+      4.9,
+      6.1
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 4523,
+     "y": 2746,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      18.0,
+      23.0,
+      8.8,
+      10.0
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 4784,
+     "y": 2633,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      8.8,
+      10.7
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 5076,
+     "y": 2379,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      32.0,
+      37.0,
+      9.1,
+      10.3
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 4685,
+     "y": 2858,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      18.0,
+      23.0,
+      13.0,
+      14.2
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 4946,
+     "y": 2746,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      13.0,
+      14.9
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 5238,
+     "y": 2491,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      32.0,
+      37.0,
+      13.3,
+      14.5
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 4847,
+     "y": 2970,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      18.0,
+      23.0,
+      17.2,
+      18.4
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 5108,
+     "y": 2858,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      17.2,
+      19.1
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 5400,
+     "y": 2604,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      32.0,
+      37.0,
+      17.5,
+      18.7
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 5009,
+     "y": 3083,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      18.0,
+      23.0,
+      21.4,
+      22.6
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 5270,
+     "y": 2971,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      21.4,
+      23.3
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-gp-gondola-1.webp",
+     "x": 5562,
+     "y": 2716,
+     "w": 240,
+     "h": 243,
+     "caixa": [
+      32.0,
+      37.0,
+      21.7,
+      22.9
+     ]
+    },
+    {
+     "tipo": "gondola-2",
+     "arq": "interior-gp-gondola-2.webp",
+     "x": 5166,
+     "y": 3192,
+     "w": 240,
+     "h": 246,
+     "caixa": [
+      18.0,
+      23.0,
+      25.6,
+      26.8
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 5433,
+     "y": 3083,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      25.6,
+      27.5
+     ]
+    },
+    {
+     "tipo": "gondola-2",
+     "arq": "interior-gp-gondola-2.webp",
+     "x": 5719,
+     "y": 2825,
+     "w": 240,
+     "h": 246,
+     "caixa": [
+      32.0,
+      37.0,
+      25.9,
+      27.1
+     ]
+    },
+    {
+     "tipo": "gondola-2",
+     "arq": "interior-gp-gondola-2.webp",
+     "x": 5328,
+     "y": 3304,
+     "w": 240,
+     "h": 246,
+     "caixa": [
+      18.0,
+      23.0,
+      29.8,
+      31.0
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-gp-gondola-caida.webp",
+     "x": 5595,
+     "y": 3195,
+     "w": 267,
+     "h": 186,
+     "caixa": [
+      25.0,
+      30.0,
+      29.8,
+      31.7
+     ]
+    },
+    {
+     "tipo": "gondola-2",
+     "arq": "interior-gp-gondola-2.webp",
+     "x": 5881,
+     "y": 2938,
+     "w": 240,
+     "h": 246,
+     "caixa": [
+      32.0,
+      37.0,
+      30.1,
+      31.3
+     ]
+    },
+    {
+     "tipo": "estante-paes",
+     "arq": "interior-gp-estante-paes.webp",
+     "x": 5518,
+     "y": 1763,
+     "w": 181,
+     "h": 214,
+     "caixa": [
+      51.0,
+      51.7,
+      1.2,
+      5.2
+     ]
+    },
+    {
+     "tipo": "estante-paes",
+     "arq": "interior-gp-estante-paes.webp",
+     "x": 5680,
+     "y": 1875,
+     "w": 181,
+     "h": 214,
+     "caixa": [
+      51.0,
+      51.7,
+      5.4,
+      9.4
+     ]
+    },
+    {
+     "tipo": "balcao-padaria",
+     "arq": "interior-gp-balcao-padaria.webp",
+     "x": 5362,
+     "y": 1902,
+     "w": 232,
+     "h": 232,
+     "caixa": [
+      46.5,
+      47.5,
+      1.6,
+      6.6
+     ]
+    },
+    {
+     "tipo": "geladeira-parede",
+     "arq": "interior-gp-geladeira-parede.webp",
+     "x": 5882,
+     "y": 2012,
+     "w": 189,
+     "h": 232,
+     "caixa": [
+      50.8,
+      51.7,
+      11.0,
+      15.0
+     ]
+    },
+    {
+     "tipo": "geladeira-parede",
+     "arq": "interior-gp-geladeira-parede.webp",
+     "x": 6044,
+     "y": 2124,
+     "w": 189,
+     "h": 232,
+     "caixa": [
+      50.8,
+      51.7,
+      15.2,
+      19.2
+     ]
+    },
+    {
+     "tipo": "geladeira-parede",
+     "arq": "interior-gp-geladeira-parede.webp",
+     "x": 6207,
+     "y": 2237,
+     "w": 189,
+     "h": 232,
+     "caixa": [
+      50.8,
+      51.7,
+      19.4,
+      23.4
+     ]
+    },
+    {
+     "tipo": "ilha-frios",
+     "arq": "interior-gp-ilha-frios.webp",
+     "x": 5655,
+     "y": 2236,
+     "w": 216,
+     "h": 190,
+     "caixa": [
+      44.5,
+      46.1,
+      11.5,
+      15.5
+     ]
+    },
+    {
+     "tipo": "ilha-frios",
+     "arq": "interior-gp-ilha-frios.webp",
+     "x": 5867,
+     "y": 2383,
+     "w": 216,
+     "h": 190,
+     "caixa": [
+      44.5,
+      46.1,
+      17.0,
+      21.0
+     ]
+    },
+    {
+     "tipo": "ilha-frios",
+     "arq": "interior-gp-ilha-frios.webp",
+     "x": 5562,
+     "y": 2412,
+     "w": 216,
+     "h": 190,
+     "caixa": [
+      40.0,
+      41.6,
+      13.6,
+      17.6
+     ]
+    },
+    {
+     "tipo": "balcao-acougue",
+     "arq": "interior-gp-balcao-acougue.webp",
+     "x": 6356,
+     "y": 2605,
+     "w": 274,
+     "h": 250,
+     "caixa": [
+      46.5,
+      47.6,
+      27.5,
+      33.5
+     ]
+    },
+    {
+     "tipo": "carrinho",
+     "arq": "interior-gp-carrinho.webp",
+     "x": 4328,
+     "y": 2884,
+     "w": 62,
+     "h": 77,
+     "caixa": [
+      15.6,
+      16.6,
+      6.0,
+      6.6
+     ]
+    },
+    {
+     "tipo": "carrinho",
+     "arq": "interior-gp-carrinho.webp",
+     "x": 4903,
+     "y": 3251,
+     "w": 62,
+     "h": 77,
+     "caixa": [
+      16.2,
+      17.2,
+      20.3,
+      20.9
+     ]
+    },
+    {
+     "tipo": "carrinho",
+     "arq": "interior-gp-carrinho.webp",
+     "x": 5985,
+     "y": 3235,
+     "w": 62,
+     "h": 77,
+     "caixa": [
+      30.5,
+      31.5,
+      34.0,
+      34.6
+     ]
+    },
+    {
+     "tipo": "carrinho",
+     "arq": "interior-gp-carrinho.webp",
+     "x": 5905,
+     "y": 2756,
+     "w": 62,
+     "h": 77,
+     "caixa": [
+      38.4,
+      39.4,
+      24.0,
+      24.6
+     ]
+    },
+    {
+     "tipo": "carrinho",
+     "arq": "interior-gp-carrinho.webp",
+     "x": 4846,
+     "y": 2847,
+     "w": 62,
+     "h": 77,
+     "caixa": [
+      23.0,
+      24.0,
+      12.0,
+      12.6
+     ]
+    }
+   ]
+  },
+  {
+   "nome": "farmacia",
+   "caixa": [
+    -38.26,
+    -24.26,
+    -18.0,
+    -8.0
+   ],
+   "porta": {
+    "lado": "leste",
+    "y": -12.6,
+    "largura": 3.0
+   },
+   "luz_raio": 13,
+   "casca": {
+    "arq": "interior-farm-casca.webp",
+    "x": 1317,
+    "y": 3156,
+    "w": 929,
+    "h": 856
+   },
+   "contorno": [
+    [
+     1317.7,
+     3744.2
+    ],
+    [
+     1703.7,
+     4011.7
+    ],
+    [
+     2245.1,
+     3637.0
+    ],
+    [
+     2245.1,
+     3423.7
+    ],
+    [
+     1859.1,
+     3156.2
+    ],
+    [
+     1317.7,
+     3530.9
+    ]
+   ],
+   "luz": [
+    2048.2,
+    3527.3
+   ],
+   "paredes": {
+    "arq": "interior-farm-paredes.webp",
+    "x": 1336,
+    "y": 3230,
+    "w": 910,
+    "h": 782
+   },
+   "resto": {
+    "arq": "interior-farm-resto.webp",
+    "x": 1336,
+    "y": 3211,
+    "w": 1059,
+    "h": 811
+   },
+   "solidos": [
+    [
+     -24.26,
+     -18.76,
+     -18.0,
+     -17.7
+    ],
+    [
+     -24.26,
+     -18.76,
+     -8.3,
+     -8.0
+    ]
+   ],
+   "moveis": [
+    {
+     "tipo": "estante-parede",
+     "arq": "interior-farm-estante-parede.webp",
+     "x": 1350,
+     "y": 3532,
+     "w": 178,
+     "h": 225,
+     "caixa": [
+      -37.8,
+      -33.8,
+      -17.7,
+      -17.1
+     ]
+    },
+    {
+     "tipo": "estante-parede",
+     "arq": "interior-farm-estante-parede.webp",
+     "x": 1512,
+     "y": 3419,
+     "w": 178,
+     "h": 225,
+     "caixa": [
+      -33.6,
+      -29.6,
+      -17.7,
+      -17.1
+     ]
+    },
+    {
+     "tipo": "estante-parede",
+     "arq": "interior-farm-estante-parede.webp",
+     "x": 1675,
+     "y": 3307,
+     "w": 178,
+     "h": 225,
+     "caixa": [
+      -29.4,
+      -25.4,
+      -17.7,
+      -17.1
+     ]
+    },
+    {
+     "tipo": "balcao",
+     "arq": "interior-farm-balcao.webp",
+     "x": 1458,
+     "y": 3581,
+     "w": 228,
+     "h": 197,
+     "caixa": [
+      -36.6,
+      -31.6,
+      -16.0,
+      -15.1
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-farm-gondola-1.webp",
+     "x": 1570,
+     "y": 3631,
+     "w": 174,
+     "h": 203,
+     "caixa": [
+      -36.0,
+      -32.5,
+      -13.4,
+      -12.4
+     ]
+    },
+    {
+     "tipo": "gondola-2",
+     "arq": "interior-farm-gondola-2.webp",
+     "x": 1744,
+     "y": 3506,
+     "w": 174,
+     "h": 205,
+     "caixa": [
+      -31.4,
+      -27.9,
+      -13.4,
+      -12.4
+     ]
+    },
+    {
+     "tipo": "gondola-caida",
+     "arq": "interior-farm-gondola-caida.webp",
+     "x": 1689,
+     "y": 3765,
+     "w": 197,
+     "h": 163,
+     "caixa": [
+      -36.4,
+      -32.9,
+      -10.9,
+      -9.3
+     ]
+    },
+    {
+     "tipo": "gondola-1",
+     "arq": "interior-farm-gondola-1.webp",
+     "x": 1872,
+     "y": 3572,
+     "w": 174,
+     "h": 203,
+     "caixa": [
+      -31.0,
+      -27.5,
+      -10.6,
+      -9.6
+     ]
+    },
+    {
+     "tipo": "checkout",
+     "arq": "interior-farm-checkout.webp",
+     "x": 2032,
+     "y": 3524,
+     "w": 100,
+     "h": 166,
+     "caixa": [
+      -27.4,
+      -25.6,
+      -10.0,
+      -9.2
+     ]
+    },
+    {
+     "tipo": "expositor",
+     "arq": "interior-farm-expositor.webp",
+     "x": 1856,
+     "y": 3460,
+     "w": 62,
+     "h": 47,
+     "caixa": [
+      -26.4,
+      -25.6,
+      -15.8,
+      -15.0
+     ]
+    },
+    {
+     "tipo": "expositor",
+     "arq": "interior-farm-expositor.webp",
+     "x": 1909,
+     "y": 3605,
+     "w": 62,
+     "h": 47,
+     "caixa": [
+      -28.4,
+      -27.6,
+      -12.4,
+      -11.6
+     ]
+    }
+   ]
   }
  ]
 }

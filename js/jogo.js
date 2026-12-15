@@ -100,7 +100,7 @@ function montarSolidos() {
     else if (o.ponto && o.ponto[2] > 0) solidos.push({ ponto: o.ponto });
   }
   // GP: vagas e cobertura solar andáveis até a frente da loja; pilares da cobertura
-  solidos.push({ caixa: [GP_LOJA, 52, 0, 37] });
+  if (!temLoja('gp')) solidos.push({ caixa: [GP_LOJA, 52, 0, 37] });   // com o interior (lojas.js), as paredes e os móveis do GP são os sólidos
   solidos.push({ caixa: [7.4, 60, -13.4, -8] });   // atrás da Cacau Show: fora da área
   // entradas dos zumbis: o jogador não passa da linha de entulho (nem pela abertura, onde vai a barricada)
   // ponta norte: onde está a linha de entulho na cena (-22 antes da Bella Casa; -38,5 com ela)
@@ -485,7 +485,7 @@ function quadro(t) {
   const B = ZCFG.barulho;
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
-  if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
+  if (jogando && !raf.morto) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
   atualizarZumbis(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
@@ -634,7 +634,11 @@ function desenhar(px, py) {
   }
   const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
-    if (noComodo && i === noComodo.idx) { desenharParte(noComodo.casca); desenharParte(noComodo.paredes, LOJA.paredes); }   // chão e paredes do fundo; paredes da frente a 15% por baixo dos móveis (Carlos 09/12: gôndolas 100%)
+    if (noComodo && i === noComodo.idx) {   // estacionamento (fora da loja), chão e paredes do fundo; paredes da frente a 15%
+      if (noComodo.resto) desenharParte(noComodo.resto); desenharParte(noComodo.casca);
+      if (noComodo.paredes) desenharParte(noComodo.paredes, LOJA.paredes);
+      else for (const j of noComodo.fantasmas) if (imgsObj[j]) { const q = C.objetos[j]; ctx.globalAlpha = LOJA.paredes; ctx.drawImage(imgsObj[j], q.x, q.y, q.w, q.h); ctx.globalAlpha = 1; }
+    }   // chão e paredes do fundo; paredes da frente a 15% por baixo dos móveis (Carlos 09/12: gôndolas 100%)
     for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
     for (const g of figs) if (g.pos === i && !g.lado) { if (g.raf) desenharRafael(rr, k, 1); else desenharZ(g); }
@@ -642,6 +646,7 @@ function desenhar(px, py) {
     for (const g of figs) if (g.pos === i && g.lado === 1) desenharZ(g);
     const o = C.objetos[i]; if (!o) continue;
     if (noComodo && i === noComodo.idx) { escuroDaLoja(noComodo); continue; }   // sem telhado
+    if (noComodo && noComodo.pecas && noComodo.pecas.has(i)) continue;          // GP: as outras peças do prédio (telhado some; a frente já foi a 15%)
     if (o.x > vx1 || o.y > vy1 || o.x + o.w < vx0 || o.y + o.h < vy0) continue;
     ctx.globalAlpha = (sobGP && o.frente_gp) || (sobPosto && o.grupo === 'posto') || tampa.has(o.grupo || i) ? 0.4 : 1;
     if (imgsObj[i]) ctx.drawImage(imgsObj[i], o.x, o.y, o.w, o.h);   // peça longe que ainda está chegando
