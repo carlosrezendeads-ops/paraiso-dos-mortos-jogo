@@ -137,7 +137,7 @@ function bocaDaArma(A = armaNaMao()) {
   return [raf.x + fx * B.frente, raf.y + fy * B.frente, raf.agachado ? B.agachado : B.altura];
 }
 // funil da mira no chão (antes das figuras): de 'leque' graus, até o alcance; pontinhos andando pra fora
-// mira da 12 (Carlos 14/12): só 2 linhas curtas nos lados do leque (80°), pra saber pra onde vai o tiro
+// mira da 12 (Carlos 14/12): só 2 linhas curtas verdes nos lados do leque (80°), pra saber pra onde vai o tiro
 function desenharFunil() {
   if (!mira || !mira.leque || mira.fx === undefined) return;
   const A = armaNaMao(), ppm = C.px_por_metro, meio = Math.atan2(mira.fy, mira.fx), abre = A.leque * Math.PI / 360;
@@ -145,9 +145,9 @@ function desenharFunil() {
   ctx.save(); ctx.lineCap = 'round';
   for (const lado of [-1, 1]) {
     const [x0, y0] = ponto(meio + lado * abre, 0.45), [x1, y1] = ponto(meio + lado * abre, A.linha), g = ctx.createLinearGradient(x0, y0, x1, y1);
-    g.addColorStop(0, '#ffffffdd'); g.addColorStop(1, '#ffffff00');
+    g.addColorStop(0, '#5dff4a'); g.addColorStop(0.75, '#5dff4acc'); g.addColorStop(1, '#5dff4a00');   // verde chamativo (Carlos 14/12)
     ctx.strokeStyle = '#000a'; ctx.lineWidth = 0.09 * ppm; ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 0.045 * ppm; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.strokeStyle = g; ctx.lineWidth = 0.055 * ppm; ctx.shadowColor = '#5dff4a'; ctx.shadowBlur = 0.12 * ppm; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
   }
   ctx.restore();
 }
