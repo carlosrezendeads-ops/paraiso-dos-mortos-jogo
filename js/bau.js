@@ -59,9 +59,16 @@ tela.addEventListener('pointerdown', e => {
 let bauAberto = null;
 function abrirPainelBau(b) {
   bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
-  // item repetido (3 lanches) = 1 quadradinho só, com o número no canto (Carlos 14/12); tocar pega 1
+  // item repetido (3 lanches) = 1 quadradinho só, com o número no canto; tocar pega 1. Cada tipo fica num quadradinho sorteado, longe dos outros
+  // (linhas e colunas diferentes quando dá), e não muda de lugar enquanto a caixa existe (Carlos 14/12)
   const grupos = []; b.itens.forEach((it, i) => { if (!it) return; const g = grupos.find(g => g.it === it); if (g) g.n++; else grupos.push({ it, i, n: 1 }); });
-  let h = ''; for (let k = 0; k < (b.quadradinhos || BAU.quadradinhos); k++) { const g = grupos[k]; h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
+  const Q = b.quadradinhos || BAU.quadradinhos, lugares = b.lugares || (b.lugares = {}), usados = Object.values(lugares);
+  const longe = k => Math.min(99, ...usados.map(u => Math.abs(u % 8 - k % 8) + 2 * Math.abs(Math.floor(u / 8) - Math.floor(k / 8))));   // 8 por fileira; outra fileira conta mais
+  for (const g of grupos) if (lugares[g.it] === undefined) {
+    const livres = [...Array(Q).keys()].filter(k => !usados.includes(k)), melhor = Math.max(...livres.map(longe)), op = livres.filter(k => longe(k) >= melhor - 1);
+    usados.push(lugares[g.it] = op[Math.floor(Math.random() * op.length)]);
+  }
+  let h = ''; for (let k = 0; k < Q; k++) { const g = grupos.find(g => lugares[g.it] === k); h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
   document.getElementById('itensBau').innerHTML = h;
 }
 elPainelBau.addEventListener('pointerdown', e => {
@@ -72,6 +79,10 @@ elPainelBau.addEventListener('pointerdown', e => {
   if (ESPECIAL[it]) { ESPECIAL[it](); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); abrirPainelBau(bauAberto); return; }
   if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) {   // já tem essa arma: a nova só renova a vida útil
     usoArma[it] = usosDe(it); bauAberto.itens[i] = null; popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return abrirPainelBau(bauAberto);
+  }
+  if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
+    if (!ARMAS[it] || (!ARMAS[it].quantidade && !ARMAS[it].municao)) pilha[it] = (pilha[it] || 1) + 1;
+    novaArma(it); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return abrirPainelBau(bauAberto);
   }
   const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
   if (livre === undefined) return popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' });

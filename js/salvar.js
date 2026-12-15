@@ -27,7 +27,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pausa
 // o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma
 const ZERO = {
   versao: SALVO.versao, onda: 1, cronometro: 0, moedas: 0, vida: CFG.vida, pos: INICIO, naMao: null,
-  inv: [...inv], usoArma: { ...usoArma }, municao: 0, granadas: 0, kits: 0, cercas: null,
+  inv: [...inv], pilha: {}, usoArma: { ...usoArma }, municao: 0, granadas: 0, kits: 0, cercas: null,
   baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [], abertas: [],
 };
 function fotoDoJogo() {
@@ -35,7 +35,7 @@ function fotoDoJogo() {
   return {
     versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas,
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], usoArma: { ...usoArma }, municao, granadas, kits: kitsGuardados,
+    inv: [...inv], pilha: { ...pilha }, usoArma: { ...usoArma }, municao, granadas, kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
@@ -61,7 +61,7 @@ const nomeDoSalvo = s => { const d = new Date(s.quando), dd = n => String(n).pad
 function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro;
-  inv.splice(0, inv.length, ...s.inv); Object.assign(usoArma, s.usoArma); municao = s.municao; granadas = s.granadas || 0; kitsGuardados = s.kits || 0; mostrarKits();
+  inv.splice(0, inv.length, ...s.inv); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); municao = s.municao; granadas = s.granadas || 0; kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)

@@ -57,7 +57,7 @@ const QUADROS_COMER = [1, 2, 3];   // levando à boca, mordendo, mastigando (col
 function atualizarComer(dt) {
   const C0 = raf.comendo, A = ARMAS.sanduiche; C0.t += dt;
   while (C0.mordidas < A.mordidas && C0.t >= C0.mordidas * A.tempoPose) {   // começou a pose: morde, cura e faz barulho
-    if (C0.mordidas++ === 0) { const i = inv.indexOf('sanduiche'); if (i >= 0) inv[i] = null; if (!inv.includes('sanduiche')) raf.naMao = null; desenharMochila(); }
+    if (C0.mordidas++ === 0) { if (pilha.sanduiche > 1) pilha.sanduiche--; else { const i = inv.indexOf('sanduiche'); if (i >= 0) inv[i] = null; delete pilha.sanduiche; } if (!inv.includes('sanduiche')) raf.naMao = null; desenharMochila(); }
     raf.vida = Math.min(CFG.vida, raf.vida + CFG.vida * A.cura / A.mordidas); somDeMordida();
     popups.push({ x: raf.x, y: raf.y, txt: '+' + Math.round(A.cura * 100 / A.mordidas) + '% VIDA', t: 0, cor: '#7dff8a' });
   }

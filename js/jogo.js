@@ -273,10 +273,13 @@ const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null);   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
+// pilha (Carlos 14/12): item repetido fica num quadradinho só, com o número no canto (3 lanches = 1 ícone + "3"); quantos de cada, por nome
+const pilha = {};
+const numPilha = it => it && pilha[it] > 1 ? `<b class="qtd">${pilha[it]}</b>` : '';
 const BARRA = 16, elMochila = document.getElementById('mochila'), painel = document.getElementById('painel');
 let selecionado = null;
 const slotHTML = i => `<div class="slot${raf.naMao && inv[i] === raf.naMao ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
-  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + barraUso(inv[i]) + '</div>';
+  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + barraUso(inv[i]) + numPilha(inv[i]) + '</div>';
 function desenharMochila() {
   let h = ''; for (let i = BARRA; i < 24; i++) h += slotHTML(i); elMochila.innerHTML = h;
   if (painel.classList.contains('aberto')) {
