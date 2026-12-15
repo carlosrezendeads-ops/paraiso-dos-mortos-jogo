@@ -204,7 +204,7 @@
   /* arte de carregamento e tela preta antes do jogo */
   #arte { position: fixed; inset: 0; z-index: 20; background: #000; display: none; }
   #arte.aberta { display: block; }
-  #arte img { width: 100%; height: 100%; object-fit: cover; animation: surgir .8s ease-out; }
+  #arte img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; animation: surgir .8s ease-out; }   /* cortado em tela larga: mostra mais o alto (cabeças), o pé é chão */
   #arte::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 24%; background: linear-gradient(#0000, #000d 75%); }
   #arte b { z-index: 1; position: absolute; left: 0; right: 0; bottom: calc(18px + env(safe-area-inset-bottom)); text-align: center; font-size: 22px; letter-spacing: 4px; color: var(--osso);
     text-shadow: 0 2px 6px #000, 0 0 14px #000; animation: pulsar 1.2s ease-in-out infinite alternate; }

@@ -42,7 +42,8 @@ function abrirCapa(aoJogar) {
   // desenhos das próximas telas: baixam já com a capa na tela (fora da fila do cenário, pra não demorar)
   document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
-  arte.src = desenhoUi('arte-carregando');
+  const ARTES = ['arte-carregando', 'arte-carregando-leo'];   // Carlos 15/12: uma sorteada a cada partida
+  arte.src = desenhoUi(ARTES[Math.floor(Math.random() * ARTES.length)]);
   const fichaDe = quem => {   // nome, barras (força, velocidade, resistência) e as habilidades
     const P = PASSIVAS[quem]; $('fNome').textContent = NOMES[quem];
     $('fBarras').innerHTML = [['FORÇA', 'forca'], ['VELOCIDADE', 'velocidade'], ['RESISTÊNCIA', 'resistencia']].map(([n, k]) => `<div class="barraF"><span>${n}</span><div><i style="width:${P[k]}%"></i></div><em>${P[k]}</em></div>`).join('');
