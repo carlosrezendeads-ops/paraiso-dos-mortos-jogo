@@ -1,12 +1,14 @@
 {
- "fonte": "imagens/2026-12-11-capa-leo-girando-v1.png",
+ "fonte": "imagens/2026-12-15-giro-leo-360.mp4",
  "quadro": [
-  218,
-  440
+  281,
+  600
  ],
- "quadros": 8,
+ "quadros": 72,
+ "colunas": 12,
+ "frente": true,
  "pe": [
-  108.2,
-  440
+  140.8,
+  600
  ]
 }

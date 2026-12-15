@@ -82,7 +82,7 @@ function continuarJogo(s) {
   prepararOnda(s.onda); salvoOnda = s.onda;   // a onda recomeça do começo (com o descanso de antes dela)
   desenharMochila(); mostrarMapa();
 }
-// tela do modo de jogo: nome do jogador (a escolha CONTINUAR / NOVA PARTIDA fica na capa.js)
+// tela do modo de jogo: nome do jogador (o CONTINUAR fica no menu principal, capa.js)
 function prepararInicio() {
   const nome = document.getElementById('nomeJogador');
   nome.value = perfil.nome;
@@ -90,8 +90,7 @@ function prepararInicio() {
   mostrarPerfil();
 }
 const usarSalvo = s => { try { localStorage.removeItem(SALVO.chave); } catch (e) {} continuarJogo(s); };   // continuou: o salvo foi usado
-function mostrarPerfil() {
-  let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
-  document.getElementById('perfil').textContent = (perfil.partidas ? `${perfil.partidas} ${perfil.partidas === 1 ? 'partida' : 'partidas'} · ${perfil.zumbisMortos} zumbis mortos · melhor onda ${perfil.melhorOnda}` : '') +
-    (rec ? ` · recorde ${relogio(rec.t)}` : '');
+function mostrarPerfil() {   // chip do menu principal: "CARLOS · Melhor onda 9"
+  const partes = [perfil.nome.toUpperCase(), perfil.melhorOnda ? `Melhor onda ${perfil.melhorOnda}` : ''].filter(Boolean);
+  document.getElementById('perfil').textContent = partes.join(' · ');
 }

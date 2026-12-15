@@ -1,15 +1,15 @@
 // Paraíso dos Mortos — abertura (Carlos 11/12):
-// 1) barra de CARREGANDO com a porcentagem; 2) capa com o título e JOGAR (quem já jogou vê o personagem da última partida e gira ele);
-// 3) modo de jogo (1 jogador / multiplayer, quadros desenhados); 4) escolha do personagem (3 fotos, o escolhido gira no meio);
+// 1) barra de CARREGANDO com a porcentagem; 2) menu principal (Carlos 15/12: botões à esquerda, o personagem do menu girando no pedestal);
+// 3) modo de jogo (1 jogador / multiplayer, quadros desenhados); 4) escolha do personagem (grande girando à esquerda, retratos e habilidades à direita);
 // 5) arte com "carregando" por 5 s; 6) tela preta 1,5 s; 7) o jogo clareia em 3 s.
 // Desenho do giro: assets/ui/capa-NOME.png, de frente girando para a direita: 8 poses (ferramentas/recortar_giro.py) ou
 // giro liso tirado de vídeo, muitos quadros em grade (ferramentas/giro_video.py; Carlos 15/12: o de 8 poses parecia amador).
 'use strict';
-const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, sombra: 0.32, arte: 5000, preto: 1500, clarear: 3000 };
+const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, arte: 5000, preto: 1500, clarear: 3000 };
 const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
-const TITULOS = { inicio: 'PARAÍSO DOS MORTOS', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM' };
+const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM' };
 const capa = { artes: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
-capa.capaNaTela = new Promise(ok => { capa.abriu = ok; });
+capa.capaNaTela = new Promise(ok => { capa.abriu = () => { capa.aberta = true; ok(); }; });
 
 function mostrarCarga(p) {   // 0 a 100
   const v = Math.max(0, Math.min(100, Math.round(p)));
@@ -23,18 +23,18 @@ function arteDoGiro(n) {   // baixa uma vez só
   // giro liso (folha pesada): primeiro o quadro de frente sozinho (leve, a capa abre rápido), a folha inteira chega depois e troca
   // (a folha só começa a baixar com a capa na tela, pra não dividir a internet com a barra de carregando, e fura a fila do cenário)
   return capa.artes[n] || (capa.artes[n] = buscar(`assets/ui/capa-${n}.json`, 'json').then(spr => {
-    const inteira = () => carregar(desenhoUi(`capa-${n}`)).then(img => { capa.prontas[n] = { spr, img }; });
+    const inteira = () => (capa.aberta ? baixarImagem : carregar)(desenhoUi(`capa-${n}`)).then(img => { capa.prontas[n] = { spr, img }; });   // com a capa na tela: fora da fila do cenário
     if (!spr.frente) return inteira();
     capa.capaNaTela.then(() => baixarImagem(desenhoUi(`capa-${n}`))).then(img => { capa.prontas[n] = { spr, img }; }).catch(() => {});   // fora da fila do cenário
-    return carregar(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; });
+    return (capa.aberta ? baixarImagem : carregar)(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; });
   }).catch(() => { delete capa.artes[n]; }));
 }
-// personagem da última partida: baixa junto com o resto (só quem já jogou)
+// personagem do menu (o último escolhido): baixa junto com o resto
 const personagemDaCapa = () => NOMES[perfil.personagem] ? perfil.personagem : 'rafael';
-const jaJogou = () => perfil.partidas > 0 || !!lerSalvo(SALVO.chave);
-// aoJogar(quem, salvo): salvo = jogo salvo pra continuar (ou nada = partida nova)
 const carregarCapa = () => arteDoGiro(personagemDaCapa());
 
+// menu principal (Carlos 15/12): CONTINUAR (se tem jogo salvo), NOVO JOGO (modo -> personagem -> jogo), PERSONAGENS (ver e trocar o do menu),
+// RECORDES, OPÇÕES (as do ☰) e COMO JOGAR. aoJogar(quem, salvo): salvo = jogo salvo pra continuar (ou nada = partida nova)
 function abrirCapa(aoJogar) {
   const $ = id => document.getElementById(id), cartoes = document.querySelectorAll('.modo'), retratos = document.querySelectorAll('.retrato');
   const arte = $('arte').querySelector('img');
@@ -43,7 +43,7 @@ function abrirCapa(aoJogar) {
   document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
   arte.src = desenhoUi('arte-carregando');
-  const fichaDe = quem => {   // nome, barras (força, velocidade, resistência) e a passiva explicada
+  const fichaDe = quem => {   // nome, barras (força, velocidade, resistência) e as habilidades
     const P = PASSIVAS[quem]; $('fNome').textContent = NOMES[quem];
     $('fBarras').innerHTML = [['FORÇA', 'forca'], ['VELOCIDADE', 'velocidade'], ['RESISTÊNCIA', 'resistencia']].map(([n, k]) => `<div class="barraF"><span>${n}</span><div><i style="width:${P[k]}%"></i></div><em>${P[k]}</em></div>`).join('');
     $('fLista').innerHTML = P.lista.map(t => `<li>${t}</li>`).join('');
@@ -52,41 +52,51 @@ function abrirCapa(aoJogar) {
     capa.quem = quem; capa.pose = 0; capa.vel = 0; arteDoGiro(quem);
     retratos.forEach(b => b.classList.toggle('sel', b.dataset.quem === quem)); fichaDe(quem);
   };
+  let soVer = false;   // PERSONAGENS do menu: só escolhe o personagem do menu (volta pro menu); NOVO JOGO: escolhe e joga
   const irPara = pg => {
-    $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = '';
+    $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = ''; $('caixaInfo').hidden = true;
     $('voltar').hidden = $('proximo').hidden = pg === 'inicio';
-    $('passo1').hidden = pg !== 'inicio'; $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem';
-    $('giro').hidden = !(pg === 'personagem' || (pg === 'inicio' && jaJogou()));
-    if (pg === 'personagem') { escolher('rafael'); for (const n in NOMES) arteDoGiro(n); }   // chegou: o Rafael já vem escolhido
-    if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; }
+    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; $('giro').hidden = pg === 'modo';
+    $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : 'JOGAR') : 'PRÓXIMO';
+    if (pg === 'personagem') { escolher(soVer ? personagemDaCapa() : 'rafael'); for (const n in NOMES) arteDoGiro(n); }   // novo jogo: o Rafael já vem escolhido
+    if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; mostrarSalvo(); }
   };
-  $('jogar').onclick = () => irPara('modo');
-  $('voltar').onclick = () => irPara($('capa').dataset.pg === 'personagem' ? 'modo' : 'inicio');
-  // jogo salvo deste modo (Carlos 14/12): ao tocar no modo pergunta CONTINUAR JOGO ou INICIAR NOVA PARTIDA
+  const mostrarSalvo = () => {   // CONTINUAR só aparece com jogo salvo: "RAFAEL · Onda 6"
+    const s = jogoSalvo('1'); $('btSeguir').hidden = !s;
+    if (s) { $('subSeguir').textContent = `${NOMES[s.personagem] || 'RAFAEL'} · Onda ${s.onda}`; $('btSeguir').onclick = () => entrar(s.personagem || 'rafael', s); }
+  };
   let entrou = false;
-  const entrar = (quem, salvo) => { if (entrou) return; entrou = true; $('proximo').onclick = null; $('escolhaSalvo').hidden = true; aoJogar(quem, salvo); };
-  const novaPartida = () => {
-    $('escolhaSalvo').hidden = true;
-    if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
-    irPara('personagem');
+  const entrar = (quem, salvo) => { if (entrou) return; entrou = true; $('proximo').onclick = null; aoJogar(quem, salvo); };
+  const info = (titulo, html) => { $('infoTitulo').textContent = titulo; $('infoTexto').innerHTML = html; $('caixaInfo').hidden = false; };
+  $('infoFechar').onclick = () => { $('caixaInfo').hidden = true; };
+  $('jogar').onclick = () => { soVer = false; irPara('modo'); };
+  const ACOES = {
+    personagens: () => { soVer = true; irPara('personagem'); },
+    opcoes: () => window.__menu && __menu.mostrar('inicio'),
+    recordes: () => {
+      let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
+      info('RECORDES', `<dl><dt>Melhor onda</dt><dd>${perfil.melhorOnda}</dd><dt>Mais tempo vivo</dt><dd>${rec ? relogio(rec.t) : '—'}</dd>
+        <dt>Zumbis mortos</dt><dd>${perfil.zumbisMortos}</dd><dt>Partidas</dt><dd>${perfil.partidas}</dd></dl>`);
+    },
+    ajuda: () => info('COMO JOGAR', `<h3>OBJETIVO</h3><p>Sobreviva às ondas de zumbis o máximo que puder. A cada 10 ondas vem um chefão.</p>
+      <h3>NO CELULAR</h3><p>Direcional à esquerda anda. Botão grande ataca (segure para mirar a granada e a calibre 12). Os outros: correr, agachar, mochila e kit.</p>
+      <h3>NO PC</h3><p>WASD ou setas anda, Shift corre, C agacha, Espaço ataca (segure para mirar), 1 a 8 usa item, M abre a mochila.</p>
+      <h3>DICAS</h3><p>Abra as caixas das lojas e a caixa que cai do céu. Lojas trancadas abrem com moedas a partir de certa onda. Barulho atrai zumbi.</p>`),
   };
-  const perguntar = () => {
-    const s = jogoSalvo(capa.modo); if (!s) return false;
-    $('nomeSalvo').textContent = nomeDoSalvo(s); $('escolhaSalvo').hidden = false;
-    $('btContinuar').onclick = () => entrar(s.personagem || 'rafael', s);
-    return true;
-  };
-  $('btNova').onclick = novaPartida;
-  $('btFecharSalvo').onclick = () => { $('escolhaSalvo').hidden = true; };
+  document.querySelectorAll('[data-mp]').forEach(b => { b.onclick = () => ACOES[b.dataset.mp](); });
+  $('voltar').onclick = () => irPara($('capa').dataset.pg === 'personagem' && !soVer ? 'modo' : 'inicio');
   cartoes.forEach(b => { b.onclick = () => {
     capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
     $('aviso').textContent = capa.modo === 'multi' ? 'Multiplayer chega em breve!' : '';
-    perguntar();
   }; });
   retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
   $('proximo').onclick = () => {
-    if ($('capa').dataset.pg === 'personagem') return entrar(capa.quem, null);
-    if (!perguntar()) novaPartida();
+    if ($('capa').dataset.pg === 'modo') {
+      if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
+      return irPara('personagem');
+    }
+    if (!soVer) return entrar(capa.quem, null);
+    perfil.personagem = capa.quem; salvarPerfil(); arteDoGiro(capa.quem); irPara('inicio');   // o escolhido fica no menu
   };
   $('carregando').hidden = true; $('capa').hidden = false; irPara('inicio'); ligarGiro();
 }
@@ -105,6 +115,23 @@ async function abertura(preparar, montar) {
 }
 
 // ---------- personagem girando ----------
+// pedestal do menu (Carlos 15/12): disco de pedra escura com o anel verde tóxico brilhando; os pés ficam no centro do disco.
+// Fica parado: desenhado uma vez numa imagem pronta (só refaz se o tamanho mudar)
+let PED = null;
+function pedestal(g, x, y, raio, r) {
+  const ry = raio * 0.22, alto = raio * 0.13, m = 20 * r, w = Math.ceil(raio * 2 + m * 2), h = Math.ceil(ry * 2 + alto + m * 2), chave = `${w}x${h}`;
+  if (!PED || PED.chave !== chave) {
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), cx = w / 2, cy = m + ry;
+    c.fillStyle = '#0b0e0d'; c.beginPath(); c.ellipse(cx, cy + alto, raio, ry, 0, 0, Math.PI * 2); c.fill(); c.fillRect(cx - raio, cy, raio * 2, alto);   // lateral
+    const tampa = c.createLinearGradient(0, cy - ry, 0, cy + ry); tampa.addColorStop(0, '#4a524d'); tampa.addColorStop(1, '#262c29');
+    c.fillStyle = tampa; c.beginPath(); c.ellipse(cx, cy, raio, ry, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#9bd65a'; c.lineWidth = 2.5 * r; c.shadowColor = '#9bd65a'; c.shadowBlur = 16 * r;
+    c.beginPath(); c.ellipse(cx, cy, raio * 0.8, ry * 0.8, 0, 0, Math.PI * 2); c.stroke(); c.stroke();
+    c.shadowBlur = 0; c.fillStyle = 'rgba(0,0,0,0.38)'; c.beginPath(); c.ellipse(cx, cy, raio * 0.42, ry * 0.42, 0, 0, Math.PI * 2); c.fill();   // sombra dos pés
+    PED = { chave, cv, cx, cy };
+  }
+  g.drawImage(PED.cv, x - PED.cx, y - PED.cy);
+}
 function ligarGiro() {
   const giro = document.getElementById('giro'), cv = giro.querySelector('canvas'), g = cv.getContext('2d');
   giro.addEventListener('pointerdown', e => { capa.dedo = { x: e.clientX, t: performance.now() }; capa.vel = 0; giro.setPointerCapture(e.pointerId); });
@@ -133,9 +160,9 @@ function ligarGiro() {
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g.clearRect(0, 0, W, H);
     if (!arte || giro.hidden) return;
-    const [qw, qh] = arte.spr.quadro, n = arte.spr.quadros, k = Math.min(H * 0.94 / qh, W * 0.9 / qw);
-    const q = ((Math.round(capa.pose) % n) + n) % n, px = W / 2, py = H * 0.97;
-    g.fillStyle = `rgba(0,0,0,${CAPA.sombra})`; g.beginPath(); g.ellipse(px, py - 4 * r, qw * k * 0.36, qw * k * 0.08, 0, 0, Math.PI * 2); g.fill();
+    const [qw, qh] = arte.spr.quadro, n = arte.spr.quadros, k = Math.min(H * 0.86 / qh, W * 0.9 / qw);
+    const q = ((Math.round(capa.pose) % n) + n) % n, px = W / 2, py = H * 0.9;
+    pedestal(g, px, py, qw * k * 0.62, r);
     const col = arte.spr.colunas || n;
     g.drawImage(arte.img, q % col * qw, Math.floor(q / col) * qh, qw, qh, px - arte.spr.pe[0] * k, py - qh * k, qw * k, qh * k);
   };

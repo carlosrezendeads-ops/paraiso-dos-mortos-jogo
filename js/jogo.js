@@ -724,7 +724,7 @@ function cenarioDepois() {
 async function iniciar() {
   const bt = document.getElementById('jogar');
   const paginaPronta = document.readyState === 'loading' ? new Promise(ok => addEventListener('DOMContentLoaded', ok)) : Promise.resolve();
-  const capaPronta = paginaPronta.then(() => jaJogou() && carregarCapa()).catch(() => {});   // personagem da capa (capa.js): junto com o resto
+  const capaPronta = paginaPronta.then(carregarCapa).catch(() => {});   // personagem do menu (capa.js): junto com o resto (só o quadro de frente, leve)
   try {
     C = await buscar('assets/cena/cena.json', 'json');
     // fichas dos desenhos: todas ao mesmo tempo (uma por uma demorava segundos)
