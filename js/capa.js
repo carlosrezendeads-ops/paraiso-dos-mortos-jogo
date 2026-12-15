@@ -2,12 +2,14 @@
 // 1) barra de CARREGANDO com a porcentagem; 2) capa com o título e JOGAR (quem já jogou vê o personagem da última partida e gira ele);
 // 3) modo de jogo (1 jogador / multiplayer, quadros desenhados); 4) escolha do personagem (3 fotos, o escolhido gira no meio);
 // 5) arte com "carregando" por 5 s; 6) tela preta 1,5 s; 7) o jogo clareia em 3 s.
-// Desenho do giro: assets/ui/capa-NOME.png (8 poses, de frente girando para a direita), feito por ferramentas/recortar_giro.py.
+// Desenho do giro: assets/ui/capa-NOME.png, de frente girando para a direita: 8 poses (ferramentas/recortar_giro.py) ou
+// giro liso tirado de vídeo, muitos quadros em grade (ferramentas/giro_video.py; Carlos 15/12: o de 8 poses parecia amador).
 'use strict';
-const CAPA = { pxPorPose: 42, atrito: 0.92, sombra: 0.32, arte: 5000, preto: 1500, clarear: 3000 };
+const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, sombra: 0.32, arte: 5000, preto: 1500, clarear: 3000 };
 const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
 const TITULOS = { inicio: 'PARAÍSO DOS MORTOS', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM' };
 const capa = { artes: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
+capa.capaNaTela = new Promise(ok => { capa.abriu = ok; });
 
 function mostrarCarga(p) {   // 0 a 100
   const v = Math.max(0, Math.min(100, Math.round(p)));
@@ -18,8 +20,14 @@ function mostrarCarga(p) {   // 0 a 100
 const desenhoUi = n => `assets/ui/${n}.${EXT_DESENHO}`;
 const baixarImagem = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = src; });
 function arteDoGiro(n) {   // baixa uma vez só
-  return capa.artes[n] || (capa.artes[n] = Promise.all([buscar(`assets/ui/capa-${n}.json`, 'json'), carregar(desenhoUi(`capa-${n}`))])
-    .then(([spr, img]) => { capa.prontas[n] = { spr, img }; }, () => { delete capa.artes[n]; }));
+  // giro liso (folha pesada): primeiro o quadro de frente sozinho (leve, a capa abre rápido), a folha inteira chega depois e troca
+  // (a folha só começa a baixar com a capa na tela, pra não dividir a internet com a barra de carregando, e fura a fila do cenário)
+  return capa.artes[n] || (capa.artes[n] = buscar(`assets/ui/capa-${n}.json`, 'json').then(spr => {
+    const inteira = () => carregar(desenhoUi(`capa-${n}`)).then(img => { capa.prontas[n] = { spr, img }; });
+    if (!spr.frente) return inteira();
+    capa.capaNaTela.then(() => baixarImagem(desenhoUi(`capa-${n}`))).then(img => { capa.prontas[n] = { spr, img }; }).catch(() => {});   // fora da fila do cenário
+    return carregar(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; });
+  }).catch(() => { delete capa.artes[n]; }));
 }
 // personagem da última partida: baixa junto com o resto (só quem já jogou)
 const personagemDaCapa = () => NOMES[perfil.personagem] ? perfil.personagem : 'rafael';
@@ -30,6 +38,7 @@ const carregarCapa = () => arteDoGiro(personagemDaCapa());
 function abrirCapa(aoJogar) {
   const $ = id => document.getElementById(id), cartoes = document.querySelectorAll('.modo'), retratos = document.querySelectorAll('.retrato');
   const arte = $('arte').querySelector('img');
+  capa.abriu();   // agora baixa o giro liso inteiro (arteDoGiro)
   // desenhos das próximas telas: baixam já com a capa na tela (fora da fila do cenário, pra não demorar)
   document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
@@ -102,26 +111,33 @@ function ligarGiro() {
   giro.addEventListener('pointermove', e => {
     if (!capa.dedo) return;
     const dx = e.clientX - capa.dedo.x, agora = performance.now();
-    capa.pose += dx / CAPA.pxPorPose; capa.vel = dx / CAPA.pxPorPose / Math.max(1, agora - capa.dedo.t) * 16;   // poses por quadro (60/s)
+    const n = capa.prontas[capa.quem]?.spr.quadros || 8, d = dx * n / CAPA.pxPorVolta;   // arrastar a mesma distância = 1 volta, com 8 ou 72 quadros
+    capa.pose += d; capa.vel = d / Math.max(1, agora - capa.dedo.t) * 16;   // quadros por quadro de tela (60/s)
     capa.dedo = { x: e.clientX, t: agora };
   });
-  const solta = () => { capa.dedo = null; };
+  const solta = () => { capa.dedo = null; capa.soltou = performance.now(); };
   giro.addEventListener('pointerup', solta); giro.addEventListener('pointercancel', solta);
   const desenhar = () => {
     if (document.getElementById('inicio').style.display === 'none') return;   // entrou no jogo: para
     requestAnimationFrame(desenhar);
-    if (!capa.dedo) {   // soltou: continua girando e vai parando numa pose
+    const arte = capa.prontas[capa.quem], liso = arte && arte.spr.quadros > 8;
+    if (!capa.dedo) {   // soltou: continua girando e vai parando (8 poses: encaixa numa pose; giro liso: depois de 3 s gira devagar sozinho)
       capa.pose += capa.vel; capa.vel *= CAPA.atrito;
-      if (Math.abs(capa.vel) < 0.02) { capa.vel = 0; capa.pose += (Math.round(capa.pose) - capa.pose) * 0.3; }
+      if (Math.abs(capa.vel) < 0.02) {
+        capa.vel = 0;
+        if (!liso) capa.pose += (Math.round(capa.pose) - capa.pose) * 0.3;
+        else if (performance.now() - (capa.soltou || 0) > CAPA.parado) capa.pose += CAPA.sozinho * arte.spr.quadros / 72;
+      }
     }
     const r = devicePixelRatio || 1, W = Math.round(cv.clientWidth * r), H = Math.round(cv.clientHeight * r);
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     g.clearRect(0, 0, W, H);
-    const arte = capa.prontas[capa.quem]; if (!arte || giro.hidden) return;
+    if (!arte || giro.hidden) return;
     const [qw, qh] = arte.spr.quadro, n = arte.spr.quadros, k = Math.min(H * 0.94 / qh, W * 0.9 / qw);
     const q = ((Math.round(capa.pose) % n) + n) % n, px = W / 2, py = H * 0.97;
     g.fillStyle = `rgba(0,0,0,${CAPA.sombra})`; g.beginPath(); g.ellipse(px, py - 4 * r, qw * k * 0.36, qw * k * 0.08, 0, 0, Math.PI * 2); g.fill();
-    g.drawImage(arte.img, q * qw, 0, qw, qh, px - arte.spr.pe[0] * k, py - qh * k, qw * k, qh * k);
+    const col = arte.spr.colunas || n;
+    g.drawImage(arte.img, q % col * qw, Math.floor(q / col) * qh, qw, qh, px - arte.spr.pe[0] * k, py - qh * k, qw * k, qh * k);
   };
   requestAnimationFrame(desenhar);
 }

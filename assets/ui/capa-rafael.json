@@ -1,12 +1,14 @@
 {
- "fonte": "imagens/2026-12-11-capa-rafael-girando-v1.png",
+ "fonte": "imagens/2026-12-15-giro-rafael-360.mp4",
  "quadro": [
-  215,
-  452
+  239,
+  600
  ],
- "quadros": 8,
+ "quadros": 72,
+ "colunas": 12,
+ "frente": true,
  "pe": [
-  108.6,
-  452
+  119.6,
+  600
  ]
 }
