@@ -129,7 +129,7 @@
     padding: calc(10px + env(safe-area-inset-top)) 20px calc(10px + env(safe-area-inset-bottom)); box-sizing: border-box; }
   #inicio:has(#capa:not([data-pg=inicio])) { background: linear-gradient(#070a09cc, #070a09ee), url(assets/ui/menu-fundo.webp) 70% 50% / cover, var(--fundo); }
   body.na-capa #btPausa, body.na-capa #moedas { display: none; }
-  #carregando { width: min(440px, 80vw); display: flex; flex-direction: column; gap: 12px; }
+  #carregando { width: min(440px, 80vw); display: flex; flex-direction: column; gap: 12px; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(7vh + env(safe-area-inset-bottom)); }   /* Carlos 15/12: embaixo, pra ver a arte do fundo */
   #carregando b { font-size: 20px; letter-spacing: 3px; color: var(--osso); text-shadow: 0 2px 4px #000; display: flex; justify-content: space-between; }
   #barra { height: 16px; border: 2px solid var(--borda); border-radius: 9px; background: #000b; padding: 2px; box-shadow: 0 0 14px #9bd65a22; }
   #barra i { display: block; height: 100%; width: 0; border-radius: 6px; background: linear-gradient(var(--sangue2), var(--sangue) 60%, #4a0d0a); transition: width .2s; }

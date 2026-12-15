@@ -691,13 +691,14 @@ function desenharRafael(rr, k, alfa, semSombra) {
 }
 
 function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha): f = {spr, img, quadro, linha, espelhar}
-  const [x, y, w, h] = r, fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
+  let [x, y, w, h] = r; const fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
   if (sombra) {
     ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0.19 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
   }
   if (f.alfa !== undefined) ctx.globalAlpha = f.alfa;
   const sx = f.quadro * q[0], sy = f.linha * q[1];
+  if (f.sobe) y -= f.sobe * C.px_por_metro;   // no ar (3º soco do Léo): o desenho sobe, a sombra fica no chão
   for (const brilho of f.pisca > 0 ? [0, f.pisca] : [0]) {   // pisca = desenha de novo por cima, somando luz (Roberto quase explodindo)
     ctx.save(); if (brilho) { ctx.globalAlpha = brilho; ctx.globalCompositeOperation = 'lighter'; }
     if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }

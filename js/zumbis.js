@@ -291,8 +291,12 @@ function atualizarZumbis(dt) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() / (T.ataque || 1) : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
-      if (z.acao.tipo === 'apanha' && !z.porta) { const e = Math.max(0, 1 - z.acao.t / dur) * 2 / dur * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; morrerZumbi(z); } }
+      if (z.acao.tipo === 'apanha' && !z.porta) { const e = (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)
+      if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
+        const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
+        z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
+      }
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; morrerZumbi(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); } }
       continue;
     }
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
@@ -375,7 +379,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     if (c.alvo !== alvo || agora - c.t > CB.janela) c.n = 0;
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
-  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura } : null;
+  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
@@ -433,10 +437,10 @@ function figuraZumbi(z) {
   const resto = z.estado === 'morto' && !esqueletoDe(z) && z.t > ZCFG.esqueleto ? { alfa: Math.max(0, 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto) } : {};
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
   if (z.estado === 'morto' && T.parto && z.quadroParto !== undefined) { const P = ZFOL[T.pare]; return { spr: P.spr, img: P.img, quadro: z.pariu ? 4 : z.quadroParto, escala: (T.escala || 1) * (P.spr.escala || 1), linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, ...resto }; }   // grávida: barriga rasgando
-  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
+  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.noAr ? T.morre : z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
-  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)
+  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, sobe: z.alto || 0, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)
     golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
     ...resto, ...(z.nasceu < 1.5 ? { alfa: z.nasceu / 1.5 } : {}) };   // surge aos poucos lá fora
 }

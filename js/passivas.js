@@ -13,10 +13,10 @@ const PASSIVAS = {
     lista: ['Corre 15% mais rápido', 'Faz menos barulho: atrai menos zumbis ao correr e atirar', 'Qualquer arma de fogo (pistola, calibre 12): 30% de chance de matar com 1 tiro só', 'Cano: 15% de chance de crítico'],
     golpe: { cano: { chance: 0.15 }, taco: { chance: 0.10 }, tiro: { chance: 0.30, mata: true } }, corrida: 1.15, barulho: 0.7 },
   leo: { forca: 95, velocidade: 45, resistencia: 45,
-    lista: ['Soco forte: 3 socos matam um zumbi comum', 'Soco crítico (30%): mata com 1 soco só', 'Soco empurra o zumbi 2,4x mais longe; no crítico, 5x mais longe e ele cai morto depois de recuar', '3º soco seguido: dano dobrado e joga o zumbi 4 m pra trás', '+20% de vida: aguenta mais pancada', 'Corre 15% mais devagar e cansa 15% mais rápido', 'Cano: +25% de dano e 15% de crítico'],
+    lista: ['Soco forte: 3 socos matam um zumbi comum', 'Soco crítico (30%): mata com 1 soco só', 'Soco empurra o zumbi 2,4x mais longe; no crítico, 5x mais longe e ele cai morto depois de recuar', '3º soco seguido: dano dobrado e joga o zumbi pro alto, 4 m pra trás', '+20% de vida: aguenta mais pancada', 'Corre 15% mais devagar e cansa 15% mais rápido', 'Cano: +25% de dano e 15% de crítico'],
     golpe: { soco: { chance: 0.30, mata: true, forca: 2, recuoCritico: 5 }, cano: { chance: 0.15, forca: 1.25 }, taco: { chance: 0.10, forca: 1.25 } }, vida: 1.2, recuoSoco: 2.4, corrida: 0.85,
     // Carlos 14/12: recuo do soco +20% (2 -> 2,4); 3º soco seguido no mesmo zumbi (até 'janela' s entre um e outro): 'dano' x o normal e voa 'recuo' m pra trás
-    combo: { socos: 3, janela: 1.3, dano: 2, recuo: 4, dura: 1.6 }, cansaco: 1.15 },
+    combo: { socos: 3, janela: 1.3, dano: 2, recuo: 4, dura: 2, sobe: 0.8 }, cansaco: 1.15 },
 };
 const passiva = () => PASSIVAS[personagem] || {};
 // regra do golpe de uma arma: chance de crítico, se mata na hora, força do golpe normal
