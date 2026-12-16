@@ -56,8 +56,8 @@ function noCaminho(c, t) {
 const quadroDoArremesso = p => p < 0.3 ? 0 : p < GRA.solta ? 1 : p < 0.75 ? 2 : p < 0.9 ? 3 : 4;
 
 let mira = null;           // segurando o botão: { fx, fy, cam (caminho), manual, leque }. leque = calibre 12 (armas.js): mira em funil e solta = atira
-const miraDe = A => A.granada ? granadas > 0 : !!A.leque;
-function comecarMira() { if (!miraDe(armaNaMao()) || raf.soco || mira) return; mira = { manual: false, leque: !!armaNaMao().leque }; atualizarMira(0, 0); }
+const miraDe = A => A.granada ? granadas > 0 : A.barreira ? barreiras > 0 : !!A.leque;   // barreira: barricada.js
+function comecarMira() { if (!miraDe(armaNaMao()) || raf.soco || mira) return; mira = { manual: false, leque: !!armaNaMao().leque, barreira: !!armaNaMao().barreira }; atualizarMira(0, 0); }
 // até onde ela vai na direção (fx, fy): GRA.distancia, ou cai antes se tiver parede no caminho
 function alcanceLivre(fx, fy, max = GRA.distancia) {
   for (let s = 0.25; s <= max; s += 0.25) if (dentroDeSolido(raf.x + fx * s, raf.y + fy * s)) return Math.max(0.5, s - 0.3);
@@ -66,15 +66,15 @@ function alcanceLivre(fx, fy, max = GRA.distancia) {
 // a cada quadro mirando (jogo.js): direcional aponta; sem mexer, mira no zumbi mais perto (até GRA.mira m); ele fica plantado
 function atualizarMira(ex, ey) {
   if (!mira) return;
-  if (raf.morto || raf.soco || !miraDe(armaNaMao()) || mira.leque !== !!armaNaMao().leque) { mira = null; return; }
+  if (raf.morto || raf.soco || !miraDe(armaNaMao()) || mira.leque !== !!armaNaMao().leque || mira.barreira !== !!armaNaMao().barreira) { mira = null; return; }
   let fx, fy;
   if (ex || ey) { [fx, fy] = mundoDaDirecaoTela(ex, ey); escolherDirecao(ex, ey); mira.manual = true; }
-  else if (!mira.manual) { const z = zumbiMaisPerto(mira.leque ? armaNaMao().alcance : GRA.mira); if (z) { fx = z.x - raf.x; fy = z.y - raf.y; virarPro(z); } }
+  else if (!mira.manual && !mira.barreira) { const z = zumbiMaisPerto(mira.leque ? armaNaMao().alcance : GRA.mira); if (z) { fx = z.x - raf.x; fy = z.y - raf.y; virarPro(z); } }
   if (fx === undefined) [fx, fy] = mira.fx !== undefined ? [mira.fx, mira.fy] : frenteDoRafael();
-  const d = Math.hypot(fx, fy) || 1; mira.fx = fx / d; mira.fy = fy / d; if (!mira.leque) mira.cam = caminhoGranada(mira.fx, mira.fy, raf.agachado ? GRA.alturaAgachado : GRA.altura);
+  const d = Math.hypot(fx, fy) || 1; mira.fx = fx / d; mira.fy = fy / d; if (mira.barreira) posicionarBarreira(mira); else if (!mira.leque) mira.cam = caminhoGranada(mira.fx, mira.fy, raf.agachado ? GRA.alturaAgachado : GRA.altura);
   raf.guarda = CFG.guarda;   // pose: segurando a granada (coluna 1 da folha)
 }
-function soltarMira() { if (!mira) return; const M = mira; mira = null; if (!pausado()) M.leque ? atirarLeque(armaNaMao(), M.fx, M.fy) : arremessar(M); }
+function soltarMira() { if (!mira) return; const M = mira; mira = null; if (!pausado()) M.leque ? atirarLeque(armaNaMao(), M.fx, M.fy) : M.barreira ? colocarBarreira(M) : arremessar(M); }
 function arremessar(M) {
   if (granadas <= 0 || raf.soco) return;
   raf.soco = { t: ARMAS.granada.tempo * 0.3, arma: ARMAS.granada, granada: true,   // já vem com o braço armado (pose da mira)

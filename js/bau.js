@@ -5,7 +5,7 @@
 'use strict';
 
 const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
-const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
+const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada', 'barricada'] }];   // barricada (Carlos 15/12): assumido aqui, 3 barricadas   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 // Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
 baus.push(
   { x: 2.4, y: -36.2, bau: true, aberto: false, loja: 'bella-casa', itens: ['kit', 'municao', 'granada1'] },
@@ -27,7 +27,11 @@ const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
 // granada avulsa (Carlos 15/12): sem a granada na mochila, ela entra num quadradinho; senão não dava pra jogar (só somava o número)
 function ganharGranadas(n) {
   granadas += n; mostrarMunicao();
-  if (!inv.includes('granada')) { const k = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]); if (k !== undefined) { inv[k] = 'granada'; desenharMochila(); } }
+  porNaMochila('granada');
+}
+// item que vem em quantidade (granada, barricada): sem ele na mochila, entra no 1º quadradinho livre; senão não dava pra usar (só somava o número)
+function porNaMochila(nome) {
+  if (!inv.includes(nome)) { const k = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]); if (k !== undefined) { inv[k] = nome; desenharMochila(); } }
 }
 const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;

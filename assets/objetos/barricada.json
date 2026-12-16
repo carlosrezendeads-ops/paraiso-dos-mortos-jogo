@@ -1,0 +1,20 @@
+{
+ "fontes": [
+  "imagens/2026-12-15-barricada-portatil-v2.png",
+  "imagens/2026-12-15-barricada-dano-1.png",
+  "imagens/2026-12-15-barricada-dano-2.png",
+  "imagens/2026-12-15-barricada-dano-3.png"
+ ],
+ "quadro": [
+  1326,
+  1110
+ ],
+ "quadros": 4,
+ "pe": [
+  733.0,
+  888.5
+ ],
+ "altura": 800,
+ "comprimento": 1070,
+ "subida": 0.4326
+}

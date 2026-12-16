@@ -47,6 +47,7 @@ const ARMAS = {
   pistola: { tiro: true, municao: 30, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 13, perto: 0, uso: 'tiro', folha: 'atirando' },   // municao = balas que vêm com ela
 };
 // CHUTE (Carlos 14/12): golpe de todos os personagens no zumbi baixinho (bebê); mesma pose de chutar a caixa; conta como soco no dano
+ARMAS.barricada = { barreira: true, quantidade: 3, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 const armaNaMao = () => ARMAS[raf.naMao] || ARMAS.soco;
@@ -290,7 +291,8 @@ function atualizarZumbis(dt) {
     if (z.acao) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() / (T.ataque || 1) : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
-      if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
+      if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) baterNoMuro(z.acao.muro, z); }   // batendo na barricada (barricada.js)
+      else if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha' && !z.porta) { const e = (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
@@ -317,10 +319,16 @@ function atualizarZumbis(dt) {
       if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ataqueZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
       continue;
     }
-    z.pronto = 0;
+    if (!muroNoCaminho(z)) z.pronto = 0;
     if (d < ZCFG.visao && linhaLivre(z.x, z.y, raf.x, raf.y)) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }   // Carlos 15/12: parede tapa a visão (barulho continua passando)
     else if (z.deFora || z.estado === 'cacando' && d < ZCFG.perde) z.ultimo = [raf.x, raf.y];
     let andou = 0;
+    const muro = z.estado === 'cacando' && muroNoCaminho(z);   // barricada colada e o jogador do outro lado: para e bate nela (barricada.js)
+    if (muro) {
+      [z.dir, z.espelho] = direcaoDoMundo(muro.x - z.x, muro.y - z.y);
+      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ataqueZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0, muro }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
+      z.quadro = 0; continue;
+    }
     if (z.estado === 'cacando' && z.ultimo) {
       const via = passagem(z, z.ultimo), [tx, ty] = via, dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);   // via: a porta da loja, se o Rafael está do outro lado da parede (lojas.js)
       const pare = via !== z.ultimo ? 0.05 : z.deFora || d < ZCFG.perde ? ZCFG.alcance : 0.3;

@@ -17,6 +17,7 @@ const POOL = {
   granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
   sanduiche: { peso: 3, qty: [1, 3] },
   kit: { peso: 2, qty: [1, 1] },
+  barricada: { peso: 2, qty: [2, 3], itens: ['barricada2', 'barricada3'] },   // Carlos 15/12 (barricada.js)
 };
 let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;
 const reiniciarCeu = () => { caixasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
@@ -48,7 +49,7 @@ function itensDaCaixa() {
   }
   for (const k of tem) {
     const P = POOL[k], q = sortear(0, ...P.qty);
-    if (P.itens) itens.push(P.itens[q - 1]); else for (let i = 0; i < q; i++) itens.push(k);
+    if (P.itens) itens.push(P.itens[q - P.qty[0]]); else for (let i = 0; i < q; i++) itens.push(k);   // itens[0] = a quantidade mínima
   }
   return itens;
 }
@@ -87,6 +88,8 @@ function desenharCeu(b, x, y) {
 // ITENS NOVOS (pegou: acontece na hora)
 ESPECIAL.granada2 = () => ganharGranadas(2);
 ESPECIAL.granada3 = () => ganharGranadas(3);
+ESPECIAL.barricada2 = () => ganharBarreiras(2);
+ESPECIAL.barricada3 = () => ganharBarreiras(3);
 ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
 // morreu com a segunda vida: levanta com a vida cheia, protegido por um instante (jogo.js: perderVida)
 function usarSegundaVida() {
