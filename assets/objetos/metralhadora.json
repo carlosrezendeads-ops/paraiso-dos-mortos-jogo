@@ -4,11 +4,17 @@
   "imagens/2026-12-16-metralhadora-giro-baixo.png",
   "imagens/2026-12-16-metralhadora-giro-esquerda.png",
   "imagens/2026-12-16-metralhadora-giro-cima-esquerda.png",
-  "imagens/2026-12-16-metralhadora-giro-cima.png"
+  "imagens/2026-12-16-metralhadora-giro-cima.png",
+  "imagens/2026-12-16-metralhadora-dano-auto-v3.png",
+  "imagens/2026-12-16-metralhadora-dano-baixo.png",
+  "imagens/2026-12-16-metralhadora-dano-esquerda.png",
+  "imagens/2026-12-16-metralhadora-dano-cima-esquerda.png",
+  "imagens/2026-12-16-metralhadora-dano-cima.png",
+  "imagens/2026-12-16-metralhadora-destrocos.png"
  ],
  "quadro": [
-  1129,
-  1105
+  1148,
+  1107
  ],
  "quadros": [
   {
@@ -82,7 +88,90 @@
     471,
     142
    ]
+  },
+  {
+   "pe": [
+    531.0,
+    873.0
+   ],
+   "escala": 1.0,
+   "boca": [
+    16,
+    481
+   ],
+   "luz": [
+    621,
+    61
+   ]
+  },
+  {
+   "pe": [
+    470.4,
+    873.0
+   ],
+   "escala": 0.9958,
+   "boca": [
+    431,
+    685
+   ],
+   "luz": [
+    461,
+    45
+   ]
+  },
+  {
+   "pe": [
+    630.9,
+    873.0
+   ],
+   "escala": 0.9958,
+   "boca": [
+    20,
+    251
+   ],
+   "luz": [
+    770,
+    41
+   ]
+  },
+  {
+   "pe": [
+    471.5,
+    869.5
+   ],
+   "escala": 0.9979,
+   "boca": [
+    60,
+    77
+   ],
+   "luz": [
+    560,
+    47
+   ]
+  },
+  {
+   "pe": [
+    473.5,
+    874.5
+   ],
+   "escala": 0.9979,
+   "boca": null,
+   "luz": [
+    472,
+    142
+   ]
+  },
+  {
+   "pe": [
+    534.0,
+    400.0
+   ],
+   "escala": 1.0,
+   "boca": null,
+   "luz": null
   }
  ],
- "altura": 870
+ "altura": 870,
+ "dano": 5,
+ "destrocos": 10
 }

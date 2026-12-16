@@ -5,6 +5,8 @@
 // (a mesma das caixas de onda e da parede de munição do GP).
 // Desenho: assets/objetos/metralhadora (ferramentas/recortar_metralhadora.py): a base parada e o cano em 8 direções na tela (5 desenhadas,
 // as 3 da direita espelhadas). O cano vai girando até o alvo (TORRE.giro) e só atira virado pra ele.
+// VIDA (Carlos 16/12): zumbi colado nela bate até destruir (TORRE.vida golpes); não tem conserto. Barrinha de vida em cima (verde -> vermelha);
+// com TORRE.fraca da vida ou menos troca pro desenho meio destruído e solta fumaça escura; destruída vira destroços no chão por TORRE.restos s e some.
 // Usa raf, inv, ARMAS, ZTIPOS, solidos, zumbis, municao, muros (barricada.js), telaDe, ctx, C, EZ...
 'use strict';
 
@@ -27,13 +29,19 @@ const TORRE = {
   giro: 9,           // rad/s que o cano gira (uma volta inteira em ~0,7 s)
   mira: 0.4,         // rad: virado até essa diferença pro alvo, já atira
   compra: 100,       // balas que a parede de munição do GP vende pra ela (mesmo preço da da pistola), assumido
+  vida: 15,          // golpes de zumbi pra destruir (a barricada aguenta 10), assumido
+  fraca: 0.3,        // com essa parte da vida ou menos: desenho meio destruído + fumaça escura (Carlos 16/12)
+  restos: 20,        // s que os destroços ficam no chão (Carlos 16/12)
+  some: 1.5,         // s sumindo devagar no fim
 };
 let metralhadoras = 0;       // quantas o jogador tem pra colocar
-const torres = [];           // colocadas: { x, y, balas, t, alvo, clarao, ang (pra onde o cano aponta, ângulo na tela), solido }
+const torres = [];           // colocadas: { x, y, balas, vida, t, alvo, clarao, ang (pra onde o cano aponta, ângulo na tela), solido }
+const caindoTorres = [];     // destruídas: destroços no chão por TORRE.restos s ({ x, y, ang, caindo })
 let FOLTORRE = null;
 const carregarTorre = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/metralhadora.json', 'json'), carregar(`assets/objetos/metralhadora.${EXT_DESENHO}`)]); FOLTORRE = { spr, img, pronto: {} }; } catch (e) {} };
 
 const caixaDaTorre = (x, y) => { const a = TORRE.lado / 2; return [x - a, x + a, y - a, y + a]; };
+function novaTorre(g) { const t = { vida: TORRE.vida, ...g, t: 0, alvo: null, clarao: 0 }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t }; torres.push(t); solidos.push(t.solido); return t; }
 function ganharMetralhadoras(n) { metralhadoras += n; mostrarMunicao(); porNaMochila('metralhadora'); }
 
 // mirando (granada.js, igual à barricada): o dedo escolhe pra que lado ela fica, na frente do personagem; a base fica sempre igual
@@ -48,8 +56,7 @@ function cabeTorre(x, y) {
 // soltou o botão (granada.js): coloca
 function colocarTorre(M) {
   if (metralhadoras <= 0 || !M.ok) { if (M && !M.ok) popups.push({ x: raf.x, y: raf.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' }); return; }
-  const t = { x: M.bx, y: M.by, balas: TORRE.carga, t: 0, alvo: null, clarao: 0, ang: angTela(M.fx, M.fy) }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t };
-  torres.push(t); solidos.push(t.solido); tocarSom('chute', 0.8, t, 0.6); tremor = Math.max(tremor, 0.08);
+  const t = novaTorre({ x: M.bx, y: M.by, balas: TORRE.carga, ang: angTela(M.fx, M.fy) }); tocarSom('chute', 0.8, t, 0.6); tremor = Math.max(tremor, 0.08);
   metralhadoras--; mostrarMunicao();
   if (metralhadoras <= 0) { const i = inv.indexOf('metralhadora'); if (i >= 0) inv[i] = null; if (raf.naMao === 'metralhadora') raf.naMao = null; desenharMochila(); }
 }
@@ -95,7 +102,7 @@ elPainelTorre.addEventListener('pointerdown', e => {
 function tocouNaTorre(cx, cy) {
   if (!FOLTORRE) return false;
   const wx = cam.x + (cx * dpr - W / 2) / zoom, wy = cam.y + (cy * dpr - H / 2) / zoom;   // ponto da tela -> px do cenário
-  const t = torres.find(t => { const [q, esp] = quadroDaTorre(t.ang), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y); return wx > x - I.pe[0] && wx < x - I.pe[0] + I.cv.width && wy > y - I.pe[1] && wy < y + 4; });
+  const t = torres.find(t => { const [q, esp] = quadroDaTorre(t.ang, t), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y); return wx > x - I.pe[0] && wx < x - I.pe[0] + I.cv.width && wy > y - I.pe[1] && wy < y + 4; });
   if (!t) return false;
   if (Math.hypot(t.x - raf.x, t.y - raf.y) > TORRE.alcanceToque) popups.push({ x: raf.x, y: raf.y, txt: 'chegue mais perto', t: -0.4, cor: '#ffd34a' });
   else abrirPainelTorre(t);
@@ -104,8 +111,10 @@ function tocouNaTorre(cx, cy) {
 
 // a cada quadro: mira no mais perto e atira
 function atualizarTorres(dt) {
+  for (let i = caindoTorres.length - 1; i >= 0; i--) if ((caindoTorres[i].caindo += dt) > TORRE.restos + TORRE.some) caindoTorres.splice(i, 1);
   for (const t of torres) {
     if (t.clarao > 0) t.clarao -= dt;
+    if (t.treme > 0) t.treme -= dt;
     t.t -= dt;
     let alvo = null, melhor = TORRE.alcance;
     for (const z of zumbis) {
@@ -138,9 +147,32 @@ function tiroDaTorre(t, z) {
   }
 }
 
+// zumbi caçando colado nela (zumbis.js): para e bate nela
+function torreColada(z) {
+  for (const t of torres) { const c = t.solido.caixa; if (Math.hypot(Math.max(c[0], Math.min(z.x, c[1])) - z.x, Math.max(c[2], Math.min(z.y, c[3])) - z.y) <= ZCFG.raio + 0.12) return t; }
+  return null;
+}
+// golpe de zumbi (zumbis.js) ou explosão do Roberto (poderes.js): 1 golpe; acabou a vida = destruída
+function baterNaTorre(t) {
+  if (!torres.includes(t)) return;
+  t.vida -= 1; t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4);
+  if (t.vida > 0) return;
+  torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1);
+  caindoTorres.push({ x: t.x, y: t.y, ang: t.ang, caindo: 0 });   // as balas que tinha se perdem
+  if (torreAberta === t) abrirPainelTorre(null);
+  tocarSom('explosao', 0.5, t, 1.3); tocarSom('cano', 1, t, 0.7); tremor = Math.max(tremor, 0.2);
+}
+function baterNasTorresPerto(x, y, r) { for (const t of [...torres]) if (Math.hypot(t.x - x, t.y - y) < r + TORRE.lado / 2) baterNaTorre(t); }
+
 // qual desenho pra cada direção na tela (8 setores de 45°, 0 = direita, sentido horário): [quadro, espelhado]
 const SETOR_TORRE = [[2, true], [0, true], [1, false], [0, false], [2, false], [3, false], [4, false], [3, true]];
-const quadroDaTorre = ang => { const [q, e] = SETOR_TORRE[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]; return [Math.min(q, FOLTORRE.spr.quadros.length - 1), e]; };
+// a folha: 5 direções inteira, as mesmas 5 meio destruída (FOLTORRE.spr.dano = onde começam), depois os destroços (spr.destrocos)
+const fraca = t => t.vida <= TORRE.vida * TORRE.fraca;
+const quadroDaTorre = (ang, t) => {
+  const S = FOLTORRE.spr, [q, e] = SETOR_TORRE[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8];
+  if (t && t.caindo !== undefined && S.destrocos !== undefined) return [S.destrocos, e];
+  return [Math.min(q + (t && S.dano !== undefined && fraca(t) ? S.dano : 0), S.quadros.length - 1), e];
+};
 // desenho: a imagem grande reduzida uma vez pro tamanho da tela (cada direção, normal e espelhada), não a cada quadro (regra 4)
 function imagemDaTorre(q, espelho) {
   const F = FOLTORRE, Q = F.spr.quadros[q], k0 = TORRE.altura * -EZ[1] / F.spr.altura, k = k0 / Q.escala, chave = q + (espelho ? 'e' : 'n') + k0.toFixed(4);
@@ -155,8 +187,14 @@ function imagemDaTorre(q, espelho) {
 }
 function desenharTorre(t) {
   if (!FOLTORRE) return;
-  const [q, esp] = quadroDaTorre(t.ang), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y);
+  const [q, esp] = quadroDaTorre(t.ang, t), I = imagemDaTorre(q, esp), [x0, y] = telaDe(t.x, t.y), x = x0 + (t.treme > 0 ? Math.sin(t.treme * 80) * 2 : 0);
+  if (t.caindo !== undefined) {   // destroços: sumindo no fim; fumaça nos primeiros segundos
+    ctx.globalAlpha = Math.min(1, (TORRE.restos + TORRE.some - t.caindo) / TORRE.some); ctx.drawImage(I.cv, x - I.pe[0], y - I.pe[1]); ctx.globalAlpha = 1;
+    if (t.caindo < 8) fumacaEscura(x, y - 8, 1 - t.caindo / 8);
+    return;
+  }
   ctx.drawImage(I.cv, x - I.pe[0], y - I.pe[1]);
+  if (!t.fantasma && fraca(t)) fumacaEscura(x + (I.luz ? I.luz[0] * 0.5 : 0), y - I.pe[1] * 0.55, 1);
   if (t.clarao > 0 && I.boca) {   // clarão na boca do cano
     const bx = x + I.boca[0], by = y + I.boca[1], r = 7 + Math.random() * 4;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(bx, by, 0, bx, by, r);
@@ -169,15 +207,27 @@ function desenharTorre(t) {
     g.addColorStop(0, 'rgba(255,80,60,0.9)'); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 7); ctx.fill(); ctx.restore();
   }
   if (t.fantasma) return;
+  barraDeVida(x, y - I.pe[1] - 3, t.vida / TORRE.vida);
   // balas que sobram, em cima dela
-  const tx = x, ty = y - I.pe[1] - 4, txt = t.balas > 0 ? String(t.balas) : 'SEM MUNIÇÃO';
+  const tx = x, ty = y - I.pe[1] - 10, txt = t.balas > 0 ? String(t.balas) : 'SEM MUNIÇÃO';
   ctx.save(); ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(txt, tx, ty);
   ctx.fillStyle = t.balas > 0 ? '#ffe08a' : '#ff6a5a'; ctx.fillText(txt, tx, ty); ctx.restore();
+}
+// fumaça escura subindo (meio destruída): poucas bolinhas que sobem e se apagam, calculadas pelo relógio (nada guardado)
+function fumacaEscura(x, y, forca) {
+  const s = performance.now() / 1000;
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const u = (s * 0.5 + i / 8) % 1, r = 4 + u * 14;
+    ctx.globalAlpha = Math.min(1, (1 - u) * 1.6) * 0.75 * forca * Math.min(1, u * 6); ctx.fillStyle = i % 2 ? '#141414' : '#2e2b28';
+    ctx.beginPath(); ctx.arc(x + Math.sin(u * 5 + i * 2) * 5 + u * 10, y - u * 60, r, 0, 7); ctx.fill();
+  }
+  ctx.restore();
 }
 const chaveDaTorre = t => t.y - t.x;
 // jogo salvo (salvar.js)
 function restaurarTorres(lista) {
   for (const t of torres) { const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1); }
-  torres.length = 0;
-  for (const g of lista) { const t = { x: g.x, y: g.y, balas: g.balas, t: 0, alvo: null, clarao: 0, ang: g.ang ?? angTela(-1, 0) }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t }; torres.push(t); solidos.push(t.solido); }
+  torres.length = caindoTorres.length = 0;
+  for (const g of lista) novaTorre({ x: g.x, y: g.y, balas: g.balas, vida: g.vida ?? TORRE.vida, ang: g.ang ?? angTela(-1, 0) });
 }

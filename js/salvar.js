@@ -44,7 +44,7 @@ function fotoDoJogo() {
   return {
     versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas,
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], pilha: { ...pilha }, usoArma: { ...usoArma }, municao, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, ang: t.ang })), kits: kitsGuardados,
+    inv: [...inv], pilha: { ...pilha }, usoArma: { ...usoArma }, municao, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),

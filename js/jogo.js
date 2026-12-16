@@ -615,7 +615,7 @@ function desenhar(px, py) {
     const cm = chaveDoMuro(m); figs.push({ muro: m, f: m, r, pos: sp, chave: cm });
     for (const g of figs) { if (g.muro || !g.f && !g.raf) continue; const p = g.raf ? raf : g.f; if (Math.hypot(p.x - m.x, p.y - m.y) > BARREIRA.comp / 2 + 1) continue; g.chave = frenteDoMuro(m, p) ? Math.max(g.chave, cm + 1e-3) : Math.min(g.chave, cm - 1e-3); }
   }
-  for (const t of torres) {   // metralhadoras (metralhadora.js): como os baús
+  for (const t of [...torres, ...caindoTorres]) {   // metralhadoras (metralhadora.js) e destroços: como os baús
     const [x, y] = telaDe(t.x, t.y), r = [x - 30, y - 50, 60, 55]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, t)) { sp = i; break; } }
     figs.push({ torre: t, f: t, r, pos: sp, chave: chaveDaTorre(t) });

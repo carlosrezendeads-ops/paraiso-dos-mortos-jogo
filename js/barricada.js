@@ -150,10 +150,17 @@ function desenharMuro(m, alfa, cor) {
   ctx.globalAlpha = (alfa ?? 1) * (quebrada ? Math.min(1, (BARREIRA.restos + BARREIRA.some - m.caindo) / BARREIRA.some) : 1);
   ctx.drawImage(I.cv, x - I.pe[0] + tx, y - I.pe[1]);
   ctx.globalAlpha = 1;
+  if (!quebrada && !cor) barraDeVida(x, y - I.pe[1] - 3, m.vida / BARREIRA.vida);
   if (cor) {   // fantasma da mira: pinta por cima de verde ou vermelho
     ctx.save(); ctx.globalAlpha = 0.35; ctx.fillStyle = cor; const c = caixaDoMuro(m.x, m.y, m.eixo), p = [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]].map(([a, b]) => telaDe(a, b));
     ctx.globalCompositeOperation = 'source-over'; ctx.beginPath(); p.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fill(); ctx.restore();
   }
+}
+// barrinha de vida (Carlos 16/12), aqui e na metralhadora: pequena, verde cheia, vai ficando vermelha conforme apanha
+function barraDeVida(x, y, f) {
+  f = Math.max(0, Math.min(1, f)); const w = 22, h = 3;
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(x - w / 2 - 1, y - h - 1, w + 2, h + 2);
+  ctx.fillStyle = `hsl(${Math.round(120 * f)},85%,48%)`; ctx.fillRect(x - w / 2, y - h, w * f, h);
 }
 // o fantasma da mira, por cima do chão (jogo.js)
 function desenharMiraMuro() {
