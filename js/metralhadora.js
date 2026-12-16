@@ -7,6 +7,7 @@
 // as 3 da direita espelhadas). O cano vai girando até o alvo (TORRE.giro) e só atira virado pra ele.
 // VIDA (Carlos 16/12): zumbi colado nela bate até destruir (TORRE.vida golpes); não tem conserto. Barrinha de vida em cima (verde -> vermelha);
 // com TORRE.fraca da vida ou menos troca pro desenho meio destruído e solta fumaça escura; destruída vira destroços no chão por TORRE.restos s e some.
+// As balas que ela tinha ficam flutuando no lugar até o jogador passar por cima e pegar (Carlos 16/12).
 // Usa raf, inv, ARMAS, ZTIPOS, solidos, zumbis, municao, muros (barricada.js), telaDe, ctx, C, EZ...
 'use strict';
 
@@ -34,10 +35,12 @@ const TORRE = {
   fraca: 0.3,        // com essa parte da vida ou menos: desenho meio destruído + fumaça escura (Carlos 16/12)
   restos: 20,        // s que os destroços ficam no chão (Carlos 16/12)
   some: 1.5,         // s sumindo devagar no fim
+  pega: 0.8,         // m: o jogador perto assim das balas soltas pega elas
 };
 let metralhadoras = 0;       // quantas o jogador tem pra colocar
 const torres = [];           // colocadas: { x, y, balas, vida, t, alvo, clarao, ang (pra onde o cano aponta, ângulo na tela), solido }
 const caindoTorres = [];     // destruídas: destroços no chão por TORRE.restos s ({ x, y, ang, caindo })
+const balasSoltas = [];      // as balas de uma destruída, flutuando até alguém pegar ({ x, y, balas, t })
 let FOLTORRE = null;
 const carregarTorre = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/metralhadora.json', 'json'), carregar(`assets/objetos/metralhadora.${EXT_DESENHO}`)]); FOLTORRE = { spr, img, pronto: {} }; } catch (e) {} };
 
@@ -113,6 +116,12 @@ function tocouNaTorre(cx, cy) {
 // a cada quadro: mira no mais perto e atira
 function atualizarTorres(dt) {
   for (let i = caindoTorres.length - 1; i >= 0; i--) if ((caindoTorres[i].caindo += dt) > TORRE.restos + TORRE.some) caindoTorres.splice(i, 1);
+  for (let i = balasSoltas.length - 1; i >= 0; i--) {   // passou por cima: pega
+    const b = balasSoltas[i]; b.t += dt;
+    if (raf.morto || b.t < 0.6 || Math.hypot(raf.x - b.x, raf.y - b.y) > TORRE.pega) continue;
+    balasSoltas.splice(i, 1); municao += b.balas; mostrarMunicao(); tocarSom('chute', 0.6, null, 1.3);
+    popups.push({ x: raf.x, y: raf.y, txt: `+${b.balas} balas`, t: 0, cor: '#ffe08a' });
+  }
   for (const t of torres) {
     if (t.clarao > 0) t.clarao -= dt;
     if (t.treme > 0) t.treme -= dt;
@@ -159,7 +168,8 @@ function baterNaTorre(t, z, n = 1) {
   t.vida -= n; t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4);
   if (t.vida > 0) return;
   torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1);
-  caindoTorres.push({ x: t.x, y: t.y, ang: t.ang, caindo: 0 });   // as balas que tinha se perdem
+  caindoTorres.push({ x: t.x, y: t.y, ang: t.ang, caindo: 0 });
+  if (t.balas > 0) balasSoltas.push({ x: t.x - 0.45, y: t.y + 0.45, balas: t.balas, t: 0 });   // as balas que tinha ficam flutuando pra pegar (um pouco pra frente: por cima dos destroços e da fumaça)
   if (torreAberta === t) abrirPainelTorre(null);
   tocarSom('explosao', 0.5, t, 1.3); tocarSom('cano', 1, t, 0.7); tremor = Math.max(tremor, 0.2);
 }
@@ -226,9 +236,23 @@ function fumacaEscura(x, y, forca) {
   ctx.restore();
 }
 const chaveDaTorre = t => t.y - t.x;
+// balas soltas: o ícone da munição flutuando, subindo e descendo, com clarão no chão e a quantidade
+let imgMunicao = null;
+function desenharBalasSoltas(b) {
+  if (!imgMunicao && IC.municao) { imgMunicao = new Image(); imgMunicao.src = IC.municao; }
+  const [x, y] = telaDe(b.x, b.y), m = C.px_por_metro, nasce = Math.min(1, b.t / 0.35), sobe = (0.45 + Math.sin(b.t * 2.2) * 0.12) * -EZ[1] + (1 - nasce) * 20;
+  ctx.save(); ctx.globalAlpha = nasce;
+  const g = ctx.createRadialGradient(x, y, 0, x, y, m * 0.8); g.addColorStop(0, 'rgba(255,220,120,.4)'); g.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.save(); ctx.translate(0, y / 2); ctx.scale(1, 0.5); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, m * 0.8, 0, 7); ctx.fill(); ctx.restore();
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
+  const s = 34; if (imgMunicao && imgMunicao.complete) ctx.drawImage(imgMunicao, x - s / 2, y - sobe - s / 2, s, s);
+  ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(b.balas, x, y - sobe - s / 2 - 3);
+  ctx.fillStyle = '#ffe08a'; ctx.fillText(b.balas, x, y - sobe - s / 2 - 3);
+  ctx.restore();
+}
 // jogo salvo (salvar.js)
 function restaurarTorres(lista) {
   for (const t of torres) { const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1); }
-  torres.length = caindoTorres.length = 0;
+  torres.length = caindoTorres.length = balasSoltas.length = 0;
   for (const g of lista) novaTorre({ x: g.x, y: g.y, balas: g.balas, vida: g.vida ?? TORRE.vida, ang: g.ang ?? angTela(-1, 0) });
 }

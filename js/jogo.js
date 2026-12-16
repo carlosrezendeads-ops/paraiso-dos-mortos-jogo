@@ -604,7 +604,7 @@ function desenhar(px, py) {
     const zDentro = noComodo && lojaDe(z) === noComodo; if (zDentro) zp = noComodo.idx;
     figs.push({ f, r, pos: zp, dentro: zDentro, chave: z.estado === 'morto' && z.t >= ZCFG.tempoMorre ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...baus.filter(b => !b.queda && (!b.loja || (noComodo && noComodo.nome === b.loja))), ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
+  for (const s of [...soltas, ...cabecas, ...acidos, ...kits, ...balasSoltas, ...baus.filter(b => !b.queda && (!b.loja || (noComodo && noComodo.nome === b.loja))), ...quebradas]) {   // tábua jogada fora, cabeça do Magrelo, ácido do chefão, caixa de vida e caixa achada: entra na fila de desenho como uma figura
     const [x, y] = telaDe(s.x, s.y, s.z), r = [x - 30, y - 15, 60, 30]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, s)) { sp = i; break; } }
     figs.push({ solta: s, f: s, r, pos: s.loja ? noComodo.idx : sp, dentro: !!s.loja, chave: s.chao || s.quebrada ? -1e8 : s.y - s.x });   // no chão: embaixo de quem pisa
@@ -647,7 +647,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     if (noComodo && i === noComodo.idx) {   // estacionamento (fora da loja), chão e paredes do fundo; paredes da frente a 15%
       if (noComodo.resto) desenharParte(noComodo.resto); desenharParte(noComodo.casca);
