@@ -237,15 +237,14 @@ function fumacaEscura(x, y, forca) {
 }
 const chaveDaTorre = t => t.y - t.x;
 // balas soltas: o ícone da munição flutuando, subindo e descendo, com clarão no chão e a quantidade
-let imgMunicao = null;
 function desenharBalasSoltas(b) {
-  if (!imgMunicao && IC.municao) { imgMunicao = new Image(); imgMunicao.src = IC.municao; }
+  const img = imgIcone('municao');   // suprimentos.js
   const [x, y] = telaDe(b.x, b.y), m = C.px_por_metro, nasce = Math.min(1, b.t / 0.35), sobe = (0.45 + Math.sin(b.t * 2.2) * 0.12) * -EZ[1] + (1 - nasce) * 20;
   ctx.save(); ctx.globalAlpha = nasce;
   const g = ctx.createRadialGradient(x, y, 0, x, y, m * 0.8); g.addColorStop(0, 'rgba(255,220,120,.4)'); g.addColorStop(1, 'rgba(255,220,120,0)');
   ctx.save(); ctx.translate(0, y / 2); ctx.scale(1, 0.5); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, m * 0.8, 0, 7); ctx.fill(); ctx.restore();
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(x, y, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
-  const s = 34; if (imgMunicao && imgMunicao.complete) ctx.drawImage(imgMunicao, x - s / 2, y - sobe - s / 2, s, s);
+  const s = 34; brilhoPulsando(x, y - sobe, s / 2, '255,215,90'); if (img && img.complete) ctx.drawImage(img, x - s / 2, y - sobe - s / 2, s, s);
   ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(b.balas, x, y - sobe - s / 2 - 3);
   ctx.fillStyle = '#ffe08a'; ctx.fillText(b.balas, x, y - sobe - s / 2 - 3);
   ctx.restore();

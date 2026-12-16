@@ -143,6 +143,13 @@ function usarNuke() {
 }
 const ICI = {};
 const imgIcone = n => { if (!ICI[n] && IC[n]) { ICI[n] = new Image(); ICI[n].src = IC[n]; } return ICI[n]; };
+// brilho pulsando em volta do que está no chão pra pegar (Carlos 16/12: insta-kill, nuke e as balas da metralhadora), pra ninguém esquecer
+function brilhoPulsando(x, y, r, cor) {
+  const p = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 4.5), R = r * (1.5 + 0.6 * p);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createRadialGradient(x, y, r * 0.3, x, y, R); g.addColorStop(0, `rgba(${cor},${0.35 + 0.45 * p})`); g.addColorStop(0.6, `rgba(${cor},${0.15 + 0.2 * p})`); g.addColorStop(1, `rgba(${cor},0)`);
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, 7); ctx.fill(); ctx.restore();
+}
 function desenharPoderes() {   // por cima de tudo, boiando pra cima e pra baixo, com brilho
   const t = performance.now() / 1000, m = C.px_por_metro;
   for (const it of itensChao) {
@@ -150,8 +157,7 @@ function desenharPoderes() {   // por cima de tudo, boiando pra cima e pra baixo
     if (it.t > PODER.some - 8 && Math.sin(t * 14) > 0) continue;   // pisca antes de sumir
     const [sx, sy] = telaDe(it.x, it.y), alto = (1.15 + 0.18 * Math.sin(t * 3 + it.x)) * m, r = 0.5 * m, cor = it.tipo === 'nuke' ? '255,150,40' : '255,255,255';
     ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
-    const g = ctx.createRadialGradient(sx, sy - alto, 0, sx, sy - alto, r * 1.8); g.addColorStop(0, `rgba(${cor},0.55)`); g.addColorStop(1, `rgba(${cor},0)`);
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy - alto, r * 1.8, 0, 7); ctx.fill();
+    brilhoPulsando(sx, sy - alto, r, cor);
     ctx.drawImage(img, sx - r, sy - alto - r, r * 2, r * 2);
   }
 }
