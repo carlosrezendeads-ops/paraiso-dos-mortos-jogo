@@ -9,10 +9,10 @@
 const PASSIVAS = {
   // Carlos 16/12: barras novas do Carlos e do Rafael, e o jogo segue elas: força = golpe (bracos, em relação à barra antiga: 75/65, 73/55);
   // velocidade = corrida, 0,75% a cada ponto acima de 65 (a mesma conta que já dava o Carlos 85 = +15% e o Léo 45 = -15%);
-  // resistência = cansa menos correndo, na proporção da barra antiga 70 (78/70, 80/70)
-  rafael: { forca: 75, velocidade: 74, resistencia: 78,   // barras da tela de escolha (0 a 100)
-    lista: ['Cano: 30% de chance de CRÍTICO (mata o zumbi comum com 1 golpe)', 'O cano dura 2x mais (300 golpes em vez de 150)', '+10% de munição ao pegar nas caixas', 'Golpes 15% mais fortes', 'Corre 7% mais rápido e cansa 10% menos'],
-    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 0.9 },
+  // resistência = cansa menos correndo, na proporção da barra antiga 70 (68 -> 70/68 = cansa mais; 80 -> 70/80)
+  rafael: { forca: 75, velocidade: 74, resistencia: 68,   // barras da tela de escolha (0 a 100)
+    lista: ['Cano: 30% de chance de CRÍTICO (mata o zumbi comum com 1 golpe)', 'O cano dura 2x mais (300 golpes em vez de 150)', '+10% de munição ao pegar nas caixas', 'Golpes 15% mais fortes', 'Corre 7% mais rápido e cansa 3% mais'],
+    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 1.03 },   // resistência 68 (Carlos 16/12): 70/68
   carlos: { forca: 73, velocidade: 88, resistencia: 80,
     lista: ['Corre 17% mais rápido e cansa 12% menos', 'Faz menos barulho: atrai menos zumbis ao correr e atirar', 'Qualquer arma de fogo (pistola, calibre 12): 30% de chance de matar com 1 tiro só', 'Cano: 15% de chance de crítico', 'Golpes 33% mais fortes'],
     golpe: { cano: { chance: 0.15 }, taco: { chance: 0.10 }, tiro: { chance: 0.30, mata: true } }, corrida: 1.17, cansaco: 0.875, bracos: 1.33, barulho: 0.7 },
