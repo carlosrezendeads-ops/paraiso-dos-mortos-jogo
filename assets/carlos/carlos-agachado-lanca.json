@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-carlos-agachado-lanca.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.971,
+  0.99,
+  1.031,
+  0.921,
+  0.908
+ ],
+ "quadro": [
+  259,
+  221
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  110.796875,
+  216.82999999999998
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

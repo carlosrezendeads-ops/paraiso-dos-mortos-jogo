@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-rafael-agachado-lanca-esq-v2.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.753,
+  0.822,
+  0.815
+ ],
+ "quadro": [
+  273,
+  207
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  108.39419087136929,
+  203.25925925925924
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -22,9 +22,15 @@ function comecarPoder(z) {
 }
 // moedas (Carlos 16/12): cada golpe ou tiro do jogador que acerta paga pelo tipo do zumbi (zumbis.js); quem morre sem nunca ter
 // apanhado do jogador (granada, metralhadora, explosão do Roberto, nuke) paga uma vez na morte, pra ninguém morrer de graça
-function pagarGolpe(z) {
-  const n = (CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro) * (raf.dobroT > 0 ? 2 : 1); z.pago = true;   // Double Points (suprimentos.js): dobro
-  moedas += n; elMoedas.textContent = moedas; if (!matandoTudo) popups.push({ x: z.x, y: z.y, txt: '+' + n, t: 0 });
+// especial = valor único (crítico, fogo: CFG.moedasCritico/moedasFogo). Vários acertos no mesmo zumbi juntos (chumbos da 12) viram UM número só:
+// somam no mesmo "+N"; se um deles foi especial, o zumbi paga só o valor único dele
+function pagarGolpe(z, especial = 0) {
+  const dobro = raf.dobroT > 0 ? 2 : 1, n = (especial || CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro) * dobro; z.pago = true;   // Double Points (suprimentos.js): dobro
+  const P = z.popMoeda, junto = P && P.t < 0.3 && popups.includes(P);
+  const ganha = !junto ? n : P.especial ? 0 : especial ? n - P.n : n;
+  moedas += ganha; elMoedas.textContent = moedas;
+  if (junto) { if (!P.especial) { P.n = especial ? n : P.n + n; P.especial = !!especial; P.txt = '+' + P.n; } return; }
+  if (!matandoTudo) popups.push(z.popMoeda = { x: z.x, y: z.y, txt: '+' + n, t: 0, n, especial: !!especial });
 }
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);

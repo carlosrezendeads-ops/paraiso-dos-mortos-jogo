@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-leo-correndo-lanca.png",
+ "altura_parado": 250.0,
+ "fator_linhas": [
+  0.929,
+  0.962,
+  1.0,
+  0.977,
+  0.85
+ ],
+ "quadro": [
+  229,
+  258
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  103.32600770885003,
+  255.40136054421768
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

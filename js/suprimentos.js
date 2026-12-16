@@ -93,11 +93,26 @@ ESPECIAL.granada2 = () => ganharGranadas(2);
 ESPECIAL.granada3 = () => ganharGranadas(3);
 for (let n = 6; n <= 12; n++) ESPECIAL['barricada' + n] = () => ganharBarreiras(n);   // caixa de onda e do GP: de 6 a 12 (Carlos 15/12)
 ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
-// morreu com a segunda vida: levanta com a vida cheia, protegido por um instante (jogo.js: perderVida)
-function usarSegundaVida() {
-  if (!segundaVida) return false;
-  segundaVida = false; raf.vida = CFG.vida; raf.veneno = 0; raf.morto = null; raf.invulneravel = 3;
-  anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); return true;
+// morreu com a segunda vida (Carlos 16/12): cai morto como sempre, fica caído VOLTA.caido s e levanta (a morte ao contrário, VOLTA.levanta s, jogo.js);
+// de pé: vida cheia, protegido por um instante, e os zumbis da onda que ainda estão vivos saem e entram TODOS de novo pelas passagens,
+// no ritmo e na velocidade da onda atual. Os que já morreram não voltam.
+const VOLTA = { caido: 1.2, levanta: 1.1, protegido: 3 };
+function gastarSegundaVida() { if (!segundaVida) return false; segundaVida = false; return true; }
+function levantarDaMorte() {
+  Object.assign(raf, { vida: CFG.vida, veneno: 0, morto: null, invulneravel: VOLTA.protegido });
+  anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); tremor = Math.max(tremor, 0.2);
+  reentrarZumbis();
+}
+function reentrarZumbis() {
+  const D = dadosDaOnda(onda.n), K = ZCFG.onda, junta = Math.max(0, 1 - K.juntaPorOnda * Math.max(0, onda.n - K.aPartir + 1));
+  const vivos = zumbis.filter(z => z.deFora && z.estado !== 'morto'); let t = onda.tempo + 1;
+  const porta = (() => { let bolsa = []; return () => (bolsa.length ? bolsa : (bolsa = embaralhar(BAR))).pop(); })();   // uma passagem de cada vez, sorteadas
+  for (const z of vivos) {
+    zumbis.splice(zumbis.indexOf(z), 1);
+    onda.fila.push({ t, b: porta(), tipo: z.tipo, dano: ZTIPOS[z.tipo].chefe ? z.dano : 0, correndo: !!z.correndo });   // chefão volta com o dano que já levou
+    t += (D.ritmo || 2) * junta * sorteio(0.5, 1.5);
+  }
+  onda.fila.sort((p, q) => p.t - q.t);
 }
 
 // ---------- PODERES SOLTOS PELOS ZUMBIS (Carlos 13/12): Insta Kill e Nuke; Double Points (Carlos 16/12: 30 s com moedas em dobro por golpe) ----------

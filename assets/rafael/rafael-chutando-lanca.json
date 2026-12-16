@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-rafael-chutando-lanca.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.944,
+  1.011,
+  1.019,
+  1.023,
+  0.975
+ ],
+ "quadro": [
+  197,
+  284
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  79.203007518797,
+  276.02230483271376
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

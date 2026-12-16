@@ -71,6 +71,22 @@ function somDeMordida() {
   og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og); og.connect(saida); o.start(t); o.stop(t + 0.11);
 }
 
+// ronco do lança-chamas (Carlos 16/12), feito aqui na hora (sem arquivo): chiado grave em loop, mais alto com o jato forte, com um tremido
+let fogoSom = null;
+function somFogo(forca) {
+  if (!actx || actx.state !== 'running') return;
+  if (!fogoSom) {
+    if (!forca) return;
+    const sr = actx.sampleRate, buf = actx.createBuffer(1, sr * 2, sr), d = buf.getChannelData(0); let v = 0;
+    for (let i = 0; i < d.length; i++) { v = v * 0.96 + (Math.random() * 2 - 1) * 0.2; d[i] = v + (Math.random() * 2 - 1) * 0.08; }   // ruído grave (rugido) + um pouco de chiado
+    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+    src.buffer = buf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.8; g.gain.value = 0;
+    lfo.frequency.value = 11; lg.gain.value = 120; lfo.connect(lg); lg.connect(f.frequency);   // o fogo "tremendo"
+    src.connect(f); f.connect(g); g.connect(saida); src.start(); lfo.start(); fogoSom = { src, g, lfo };
+  }
+  fogoSom.g.gain.setTargetAtTime(sonsCfg.ativa ? forca * 1.6 : 0, actx.currentTime, 0.04);
+  if (!forca) { const F = fogoSom; fogoSom = null; setTimeout(() => { try { F.src.stop(); F.lfo.stop(); } catch (e) {} }, 300); }
+}
 // roleta e prêmio da caixa grande (Carlos 16/12), feitos aqui na hora (sem arquivo)
 function nota(freq, ini, dura, vol, tipo = 'triangle') {
   const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + ini;

@@ -12,8 +12,10 @@ function mostrarKits() {
 }
 function usarKit() {
   if (!kitsGuardados || raf.morto || pausado()) return;
-  if (raf.vida >= CFG.vida) return popups.push({ x: raf.x, y: raf.y, txt: 'vida cheia', t: 0, cor: '#ffe28a' });
-  kitsGuardados--; mostrarKits();
+  const veneno = raf.veneno > 0;   // Carlos 16/12: SÓ o kit tira o veneno (o lanche cura vida, mas o veneno continua)
+  if (raf.vida >= CFG.vida && !veneno) return popups.push({ x: raf.x, y: raf.y, txt: 'vida cheia', t: 0, cor: '#ffe28a' });
+  kitsGuardados--; mostrarKits(); raf.veneno = 0;
+  if (veneno) popups.push({ x: raf.x, y: raf.y, txt: 'VENENO CURADO', t: -0.5, cor: '#7dff8a' });
   raf.vida = Math.min(CFG.vida, raf.vida + CFG.vida * KIT.cura); tocarSom('cura', 0.8);
   popups.push({ x: raf.x, y: raf.y, txt: '+' + KIT.cura * 100 + '% VIDA', t: 0, cor: '#7dff8a' });
 }

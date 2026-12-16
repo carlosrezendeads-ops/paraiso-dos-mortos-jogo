@@ -15,7 +15,8 @@ const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => 
 }));
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
   if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usosDe(n);
-  if (ARMAS[n] && ARMAS[n].municao) { balas[n] += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
+  if (ARMAS[n] && ARMAS[n].chama) { balas[n] = ARMAS[n].municao; mostrarMunicao(); popups.push({ x: raf.x, y: raf.y, txt: 'gás cheio!', t: -0.4, cor: '#7dff6a' }); }   // lança-chamas: pegar outro só enche o tanque (30 s)
+  else if (ARMAS[n] && ARMAS[n].municao) { balas[n] += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
   if (ARMAS[n] && ARMAS[n].quantidade) { if (ARMAS[n].torre) metralhadoras += ARMAS[n].quantidade; else if (ARMAS[n].barreira) barreiras += ARMAS[n].quantidade; else granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js), barricada (barricada.js)
 };
 
@@ -69,20 +70,21 @@ const TIRO = { clarao: 0.06, altura: 1.3, alturaAgachado: 0.85, frente: 0.6, pas
 const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 'atirando'
 let clarao = 0, coiceT = 0;
 // MUNIÇÃO SEPARADA POR ARMA (Carlos 16/12): pistola, calibre 12 e metralhadora, cada uma com o seu ícone e nome
-const balas = { pistola: 0, calibre12: 0, metralhadora: 0 };
+const balas = { pistola: 0, calibre12: 0, metralhadora: 0, lanca: 0 };   // lanca = gás, em segundos de fogo (lancachamas.js)
 const MUNICAO = { pistola: { item: 'municao', nome: 'munição de pistola', caixa: 30 }, calibre12: { item: 'municao-12', nome: 'munição de 12', caixa: 8 },
-  metralhadora: { item: 'municao-metralhadora', nome: 'munição de metralhadora', caixa: 50 } };   // item = ícone (assets/ui) e nome na caixa; caixa = quantas vêm numa caixa (metralhadora: assumido)
+  metralhadora: { item: 'municao-metralhadora', nome: 'munição de metralhadora', caixa: 50 }, lanca: { item: 'combustivel', nome: 'gás', caixa: 30 } };   // lança-chamas: gás contado em segundos de fogo   // item = ícone (assets/ui) e nome na caixa; caixa = quantas vêm numa caixa (metralhadora: assumido)
 const armaDaMunicao = it => Object.keys(MUNICAO).find(a => MUNICAO[a].item === it || MUNICAO[a].item === it.replace(/\d+$/, ''));   // 'municao-12' ou 'municao-metralhadora100'
 function ganharBalas(arma, n, x = raf.x, y = raf.y) {
+  if (ARMAS[arma] && ARMAS[arma].chama) { balas[arma] = ARMAS[arma].municao; mostrarMunicao(); return popups.push({ x, y, txt: 'gás cheio!', t: 0, cor: '#7dff6a' }); }   // lança-chamas: recarregar = encher o tanque
   balas[arma] += n; mostrarMunicao(); popups.push({ x, y, txt: `+${n} ${MUNICAO[arma].nome}`, t: 0, cor: '#7dff6a' });
 }
 // quanto o corpo anda pra trás (m) no coice: vai e volta suave nos primeiros 0,4 s do tiro
 const coiceAgora = () => { if (coiceT <= 0) return 0; coiceT -= 1 / 60; const A = armaNaMao(); return (A.coice || 0) * Math.sin(Math.max(0, coiceT) / (A.tempo * 0.5) * Math.PI); };
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
-  const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : balas[A.nome] || 0, ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : (MUNICAO[A.nome] || MUNICAO.pistola).item];   // granada/barricada na mão: quantas sobram
+  const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : Math.ceil(balas[A.nome] || 0), ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : (MUNICAO[A.nome] || MUNICAO.pistola).item];   // granada/barricada na mão: quantas sobram
   elMunicao.hidden = !A.tiro && !gr;
-  elMunicao.querySelector('span').textContent = n; elMunicao.classList.toggle('acabou', n <= 0);
+  elMunicao.querySelector('span').textContent = A.chama ? n + 's' : n; elMunicao.classList.toggle('acabou', n <= 0);
   const im = elMunicao.querySelector('img'); if (ic && im.src !== ic) im.src = ic;
 }
 // a bala passa daqui até ali sem bater em parede? (só as caixas: prédios, muros; poste e árvore fina não seguram)

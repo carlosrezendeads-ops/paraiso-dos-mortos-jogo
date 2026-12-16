@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-carlos-correndo-lanca.png",
+ "altura_parado": 250.0,
+ "fator_linhas": [
+  0.929,
+  0.962,
+  1.004,
+  0.98,
+  0.85
+ ],
+ "quadro": [
+  231,
+  258
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  104.83448461578031,
+  253.85873605947955
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

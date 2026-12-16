@@ -10,9 +10,9 @@
 
 const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16,
   grande: { largura: 1.87, meio: [0.8, 0.25], perto: 0.9 } };   // caixa grande: m do desenho; metade do comprimento (x) e da largura (y); m da borda
-const SORTEIO = { preco: 500, itens: ['granada5', 'municao-metralhadora100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo'],
+const SORTEIO = { preco: 500, itens: ['granada5', 'municao-metralhadora100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo', 'lanca'],   // lanca: lança-chamas (Carlos 16/12, assumido aqui)
   gira: 4.5, troca: [0.06, 0.55], abrindo: 0.2, sobe: 0.8, mostra: 1.3, fecha: 2.5 };   // s girando; s entre trocas (começo, fim); s com a tampa abrindo; s até o ícone acabar de subir; s mostrando o prêmio; s até a tampa fechar
-const NOME_PREMIO = { granada5: '5 granadas', 'municao-metralhadora100': '100 de munição de metralhadora', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
+const NOME_PREMIO = { granada5: '5 granadas', 'municao-metralhadora100': '100 de munição de metralhadora', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade', lanca: 'LANÇA-CHAMAS' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 // Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
 baus.push(
@@ -94,6 +94,7 @@ function girarRoleta(b, dt) {
   if (R.premio) { if (R.t - R.parou > SORTEIO.mostra) { b.roda = null; b.fecha = 0; pegarItem(b, 0); } return; }
   if (R.t < R.prox) return;
   const f = Math.min(1, (R.t - SORTEIO.sobe) / SORTEIO.gira), L = SORTEIO.itens.length;
+  if (f >= 1 && SORTEIO.itens[R.k] === 'lanca') { if (lancaVale()) sorteLanca.saiu++; else R.k = (R.k + 1) % L; }   // lança-chamas: só com muita sorte (lancachamas.js)
   if (f >= 1) { R.premio = SORTEIO.itens[R.k]; R.parou = R.t; b.itens = [R.premio]; somPremio(); tremor = Math.max(tremor, 0.12); popups.push({ x: b.x, y: b.y, txt: `GANHOU: ${NOME_PREMIO[R.premio]}!`, t: -0.8, cor: '#ffe28a' }); return; }
   R.k = (R.k + 1 + Math.floor(Math.random() * (L - 1))) % L; R.trocou = R.t; R.prox = R.t + SORTEIO.troca[0] + (SORTEIO.troca[1] - SORTEIO.troca[0]) * f * f; somRoleta(0.4 + 0.6 * f);
 }
@@ -109,7 +110,7 @@ tela.addEventListener('pointerdown', e => {
 let bauAberto = null;
 function abrirPainelBau(b) {
   bauAberto = b; elPainelBau.classList.toggle('aberto', !!b); if (!b) return;
-  // item repetido (3 lanches) = 1 quadradinho só, com o número no canto; tocar pega 1. Cada tipo fica num quadradinho sorteado, longe dos outros
+  // item repetido (3 lanches) = 1 quadradinho só, com o número no canto; tocar pega todos (Carlos 16/12). Cada tipo fica num quadradinho sorteado, longe dos outros
   // (linhas e colunas diferentes quando dá), e não muda de lugar enquanto a caixa existe (Carlos 14/12)
   const grupos = []; b.itens.forEach((it, i) => { if (!it) return; const g = grupos.find(g => g.it === it); if (g) g.n++; else grupos.push({ it, i, n: 1 }); });
   const Q = b.quadradinhos || BAU.quadradinhos, lugares = b.lugares || (b.lugares = {}), usados = Object.values(lugares);
@@ -125,7 +126,10 @@ elPainelBau.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.target.id === 'fecharBau' || e.target === elPainelBau) return abrirPainelBau(null);
   const sl = e.target.closest('.slot'); if (!sl || !bauAberto) return;
-  if (pegarItem(bauAberto, +sl.dataset.i)) abrirPainelBau(bauAberto);
+  // Carlos 16/12: tocar pega TODOS os repetidos de uma vez (3 lanches = os 3 vão pra mochila); para se a mochila encher
+  const B = bauAberto, it = B.itens[+sl.dataset.i]; let pegou = false;
+  for (let i = 0; i < B.itens.length; i++) if (B.itens[i] === it) { if (!pegarItem(B, i)) break; pegou = true; }
+  if (pegou) abrirPainelBau(B);
 });
 // tira o item i da caixa e dá pro jogador; false = não coube (fica na caixa)
 function pegarItem(b, i) {

@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-16-sprite-rafael-agachado-lanca-v2.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.98,
+  1.005,
+  1.037,
+  0.925,
+  0.917
+ ],
+ "quadro": [
+  261,
+  222
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  111.36649214659687,
+  219.09644670050758
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
