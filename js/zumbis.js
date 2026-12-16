@@ -383,6 +383,9 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)
+  const limpo = T.poder === 'explode' && !T.chefe && !alvo.correndo && (critico || (arma.mult || 0) >= 3 || (combo && Math.random() < (CB.robertoLimpo || 0)));
+  if (limpo) alvo.dano = 1;
   if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
@@ -390,7 +393,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, ...voa, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
   if (alvo.dano > 0.999) {
-    if (ZTIPOS[alvo.tipo].poder === 'explode' && critico) { alvo.caindo = true; alvo.porta = null; morrerZumbi(alvo); }   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo)
+    if (ZTIPOS[alvo.tipo].poder === 'explode' && limpo) { alvo.caindo = true; alvo.porta = null; morrerZumbi(alvo); }   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo)
     else if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo);
     return true;
   }
