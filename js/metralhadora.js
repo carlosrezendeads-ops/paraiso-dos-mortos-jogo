@@ -8,7 +8,7 @@
 // VIDA (Carlos 16/12): zumbi colado nela bate até destruir (TORRE.vida golpes); não tem conserto. Barrinha de vida em cima (verde -> vermelha);
 // com TORRE.fraca da vida ou menos troca pro desenho meio destruído e solta fumaça escura; destruída vira destroços no chão por TORRE.restos s e some.
 // As balas que ela tinha ficam flutuando no lugar até o jogador passar por cima e pegar (Carlos 16/12).
-// Usa raf, inv, ARMAS, ZTIPOS, solidos, zumbis, municao, muros (barricada.js), telaDe, ctx, C, EZ...
+// Usa raf, inv, ARMAS, ZTIPOS, solidos, zumbis, balas (armas.js), muros (barricada.js), telaDe, ctx, C, EZ...
 'use strict';
 
 const TORRE = {
@@ -81,7 +81,7 @@ function abrirPainelTorre(t) {
   torreAberta = t; municaoNaMao = false; elPainelTorre.classList.toggle('aberto', !!t); if (t) mostrarPainelTorre();
 }
 function mostrarPainelTorre() {
-  const t = torreAberta, ic = `<img src="${IC.municao}" alt="">`;
+  const t = torreAberta, ic = `<img src="${IC['municao-metralhadora']}" alt="">`, municao = balas.metralhadora;   // munição dela (armas.js)
   elSlotTorre.innerHTML = t.balas > 0 ? `${ic}<b class="qtd">${t.balas}</b>` : '';
   elSuaMunicao.innerHTML = municao > 0 ? `${ic}<b class="qtd">${municao}</b>` : '';
   elSuaMunicao.classList.toggle('escolhido', municaoNaMao);
@@ -94,10 +94,10 @@ elPainelTorre.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.target.id === 'fecharTorre' || e.target === elPainelTorre) return abrirPainelTorre(null);
   const t = torreAberta; if (!t) return;
-  if (e.target.closest('#suaMunicao')) municaoNaMao = municao > 0 && !municaoNaMao;
+  if (e.target.closest('#suaMunicao')) municaoNaMao = balas.metralhadora > 0 && !municaoNaMao;
   else if (e.target.closest('#slotTorre') && municaoNaMao) {
-    const n = Math.min(municao, TORRE.carga - t.balas);   // até encher; o resto continua com o jogador
-    if (n > 0) { municao -= n; t.balas += n; mostrarMunicao(); tocarSom('chute', 0.6, null, 1.3); popups.push({ x: t.x, y: t.y, txt: `+${n} balas`, t: 0, cor: '#7dff6a' }); }
+    const n = Math.min(balas.metralhadora, TORRE.carga - t.balas);   // até encher; o resto continua com o jogador
+    if (n > 0) { balas.metralhadora -= n; t.balas += n; mostrarMunicao(); tocarSom('chute', 0.6, null, 1.3); popups.push({ x: t.x, y: t.y, txt: `+${n} balas`, t: 0, cor: '#7dff6a' }); }
     municaoNaMao = false;
   }
   mostrarPainelTorre();
@@ -119,8 +119,7 @@ function atualizarTorres(dt) {
   for (let i = balasSoltas.length - 1; i >= 0; i--) {   // passou por cima: pega
     const b = balasSoltas[i]; b.t += dt;
     if (raf.morto || b.t < 0.6 || Math.hypot(raf.x - b.x, raf.y - b.y) > TORRE.pega) continue;
-    balasSoltas.splice(i, 1); municao += b.balas; mostrarMunicao(); tocarSom('chute', 0.6, null, 1.3);
-    popups.push({ x: raf.x, y: raf.y, txt: `+${b.balas} balas`, t: 0, cor: '#ffe08a' });
+    balasSoltas.splice(i, 1); ganharBalas('metralhadora', b.balas); tocarSom('chute', 0.6, null, 1.3);
   }
   for (const t of torres) {
     if (t.clarao > 0) t.clarao -= dt;
@@ -238,7 +237,7 @@ function fumacaEscura(x, y, forca) {
 const chaveDaTorre = t => t.y - t.x;
 // balas soltas: o ícone da munição flutuando, subindo e descendo, com clarão no chão e a quantidade
 function desenharBalasSoltas(b) {
-  const img = imgIcone('municao');   // suprimentos.js
+  const img = imgIcone('municao-metralhadora');   // suprimentos.js
   const [x, y] = telaDe(b.x, b.y), m = C.px_por_metro, nasce = Math.min(1, b.t / 0.35), sobe = (0.45 + Math.sin(b.t * 2.2) * 0.12) * -EZ[1] + (1 - nasce) * 20;
   ctx.save(); ctx.globalAlpha = nasce;
   const g = ctx.createRadialGradient(x, y, 0, x, y, m * 0.8); g.addColorStop(0, 'rgba(255,220,120,.4)'); g.addColorStop(1, 'rgba(255,220,120,0)');

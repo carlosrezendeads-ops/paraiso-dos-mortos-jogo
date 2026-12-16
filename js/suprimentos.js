@@ -12,7 +12,9 @@ const CEU = {
 };
 // o que pode vir: peso (sorte), qty = [mín, máx] de unidades; o que passa de 3 nunca vem (granada e sanduíche)
 const POOL = {
-  municao: { peso: 3, qty: [1, 1] },
+  municao: { peso: 1, qty: [1, 1] },   // Carlos 16/12: munição separada (armas.js): pistola, 12 e metralhadora
+  'municao-12': { peso: 1, qty: [1, 1] },
+  'municao-metralhadora': { peso: 1, qty: [1, 1] },
   cano: { peso: 2, qty: [1, 1], senao: () => inv.includes('cano') && usoArma.cano > usosDe('cano') * 0.6 },   // quem tem cano novinho nem precisa
   granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
   sanduiche: { peso: 3, qty: [1, 3] },
@@ -98,38 +100,48 @@ function usarSegundaVida() {
   anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); return true;
 }
 
-// ---------- PODERES SOLTOS PELOS ZUMBIS (Carlos 13/12): Insta Kill e Nuke ----------
+// ---------- PODERES SOLTOS PELOS ZUMBIS (Carlos 13/12): Insta Kill e Nuke; Double Points (Carlos 16/12: 30 s com moedas em dobro por golpe) ----------
 // Num zumbi sorteado da onda, ao morrer, sai um ícone boiando. Insta Kill: ondas 2, 5, 8... (onda sim, pula 2). Nuke: ondas 5, 7, 9... (só da 5 em diante).
-const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMortes: [3, 8], duracao: 30, some: 40, pega: 0.9 };   // [a partir da onda, de quantas em quantas]; qual morte da onda (sorteio)
-const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, jaInsta: false, jaNuke: false };
+const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMortes: [3, 8], dobroOndas: [3, 2], dobroMortes: [4, 9], duracao: 30, some: 40, pega: 0.9 };   // double points: ondas 3, 5, 7... (assumido)   // [a partir da onda, de quantas em quantas]; qual morte da onda (sorteio)
+const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false };
 let matandoTudo = false;
 function talvezSoltarPoder(z) {   // chamado em morrerZumbi (poderes.js)
   if (matandoTudo || ZTIPOS[z.tipo].chefe) return;
   const P = estadoPoder;
-  if (P.onda !== onda.n) Object.assign(P, { onda: onda.n, mortes: 0, jaInsta: false, jaNuke: false,
+  const vez = ([a, b], M) => onda.n >= a && (onda.n - a) % b === 0 ? sortear(0, ...M) : 0;
+  if (P.onda !== onda.n) Object.assign(P, { onda: onda.n, mortes: 0, jaInsta: false, jaNuke: false, jaDobro: false, dobro: vez(PODER.dobroOndas, PODER.dobroMortes),
     insta: onda.n >= PODER.instaOndas[0] && (onda.n - PODER.instaOndas[0]) % PODER.instaOndas[1] === 0 ? sortear(0, ...PODER.instaMortes) : 0,
     nuke: onda.n >= PODER.nukeAPartir && onda.n % 2 === 1 ? sortear(0, ...PODER.nukeMortes) : 0 });
   P.mortes++;
   if (P.insta && !P.jaInsta && P.mortes >= P.insta) { P.jaInsta = true; itensChao.push({ x: z.x, y: z.y, tipo: 'instakill', t: 0 }); }
   else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke) { P.jaNuke = true; itensChao.push({ x: z.x, y: z.y, tipo: 'nuke', t: 0 }); }
+  else if (P.dobro && !P.jaDobro && P.mortes >= P.dobro) { P.jaDobro = true; itensChao.push({ x: z.x, y: z.y, tipo: 'dobro', t: 0 }); }
 }
 const elInsta = document.createElement('div'); elInsta.id = 'instaKill'; elInsta.hidden = true; elInsta.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elInsta);
+const elDobro = document.createElement('div'); elDobro.id = 'dobroHud'; elDobro.hidden = true; elDobro.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elDobro);
 const elFlash = document.createElement('div'); elFlash.id = 'flashNuke'; document.body.appendChild(elFlash);
 function atualizarPoderes(dt) {
   if (raf.instaT > 0) { raf.instaT -= dt; if (raf.instaT <= 0) { raf.instaT = 0; elInsta.hidden = true; } else elInsta.querySelector('b').textContent = Math.ceil(raf.instaT) + ' s'; }
+  if (raf.dobroT > 0) { raf.dobroT -= dt; if (raf.dobroT <= 0) { raf.dobroT = 0; elDobro.hidden = true; } else elDobro.querySelector('b').textContent = Math.ceil(raf.dobroT) + ' s'; }
   for (let i = itensChao.length - 1; i >= 0; i--) {
     const it = itensChao[i]; it.t += dt;
     if (it.t > PODER.some) { itensChao.splice(i, 1); continue; }
-    if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); it.tipo === 'nuke' ? usarNuke() : usarInstaKill(); }
+    if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); ({ nuke: usarNuke, dobro: usarDobro, instakill: usarInstaKill })[it.tipo](); }
   }
 }
 function usarInstaKill() {
-  raf.instaT = PODER.duracao; tocarInstaKill();   // áudio do Carlos (sons.js)
+  raf.instaT = PODER.duracao; tocarVoz('instakill');   // áudio do Carlos (sons.js)
   const im = elInsta.querySelector('img'); if (IC.caveira && im.src !== IC.caveira) im.src = IC.caveira; elInsta.hidden = false;
   popups.push({ x: raf.x, y: raf.y, txt: 'INSTA KILL!', t: 0, cor: '#ffffff' });
 }
+function usarDobro() {   // Double Points: cada golpe paga o dobro (poderes.js pagarGolpe)
+  raf.dobroT = PODER.duracao; tocarVoz('doublepoints');   // áudio do Carlos (sons.js)
+  const im = elDobro.querySelector('img'); if (IC.dobro && im.src !== IC.dobro) im.src = IC.dobro; elDobro.hidden = false;
+  popups.push({ x: raf.x, y: raf.y, txt: 'DOUBLE POINTS!', t: 0, cor: '#ffd84a' });
+}
 function usarNuke() {
-  matandoTudo = true; tocarSom('explosao', 1); tremor = Math.max(tremor, 1.2); vibrar && vibrar(800);
+  matandoTudo = true; tocarSom('explosao', 1); tocarVoz('megakill');   // Carlos 16/12: a voz "Mega Kill" e o letreiro
+  popups.push({ x: raf.x, y: raf.y, txt: 'MEGA KILL!', t: 0, cor: '#ffb14a' }); tremor = Math.max(tremor, 1.2); vibrar && vibrar(800);
   elFlash.classList.remove('vai'); void elFlash.offsetWidth; elFlash.classList.add('vai');
   for (const z of [...zumbis]) {
     if (z.estado === 'morto') continue;
@@ -153,9 +165,9 @@ function brilhoPulsando(x, y, r, cor) {
 function desenharPoderes() {   // por cima de tudo, boiando pra cima e pra baixo, com brilho
   const t = performance.now() / 1000, m = C.px_por_metro;
   for (const it of itensChao) {
-    const img = imgIcone(it.tipo === 'nuke' ? 'nuke' : 'caveira'); if (!img || !img.complete) continue;
+    const ICP = { nuke: ['nuke', '255,150,40'], dobro: ['dobro', '255,215,60'], instakill: ['caveira', '255,255,255'] }[it.tipo], img = imgIcone(ICP[0]); if (!img || !img.complete) continue;
     if (it.t > PODER.some - 8 && Math.sin(t * 14) > 0) continue;   // pisca antes de sumir
-    const [sx, sy] = telaDe(it.x, it.y), alto = (1.15 + 0.18 * Math.sin(t * 3 + it.x)) * m, r = 0.5 * m, cor = it.tipo === 'nuke' ? '255,150,40' : '255,255,255';
+    const [sx, sy] = telaDe(it.x, it.y), alto = (1.15 + 0.18 * Math.sin(t * 3 + it.x)) * m, r = 0.5 * m, cor = ICP[1];
     ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
     brilhoPulsando(sx, sy - alto, r, cor);
     ctx.drawImage(img, sx - r, sy - alto - r, r * 2, r * 2);

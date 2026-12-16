@@ -15,7 +15,7 @@ const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => 
 }));
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
   if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usosDe(n);
-  if (ARMAS[n] && ARMAS[n].municao) { municao += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
+  if (ARMAS[n] && ARMAS[n].municao) { balas[n] += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
   if (ARMAS[n] && ARMAS[n].quantidade) { if (ARMAS[n].torre) metralhadoras += ARMAS[n].quantidade; else if (ARMAS[n].barreira) barreiras += ARMAS[n].quantidade; else granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js), barricada (barricada.js)
 };
 
@@ -67,12 +67,20 @@ function atualizarComer(dt) {
 // ---------- PISTOLA ----------
 const TIRO = { clarao: 0.06, altura: 1.3, alturaAgachado: 0.85, frente: 0.6, passo: 0.25 };   // s do fogo; m: altura e distância do cano da arma; m entre as conferidas da linha de tiro
 const QTIRO = { pronto: 0, mira: 1, coice: 2, volta: 3 };   // colunas da folha 'atirando'
-let municao = 0, clarao = 0, coiceT = 0;
+let clarao = 0, coiceT = 0;
+// MUNIÇÃO SEPARADA POR ARMA (Carlos 16/12): pistola, calibre 12 e metralhadora, cada uma com o seu ícone e nome
+const balas = { pistola: 0, calibre12: 0, metralhadora: 0 };
+const MUNICAO = { pistola: { item: 'municao', nome: 'munição de pistola', caixa: 30 }, calibre12: { item: 'municao-12', nome: 'munição de 12', caixa: 8 },
+  metralhadora: { item: 'municao-metralhadora', nome: 'munição de metralhadora', caixa: 50 } };   // item = ícone (assets/ui) e nome na caixa; caixa = quantas vêm numa caixa (metralhadora: assumido)
+const armaDaMunicao = it => Object.keys(MUNICAO).find(a => MUNICAO[a].item === it || MUNICAO[a].item === it.replace(/\d+$/, ''));   // 'municao-12' ou 'municao-metralhadora100'
+function ganharBalas(arma, n, x = raf.x, y = raf.y) {
+  balas[arma] += n; mostrarMunicao(); popups.push({ x, y, txt: `+${n} ${MUNICAO[arma].nome}`, t: 0, cor: '#7dff6a' });
+}
 // quanto o corpo anda pra trás (m) no coice: vai e volta suave nos primeiros 0,4 s do tiro
 const coiceAgora = () => { if (coiceT <= 0) return 0; coiceT -= 1 / 60; const A = armaNaMao(); return (A.coice || 0) * Math.sin(Math.max(0, coiceT) / (A.tempo * 0.5) * Math.PI); };
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
-  const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : municao, ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : 'municao'];   // granada/barricada na mão: quantas sobram
+  const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : balas[A.nome] || 0, ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : (MUNICAO[A.nome] || MUNICAO.pistola).item];   // granada/barricada na mão: quantas sobram
   elMunicao.hidden = !A.tiro && !gr;
   elMunicao.querySelector('span').textContent = n; elMunicao.classList.toggle('acabou', n <= 0);
   const im = elMunicao.querySelector('img'); if (ic && im.src !== ic) im.src = ic;
@@ -99,21 +107,22 @@ function alvoDoTiro(alcance) {
   return alvo;
 }
 function atirar(A) {
-  const z = municao > 0 ? alvoDoTiro(A.alcance) : null; virarPro(z);
+  const z = balas[A.nome] > 0 ? alvoDoTiro(A.alcance) : null; virarPro(z);
   raf.soco = { t: 0, arma: A, alvo: z };
-  if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
-  municao--; mostrarMunicao(); clarao = TIRO.clarao;
+  if (balas[A.nome] <= 0) return semMunicao(A);
+  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao;
   if (A.coice) coiceT = A.tempo * 0.5;
   tocarSom(A.uso, A.coice ? 1 : 1, null, A.coice ? 0.75 : 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
 }
+function semMunicao(A) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: `sem ${MUNICAO[A.nome].nome}`, t: -0.4, cor: '#ff8a6a' }); }
 // CALIBRE 12 (Carlos 14/12): solta o botão da mira = atira em leque; acerta todo zumbi dentro do funil (golpesDiv pela metade longe)
 const chumbos = [];   // bolinhas voando: {x, y, z, vx, vy, t, vida}
 function atirarLeque(A, fx, fy) {
   if (raf.soco) return;
   [raf.dir, raf.espelho] = direcaoDoMundo(fx, fy); raf.soco = { t: 0, arma: A, alvo: null };
-  if (municao <= 0) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: 'sem munição', t: -0.4, cor: '#ff8a6a' }); return; }
-  municao--; mostrarMunicao(); clarao = TIRO.clarao * 1.6; coiceT = A.tempo * 0.5; tremor = Math.max(tremor, 0.18);
+  if (balas[A.nome] <= 0) return semMunicao(A);
+  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao * 1.6; coiceT = A.tempo * 0.5; tremor = Math.max(tremor, 0.18);
   tocarSom(A.uso, 1, null, 0.75); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
   const [bx, by, bz] = bocaDaArma(A), meio = Math.atan2(fy, fx), abre = A.leque * Math.PI / 360;
   for (let i = 0; i < A.chumbos; i++) {

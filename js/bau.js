@@ -10,9 +10,9 @@
 
 const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16,
   grande: { largura: 1.87, meio: [0.8, 0.25], perto: 0.9 } };   // caixa grande: m do desenho; metade do comprimento (x) e da largura (y); m da borda
-const SORTEIO = { preco: 500, itens: ['granada5', 'municao100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo'],
+const SORTEIO = { preco: 500, itens: ['granada5', 'municao-metralhadora100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo'],
   gira: 4.5, troca: [0.06, 0.55], abrindo: 0.2, sobe: 0.8, mostra: 1.3, fecha: 2.5 };   // s girando; s entre trocas (começo, fim); s com a tampa abrindo; s até o ícone acabar de subir; s mostrando o prêmio; s até a tampa fechar
-const NOME_PREMIO = { granada5: '5 granadas', municao100: '100 balas', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
+const NOME_PREMIO = { granada5: '5 granadas', 'municao-metralhadora100': '100 de munição de metralhadora', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 // Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
 baus.push(
@@ -22,18 +22,18 @@ baus.push(
   { x: 23.6, y: -15.2, bau: true, aberto: false, loja: 'paraiso-encanador', itens: ['kit', 'taco'] },
   // Carlos 15/12: 3 caixas no mercado GP com itens variados (munição, lanche, primeiros socorros, 2 armas: calibre 12 e taco, 1 granada)
   // e 2 na farmácia, com menos itens
-  { x: 49.4, y: 10.0, bau: true, aberto: false, loja: 'gp', itens: ['sanduiche', 'kit', 'municao', 'barricada10'] },   // barricada: só no GP (fora as caixas de onda), de 6 a 12 (Carlos 15/12)
+  { x: 49.4, y: 10.0, bau: true, aberto: false, loja: 'gp', itens: ['sanduiche', 'kit', 'municao-metralhadora', 'barricada10'] },   // barricada: só no GP (fora as caixas de onda), de 6 a 12 (Carlos 15/12)
   { x: 40.5, y: 34.9, bau: true, aberto: false, loja: 'gp', itens: ['calibre12', 'sanduiche', 'granada1', 'metralhadora'] },
-  { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao', 'kit', 'barricada12'] },
+  { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao-12', 'kit', 'barricada12'] },
   { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
   { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] },
   { x: 5.1, y: -12.25, bau: true, grande: true, sorteio: true, aberto: false, loja: 'cacau-show', itens: [] });   // Carlos 16/12: a caixa grande do sorteio, encostada na parede do fundo
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
-  municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },
   granada1: () => ganharGranadas(1),
   granada5: () => ganharGranadas(5),
-  municao100: () => { municao += quantosAoPegar(TORRE.compra); mostrarMunicao(); },   // munição da metralhadora: o mesmo tanto que a parede do GP vende
+  ...Object.fromEntries(Object.keys(MUNICAO).map(a => [MUNICAO[a].item, () => ganharBalas(a, quantosAoPegar(MUNICAO[a].caixa))])),   // munição de cada arma (armas.js)
+  'municao-metralhadora100': () => ganharBalas('metralhadora', quantosAoPegar(TORRE.compra)),   // prêmio da caixa grande: o mesmo tanto que a parede do GP vende
 };
 // granada avulsa (Carlos 15/12): sem a granada na mochila, ela entra num quadradinho; senão não dava pra jogar (só somava o número)
 function ganharGranadas(n) {
@@ -118,7 +118,7 @@ function abrirPainelBau(b) {
     const livres = [...Array(Q).keys()].filter(k => !usados.includes(k)), melhor = Math.max(...livres.map(longe)), op = livres.filter(k => longe(k) >= melhor - 1);
     usados.push(lugares[g.it] = op[Math.floor(Math.random() * op.length)]);
   }
-  let h = ''; for (let k = 0; k < Q; k++) { const g = grupos.find(g => lugares[g.it] === k); h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
+  let h = ''; for (let k = 0; k < Q; k++) { const g = grupos.find(g => lugares[g.it] === k); h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${armaDaMunicao(g.it) ? `<i class="nome">${MUNICAO[armaDaMunicao(g.it)].nome}</i>` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
   document.getElementById('itensBau').innerHTML = h;
 }
 elPainelBau.addEventListener('pointerdown', e => {
@@ -169,6 +169,6 @@ function desenharRoleta(b) {
   const f = R ? Math.max(0, Math.min(1, (R.t - SORTEIO.abrindo) / (SORTEIO.sobe - SORTEIO.abrindo))) : 1, img = imgIcone(IC[it] ? it : it.replace(/\d+$/, '')), sobe = f * 1.1 * m + Math.sin(T * 2.2) * 0.08 * m;
   const pulo = R && !R.premio ? Math.min(1, (R.t - R.trocou) / 0.12) : 1, s = 30 * (0.3 + 0.7 * f) * (0.8 + 0.2 * pulo) * (R && R.premio ? 1 + 0.15 * Math.min(1, (R.t - R.parou) * 6) : 1), cy = y - sobe;
   if (img && img.complete) ctx.drawImage(img, x - s / 2, cy - s / 2, s, s);
-  const n = { granada5: 5, municao100: 100, barricada12: 12 }[it];
+  const n = { granada5: 5, 'municao-metralhadora100': 100, barricada12: 12 }[it];
   if (n) { ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('x' + n, x + s / 2, cy + s / 2); ctx.fillStyle = '#ffe08a'; ctx.fillText('x' + n, x + s / 2, cy + s / 2); }
 }

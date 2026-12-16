@@ -23,7 +23,7 @@ function comecarPoder(z) {
 // moedas (Carlos 16/12): cada golpe ou tiro do jogador que acerta paga pelo tipo do zumbi (zumbis.js); quem morre sem nunca ter
 // apanhado do jogador (granada, metralhadora, explosão do Roberto, nuke) paga uma vez na morte, pra ninguém morrer de graça
 function pagarGolpe(z) {
-  const n = CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro; z.pago = true;
+  const n = (CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro) * (raf.dobroT > 0 ? 2 : 1); z.pago = true;   // Double Points (suprimentos.js): dobro
   moedas += n; elMoedas.textContent = moedas; if (!matandoTudo) popups.push({ x: z.x, y: z.y, txt: '+' + n, t: 0 });
 }
 function morrerZumbi(z, t = 0) {
