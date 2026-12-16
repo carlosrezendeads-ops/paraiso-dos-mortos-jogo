@@ -6,7 +6,7 @@
 const CFG = {
   metrosNaTela: 24,      // quantos metros cabem na largura da tela (deitada)
   alturaRafael: 2.13,    // altura do Rafael EM PÉ PARADO na tela, em metros (todas as folhas têm a mesma régua)
-  andar: 3.2, correr: 5.8, // m/s
+  andar: 3.68, correr: 6.67, // m/s (Carlos 16/12: +15% pros 3 personagens; era 3,2 e 5,8)
   raio: 0.3,             // raio do Rafael pra colisão (m)
   passo: 0.42,           // metros por quadro da animação (andando)
   passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)

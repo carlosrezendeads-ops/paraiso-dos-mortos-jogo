@@ -8,7 +8,7 @@
 'use strict';
 
 const LOJA = { parede: 0.3, paredes: 0.15, porta: 1.3,   // m; opacidade das paredes da frente com o Rafael dentro; m do vão da porta pra fora/dentro (zumbi)
-  libera: { 'paraiso-encanador': [1, 100], farmacia: [3, 500], 'bella-casa': [5, 1000], gp: [7, 2000] },   // corrente e cadeado; abre com [onda concluída, moedas] (Carlos 15/12). Loja fora da lista: aberta
+  libera: { 'paraiso-encanador': [2, 100], 'bella-casa': [3, 1000], farmacia: [4, 500], gp: [5, 2000] },   // corrente e cadeado; abre com [onda concluída, moedas] (Carlos 15/12; ondas mudadas 16/12). Loja fora da lista: aberta
   alturaCorrente: 2.4, aviso: 2.5,                          // m: altura das correntes na porta; distância da porta que mostra o aviso
   municao: { preco: 1000, perto: 2.2 } };                   // Carlos 15/12: parede do GP "MUNIÇÃO R$ 1000": perto dela, botão COMPRAR (moedas; distância em m)
 let LOJAS = [];
