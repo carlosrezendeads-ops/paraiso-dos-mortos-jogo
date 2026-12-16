@@ -3,12 +3,12 @@
 // a "casca" (chão + as 2 paredes do fundo, vistas por dentro) e os móveis (balcão, gôndolas, banheira), cada um uma figura
 // separada, pra o Rafael passar na frente ou atrás deles. Paredes e móveis são sólidos; os zumbis entram e saem pela porta.
 // Dados: assets/cena/interiores.json (squads/squad-jogos/rascunhos/mapa/interiores.py e interiores_grandes.py). Usa C, solidos, carregar, buscar (jogo.js).
-// Porta na fachada oeste (padrão) ou leste (farmácia: abre pro estacionamento). Loja feita de várias peças (GP, 'grupo'): as do telhado somem
+// Porta na fachada oeste (padrão), leste (farmácia: abre pro estacionamento) ou sul (Cacau Show: porta na lateral; porta.x = meio do vão). Loja feita de várias peças (GP, 'grupo'): as do telhado somem
 // e as da frente ('fantasmas') ficam a 15%. 'resto' = parte do prédio que fica fora da loja (estacionamento da farmácia), desenhada inteira.
 'use strict';
 
 const LOJA = { parede: 0.3, paredes: 0.15, porta: 1.3,   // m; opacidade das paredes da frente com o Rafael dentro; m do vão da porta pra fora/dentro (zumbi)
-  libera: { 'paraiso-encanador': [2, 100], 'bella-casa': [3, 1000], farmacia: [4, 500], gp: [5, 2000] },   // corrente e cadeado; abre com [onda concluída, moedas] (Carlos 15/12; ondas mudadas 16/12). Loja fora da lista: aberta
+  libera: { 'paraiso-encanador': [2, 100], 'bella-casa': [3, 1000], farmacia: [4, 500], gp: [5, 2000], 'cacau-show': [6, 3000] },   // corrente e cadeado; abre com [onda concluída, moedas] (Carlos 15/12; ondas mudadas 16/12; Cacau Show 16/12). Loja fora da lista: aberta
   alturaCorrente: 2.4, aviso: 2.5,                          // m: altura das correntes na porta; distância da porta que mostra o aviso
   municao: { preco: 1000, perto: 2.2 } };                   // Carlos 15/12: parede do GP "MUNIÇÃO R$ 1000": perto dela, botão COMPRAR (moedas; distância em m)
 let LOJAS = [];
@@ -17,6 +17,7 @@ const IMG_LOJA = {};   // arquivo -> imagem (baixa depois do JOGAR)
 async function carregarLojas() {   // antes do JOGAR: só o arquivo de dados (pequeno)
   try { LOJAS = (await buscar('assets/cena/interiores.json', 'json')).lojas; } catch (e) { LOJAS = []; }
   for (const l of LOJAS) {
+    l.porta.lado = l.porta.lado || 'oeste';   // sem lado no json = porta na fachada (oeste)
     if (l.grupo) {   // loja de várias peças: entra na lista no lugar da 1ª delas
       const ids = C.objetos.map((o, i) => o.grupo === l.grupo ? i : -1).filter(i => i >= 0);
       l.idx = ids.length ? ids[0] : -1; l.pecas = new Set(ids); l.fantasmas = ids.filter(i => l.frente.includes(C.objetos[i].nome));
@@ -26,24 +27,33 @@ async function carregarLojas() {   // antes do JOGAR: só o arquivo de dados (pe
   LOJAS = LOJAS.filter(l => l.idx >= 0);
 }
 const temLoja = nome => LOJAS.some(l => l.nome === nome);
-// a fachada da porta: x dela e pra que lado fica a rua (-1 = oeste, +1 = leste)
-const ladoPorta = l => l.porta.lado === 'leste' ? 1 : -1;
-const xPorta = l => l.porta.lado === 'leste' ? l.caixa[1] : l.caixa[0];
+// a fachada da porta: porta em x (oeste/leste, o vão corre em y) ou em y (sul/norte, o vão corre em x); lado = pra onde é a rua (+1 = leste/sul)
+const portaNoY = l => l.porta.lado === 'sul' || l.porta.lado === 'norte';
+const ladoPorta = l => l.porta.lado === 'leste' || l.porta.lado === 'sul' ? 1 : -1;
+const planoPorta = l => ({ oeste: l.caixa[0], leste: l.caixa[1], norte: l.caixa[2], sul: l.caixa[3] })[l.porta.lado];
+const meioPorta = l => portaNoY(l) ? l.porta.x : l.porta.y;
+// ponto a 'fora' m pra fora da fachada e 'ao' m ao longo dela (a partir do meio do vão) -> [x, y] do mundo
+const pontoDaPorta = (l, fora, ao = 0) => { const a = planoPorta(l) + ladoPorta(l) * fora, b = meioPorta(l) + ao; return portaNoY(l) ? [b, a] : [a, b]; };
+// o ponto p visto da porta: [quanto está pra fora da fachada, quanto está ao longo dela a partir do meio do vão]
+const relPorta = (l, p) => { const [u, v] = portaNoY(l) ? [p.y, p.x] : [p.x, p.y]; return [(u - planoPorta(l)) * ladoPorta(l), v - meioPorta(l)]; };
 function solidosDasLojas() {   // 4 paredes (a da fachada com o vão da porta) + móveis
   for (const l of LOJAS) {
-    const [x0, x1, y0, y1] = l.caixa, p = LOJA.parede, a = l.porta.y - l.porta.largura / 2, b = l.porta.y + l.porta.largura / 2;
-    const [fa, fb] = ladoPorta(l) < 0 ? [x0, x0 + p] : [x1 - p, x1], [ca, cb] = ladoPorta(l) < 0 ? [x1 - p, x1] : [x0, x0 + p];   // fachada e parede do fundo
-    solidos.push({ caixa: [x0, x1, y0, y0 + p] }, { caixa: [x0, x1, y1 - p, y1] }, { caixa: [ca, cb, y0, y1] },
-                 { caixa: [fa, fb, y0, a] }, { caixa: [fa, fb, b, y1] });
+    const [x0, x1, y0, y1] = l.caixa, p = LOJA.parede, a = meioPorta(l) - l.porta.largura / 2, b = meioPorta(l) + l.porta.largura / 2;
+    const paredes = { oeste: [x0, x0 + p, y0, y1], leste: [x1 - p, x1, y0, y1], norte: [x0, x1, y0, y0 + p], sul: [x0, x1, y1 - p, y1] };
+    for (const [lado, c] of Object.entries(paredes)) {
+      if (lado !== l.porta.lado) { solidos.push({ caixa: c }); continue; }
+      const [c0, c1] = portaNoY(l) ? [[c[0], a, c[2], c[3]], [b, c[1], c[2], c[3]]] : [[c[0], c[1], c[2], a], [c[0], c[1], b, c[3]]];
+      solidos.push({ caixa: c0 }, { caixa: c1 });
+      l.tranca = { caixa: portaNoY(l) ? [a, b, c[2], c[3]] : [c[0], c[1], a, b] };   // o vão da porta, enquanto está trancada (trancarLojas)
+    }
     for (const m of l.moveis) solidos.push({ caixa: m.caixa, baixo: /balcao|caida|checkout|ilha|carrinho|banheira/.test(m.tipo) });   // baixo: bala e visão passam por cima (armas.js linhaLivre)
     for (const c of l.solidos || []) solidos.push({ caixa: c });   // paredes de fora da loja (laterais do estacionamento da farmácia)
-    l.tranca = { caixa: [fa, fb, a, b] };   // o vão da porta, enquanto está trancada (trancarLojas)
   }
 }
 // trancada até o jogador pagar na porta (depois de concluir a onda dela); morreu: tranca de novo (salvar.js)
 const trancada = l => !!LOJA.libera[l.nome] && !l.aberta;
 const elDestrancar = document.getElementById('btDestrancar');
-const portaPerto = () => LOJAS.find(l => { const fora = (raf.x - xPorta(l)) * ladoPorta(l); return trancada(l) && Math.abs(raf.y - l.porta.y) < l.porta.largura / 2 + 1 && fora > 0 && fora < LOJA.aviso; });
+const portaPerto = () => LOJAS.find(l => { const [fora, ao] = relPorta(l, raf); return trancada(l) && Math.abs(ao) < l.porta.largura / 2 + 1 && fora > 0 && fora < LOJA.aviso; });
 const podeAbrir = l => { const [n, custo] = LOJA.libera[l.nome]; return onda.n > n && moedas >= custo; };
 function trancarLojas() {   // a cada quadro (jogo.js): a parede do vão e o botão de abrir
   for (const l of LOJAS) {
@@ -63,16 +73,16 @@ const carregarLojasDepois = () => Promise.all([...LOJAS.flatMap(l => [l.casca, l
   try { IMG_LOJA[d.arq] = await carregar('assets/cena/' + d.arq); } catch (e) {}
 }));
 // em que loja está o ponto (o vão da porta conta como fora)
-const lojaDe = p => LOJAS.find(l => { const pd = ladoPorta(l) < 0 ? LOJA.parede : 0, pf = LOJA.parede - pd;
-  return p.x > l.caixa[0] + pd && p.x < l.caixa[1] - pf && p.y > l.caixa[2] && p.y < l.caixa[3]; });
+const lojaDe = p => LOJAS.find(l => { const [x0, x1, y0, y1] = l.caixa, s = l.porta.lado, q = lado => s === lado ? LOJA.parede : 0;
+  return p.x > x0 + q('oeste') && p.x < x1 - q('leste') && p.y > y0 + q('norte') && p.y < y1 - q('sul'); });
 const lojaPronta = l => l && [l.casca, l.paredes, l.resto].every(d => !d || IMG_LOJA[d.arq]);
 
 // zumbi correndo atrás de quem está em outro lado da parede: vai pela porta (de fora: chega na frente da porta e entra)
 function passagem(z, alvo) {
   const lz = lojaDe(z), la = lojaDe({ x: alvo[0], y: alvo[1] });
   if (lz === la) return alvo;
-  const l = lz || la, py = l.porta.y, X = xPorta(l), s = ladoPorta(l), naPorta = Math.abs(z.y - py) < l.porta.largura / 2 - 0.3;
-  const fora = [X + s * LOJA.porta, py], dentro = [X - s * LOJA.porta, py], d = (z.x - X) * s;   // d: quanto está pra fora da fachada
+  const l = lz || la, [d, ao] = relPorta(l, z), naPorta = Math.abs(ao) < l.porta.largura / 2 - 0.3;   // d: quanto está pra fora da fachada
+  const fora = pontoDaPorta(l, LOJA.porta), dentro = pontoDaPorta(l, -LOJA.porta);
   if (lz) return naPorta && d > -LOJA.porta - 0.3 ? fora : dentro;   // saindo: vai até a porta e passa
   return naPorta && d < LOJA.porta + 0.3 ? dentro : fora;            // entrando
 }
@@ -91,25 +101,25 @@ function figurasDaLoja(l, pos) {
 // porta (logo depois do desenho do prédio): trancada = correntes com cadeado deitadas no plano da fachada;
 // aberta = o vão fica preto, mostrando que abriu (Carlos 09/12)
 // GP (porta embaixo da cobertura solar) e farmácia (porta do lado que a câmera não vê): as correntes vão por cima de tudo, com o jogador perto
-const portaEscondida = l => l.grupo || ladoPorta(l) > 0;
+const portaEscondida = l => l.grupo || l.porta.lado === 'leste' || l.porta.lado === 'norte';
 function correntesPorCima() {   // depois de todos os objetos (jogo.js)
-  for (const l of LOJAS) if (portaEscondida(l) && trancada(l) && Math.hypot(raf.x - xPorta(l), raf.y - l.porta.y) < 10) { ctx.globalAlpha = 1; desenharPorta(l, true); }
+  for (const l of LOJAS) if (portaEscondida(l) && trancada(l) && Math.hypot(raf.x - pontoDaPorta(l, 0)[0], raf.y - pontoDaPorta(l, 0)[1]) < 10) { ctx.globalAlpha = 1; desenharPorta(l, true); }
 }
 function desenharPorta(l, porCima = false) {
   if (!LOJA.libera[l.nome] || (portaEscondida(l) && !porCima)) return;   // loja sem cadeado; porta escondida: só pelo correntesPorCima
-  const x = xPorta(l) + ladoPorta(l) * 0.05, a = l.porta.y - l.porta.largura / 2, b = a + l.porta.largura, H = LOJA.alturaCorrente;
+  const w = l.porta.largura, A = pontoDaPorta(l, 0.05, -w / 2), B = pontoDaPorta(l, 0.05, w / 2), H = LOJA.alturaCorrente;
   if (!trancada(l)) {
-    const q = [telaDe(x, a, 0), telaDe(x, b, 0), telaDe(x, b, H), telaDe(x, a, H)];
+    const q = [telaDe(...A, 0), telaDe(...B, 0), telaDe(...B, H), telaDe(...A, H)];
     ctx.fillStyle = '#050506'; ctx.beginPath(); ctx.moveTo(...q[0]); for (const p of q.slice(1)) ctx.lineTo(...p); ctx.closePath(); ctx.fill(); return;
   }
   const im = IMG_LOJA['correntes.webp']; if (!im) return;
-  const [ox, oy] = telaDe(x, a, H), u = l.porta.largura / im.width, v = H / im.height;   // m por px da imagem: largura ao longo de y, altura pra baixo
-  ctx.save(); ctx.transform(EY[0] * u, EY[1] * u, -EZ[0] * v, -EZ[1] * v, ox, oy); ctx.drawImage(im, 0, 0); ctx.restore();
+  const [ox, oy] = telaDe(...A, H), u = w / im.width, v = H / im.height, E = portaNoY(l) ? EX : EY;   // m por px da imagem: largura ao longo da fachada, altura pra baixo
+  ctx.save(); ctx.transform(E[0] * u, E[1] * u, -EZ[0] * v, -EZ[1] * v, ox, oy); ctx.drawImage(im, 0, 0); ctx.restore();
 }
 // perto da porta trancada (sem dar pra abrir ainda): "Requer onda N concluída + X moedas"
 function avisoDaTranca() {
   const l = portaPerto(); if (!l || podeAbrir(l)) return;
-  const [n, custo] = LOJA.libera[l.nome], [x, y] = telaDe(xPorta(l), l.porta.y, LOJA.alturaCorrente + 0.6), txt = `Requer onda ${n} concluída + ${custo} moedas`;
+  const [n, custo] = LOJA.libera[l.nome], [x, y] = telaDe(...pontoDaPorta(l, 0), LOJA.alturaCorrente + 0.6), txt = `Requer onda ${n} concluída + ${custo} moedas`;
   ctx.font = `bold ${Math.round(0.5 * C.px_por_metro)}px system-ui, sans-serif`; ctx.textAlign = 'center';
   ctx.lineWidth = 4; ctx.strokeStyle = '#000c'; ctx.strokeText(txt, x, y); ctx.fillStyle = '#ffd34a'; ctx.fillText(txt, x, y);
 }

@@ -1303,6 +1303,131 @@
      ]
     }
    ]
+  },
+  {
+   "nome": "cacau-show",
+   "caixa": [
+    3.9,
+    6.9,
+    -12.8,
+    -8.0
+   ],
+   "porta": {
+    "lado": "sul",
+    "x": 4.9,
+    "largura": 1.2
+   },
+   "luz_raio": 5,
+   "casca": {
+    "arq": "interior-cacau-casca.webp",
+    "x": 3148,
+    "y": 2589,
+    "w": 303,
+    "h": 294
+   },
+   "contorno": [
+    [
+     3148.8,
+     2754.9
+    ],
+    [
+     3334.1,
+     2883.3
+    ],
+    [
+     3450.1,
+     2803.0
+    ],
+    [
+     3450.1,
+     2717.7
+    ],
+    [
+     3264.8,
+     2589.3
+    ],
+    [
+     3148.8,
+     2669.6
+    ]
+   ],
+   "luz": [
+    3353.4,
+    2843.2
+   ],
+   "paredes": {
+    "arq": "interior-cacau-paredes.webp",
+    "x": 3148,
+    "y": 2673,
+    "w": 283,
+    "h": 211
+   },
+   "resto": {
+    "arq": "interior-cacau-resto.webp",
+    "x": 3122,
+    "y": 2687,
+    "w": 309,
+    "h": 226
+   },
+   "solidos": [],
+   "moveis": [
+    {
+     "tipo": "estante-fundo",
+     "arq": "interior-cacau-estante-fundo.webp",
+     "x": 3180,
+     "y": 2625,
+     "w": 102,
+     "h": 140,
+     "caixa": [
+      4.3,
+      6.5,
+      -12.5,
+      -12.05
+     ]
+    },
+    {
+     "tipo": "vitrine",
+     "arq": "interior-cacau-vitrine.webp",
+     "x": 3266,
+     "y": 2684,
+     "w": 81,
+     "h": 87,
+     "caixa": [
+      5.9,
+      6.6,
+      -11.6,
+      -10.2
+     ]
+    },
+    {
+     "tipo": "expositor",
+     "arq": "interior-cacau-expositor.webp",
+     "x": 3354,
+     "y": 2712,
+     "w": 54,
+     "h": 94,
+     "caixa": [
+      5.9,
+      6.6,
+      -9.6,
+      -8.9
+     ]
+    },
+    {
+     "tipo": "expositor-caido",
+     "arq": "interior-cacau-expositor-caido.webp",
+     "x": 3220,
+     "y": 2737,
+     "w": 77,
+     "h": 68,
+     "caixa": [
+      4.25,
+      5.05,
+      -11.8,
+      -10.6
+     ]
+    }
+   ]
   }
  ]
 }

@@ -392,6 +392,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  pagarGolpe(alvo);   // moedas por golpe (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)
   const limpo = T.poder === 'explode' && !T.chefe && !alvo.correndo && (critico || (arma.mult || 0) >= 3 || (combo && Math.random() < (CB.robertoLimpo || 0)));
   if (limpo) alvo.dano = 1;

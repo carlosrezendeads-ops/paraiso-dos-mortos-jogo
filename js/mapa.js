@@ -48,7 +48,7 @@ function desenharMapa(dt) {
       const [x, y] = naTela(b.x, b.y), p = 0.5 + 0.5 * Math.sin(performance.now() / 250);
       g.fillStyle = '#ffd23a'; g.shadowColor = '#ffe27a'; g.shadowBlur = (6 + 10 * p) * s / 2; g.beginPath(); g.arc(x, y, (2 + 0.7 * p) * s, 0, 7); g.fill(); g.shadowBlur = 0;
     }
-    for (const l of LOJAS) if (LOJA.libera[l.nome]) cadeadoNoMapa(g, ...naTela(xPorta(l) - ladoPorta(l) * 2, l.porta.y), 3.2 * s, !trancada(l));   // lojas com cadeado (lojas.js), logo pra dentro da porta
+    for (const l of LOJAS) if (LOJA.libera[l.nome]) cadeadoNoMapa(g, ...naTela(...pontoDaPorta(l, -2)), 3.2 * s, !trancada(l));   // lojas com cadeado (lojas.js), logo pra dentro da porta
     // Rafael: bolinha azul + setinha azul na frente, pra onde ele está virado (dir 0 baixo ... 4 cima; espelho = lado esquerdo)
     const [x, y] = naTela(raf.x, raf.y), a = raf.dir * Math.PI / 4, ux = Math.sin(a) * (raf.espelho ? -1 : 1), uy = Math.cos(a), R = 2.4 * s;
     g.fillStyle = '#2f8cff'; g.strokeStyle = '#0b2a66'; g.lineWidth = 0.6 * s;

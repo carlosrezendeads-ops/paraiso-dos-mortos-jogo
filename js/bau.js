@@ -18,7 +18,8 @@ baus.push(
   { x: 40.5, y: 34.9, bau: true, aberto: false, loja: 'gp', itens: ['calibre12', 'sanduiche', 'granada1', 'metralhadora'] },
   { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao', 'kit', 'barricada12'] },
   { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
-  { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] });
+  { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] },
+  { x: 4.6, y: -10.1, bau: true, aberto: false, loja: 'cacau-show', itens: ['metralhadora', 'kit', 'kit', 'municao', 'granada1'] });   // Carlos 16/12: 1 caixa na Cacau Show (itens assumidos: a loja mais cara)
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
   municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },

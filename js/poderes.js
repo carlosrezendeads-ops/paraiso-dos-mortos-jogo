@@ -20,8 +20,14 @@ function comecarPoder(z) {
   Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
   tocarSom('zataque', 0.9, z);
 }
+// moedas (Carlos 16/12): cada golpe ou tiro do jogador que acerta paga pelo tipo do zumbi (zumbis.js); quem morre sem nunca ter
+// apanhado do jogador (granada, metralhadora, explosão do Roberto, nuke) paga uma vez na morte, pra ninguém morrer de graça
+function pagarGolpe(z) {
+  const n = CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro; z.pago = true;
+  moedas += n; elMoedas.textContent = moedas; if (!matandoTudo) popups.push({ x: z.x, y: z.y, txt: '+' + n, t: 0 });
+}
 function morrerZumbi(z, t = 0) {
-  if (z.estado !== 'morto') { moedas += CFG.moedasPorZumbi; elMoedas.textContent = moedas; if (!matandoTudo) popups.push({ x: z.x, y: z.y, txt: '+' + CFG.moedasPorZumbi, t: 0 }); }
+  if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {
