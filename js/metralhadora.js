@@ -1,9 +1,10 @@
 // Paraíso dos Mortos — METRALHADORA AUTOMÁTICA (Carlos 15/12): fica no chão, em cima de pallets, e atira sozinha no zumbi MAIS PERTO dela.
-// Na mão + botão de atacar: coloca na frente do personagem. Cada tiro joga o zumbi 1 m pra trás (TORRE.recuo, em metros do mundo:
+// Na mão: segura o botão de atacar, o dedo escolhe onde ela fica (igual à barricada), solta = coloca. Cada tiro joga o zumbi 1 m pra trás (TORRE.recuo, em metros do mundo:
 // 1 m = C.px_por_metro px na tela). Zumbi simples (João, Maria, menino, magro) morre com 2 tiros, 20% das vezes com 1 só;
-// grávida 2; Roberto 3; bebê 3. Tem muita bala, mas acaba: perto dela, o botão RECARREGA com a munição do jogador
+// grávida 2; Roberto 3; bebê 3. Tem muita bala, mas acaba: tocar nela abre o quadro MUNIÇÃO pra carregar com a munição do jogador
 // (a mesma das caixas de onda e da parede de munição do GP).
-// Desenho: assets/objetos/metralhadora (ferramentas/recortar_metralhadora.py), cano pra baixo-esquerda; alvo à direita = espelhado.
+// Desenho: assets/objetos/metralhadora (ferramentas/recortar_metralhadora.py): a base parada e o cano em 8 direções na tela (5 desenhadas,
+// as 3 da direita espelhadas). O cano vai girando até o alvo (TORRE.giro) e só atira virado pra ele.
 // Usa raf, inv, ARMAS, ZTIPOS, solidos, zumbis, municao, muros (barricada.js), telaDe, ctx, C, EZ...
 'use strict';
 
@@ -20,45 +21,92 @@ const TORRE = {
   lado: 0.9,         // m: o quadrado dos pallets no chão (bloqueia o zumbi e o jogador)
   altura: 2,         // m do chão ao topo da luz vermelha (escala do desenho; pallets na altura do joelho)
   dist: 1.3,         // m do personagem até onde ela fica
-  perto: 1.4,        // m: perto assim o botão recarrega
+  perto: 1.6,        // m: perto assim o botão de atacar abre o quadro MUNIÇÃO
+  alcanceToque: 3,   // m: tocar nela na tela abre o quadro, com o personagem até essa distância
   clarao: 0.07,      // s do clarão na boca do cano
+  giro: 9,           // rad/s que o cano gira (uma volta inteira em ~0,7 s)
+  mira: 0.4,         // rad: virado até essa diferença pro alvo, já atira
   compra: 100,       // balas que a parede de munição do GP vende pra ela (mesmo preço da da pistola), assumido
 };
 let metralhadoras = 0;       // quantas o jogador tem pra colocar
-const torres = [];           // colocadas: { x, y, balas, t, alvo, clarao, espelho, solido }
+const torres = [];           // colocadas: { x, y, balas, t, alvo, clarao, ang (pra onde o cano aponta, ângulo na tela), solido }
 let FOLTORRE = null;
 const carregarTorre = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/metralhadora.json', 'json'), carregar(`assets/objetos/metralhadora.${EXT_DESENHO}`)]); FOLTORRE = { spr, img, pronto: {} }; } catch (e) {} };
 
 const caixaDaTorre = (x, y) => { const a = TORRE.lado / 2; return [x - a, x + a, y - a, y + a]; };
 function ganharMetralhadoras(n) { metralhadoras += n; mostrarMunicao(); porNaMochila('metralhadora'); }
 
-// botão de atacar com ela na mão (jogo.js): põe na frente, se couber (não em parede, barricada, outra metralhadora ou zumbi)
-function colocarTorre() {
-  if (metralhadoras <= 0) return;
-  const [fx, fy] = frenteDoRafael(), x = raf.x + fx * TORRE.dist, y = raf.y + fy * TORRE.dist, c = caixaDaTorre(x, y);
-  const perto = (p, r) => Math.hypot(Math.max(c[0], Math.min(p.x, c[1])) - p.x, Math.max(c[2], Math.min(p.y, c[3])) - p.y) < r;
-  const bate = solidos.some(s => s.caixa ? sobrepoeCaixa(c, s.caixa, 0) : s.ponto && perto({ x: s.ponto[0], y: s.ponto[1] }, s.ponto[2]));
-  if (bate || dentroDeSolido(x, y) || zumbis.some(z => z.estado !== 'morto' && perto(z, ZCFG.raio)))
-    return popups.push({ x: raf.x, y: raf.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' });
-  const t = { x, y, balas: TORRE.carga, t: 0, alvo: null, clarao: 0, espelho: false }; t.solido = { caixa: c, baixo: true, torre: t };
+// mirando (granada.js, igual à barricada): o dedo escolhe pra que lado ela fica, na frente do personagem; a base fica sempre igual
+const angTela = (fx, fy) => Math.atan2(fx * EX[1] + fy * EY[1], fx * EX[0] + fy * EY[0]);   // direção no mundo -> ângulo na tela
+function posicionarTorre(M) { M.bx = raf.x + M.fx * TORRE.dist; M.by = raf.y + M.fy * TORRE.dist; M.ok = cabeTorre(M.bx, M.by); }
+// cabe aqui? não em parede/móvel, barricada, outra metralhadora, zumbi ou em cima do personagem
+function cabeTorre(x, y) {
+  const c = caixaDaTorre(x, y), perto = (p, r) => Math.hypot(Math.max(c[0], Math.min(p.x, c[1])) - p.x, Math.max(c[2], Math.min(p.y, c[3])) - p.y) < r;
+  if (solidos.some(s => s.caixa ? sobrepoeCaixa(c, s.caixa, 0) : s.ponto && perto({ x: s.ponto[0], y: s.ponto[1] }, s.ponto[2])) || dentroDeSolido(x, y)) return false;
+  return !perto(raf, CFG.raio) && !zumbis.some(z => z.estado !== 'morto' && perto(z, ZCFG.raio));
+}
+// soltou o botão (granada.js): coloca
+function colocarTorre(M) {
+  if (metralhadoras <= 0 || !M.ok) { if (M && !M.ok) popups.push({ x: raf.x, y: raf.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' }); return; }
+  const t = { x: M.bx, y: M.by, balas: TORRE.carga, t: 0, alvo: null, clarao: 0, ang: angTela(M.fx, M.fy) }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t };
   torres.push(t); solidos.push(t.solido); tocarSom('chute', 0.8, t, 0.6); tremor = Math.max(tremor, 0.08);
   metralhadoras--; mostrarMunicao();
   if (metralhadoras <= 0) { const i = inv.indexOf('metralhadora'); if (i >= 0) inv[i] = null; if (raf.naMao === 'metralhadora') raf.naMao = null; desenharMochila(); }
 }
+// a metralhadora fantasma da mira: meio apagada, com o chão verde (cabe) ou vermelho (não cabe) — jogo.js
+function desenharMiraTorre() {
+  if (!mira || !mira.torre || mira.bx === undefined) return;
+  const c = caixaDaTorre(mira.bx, mira.by), p = [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]].map(([a, b]) => telaDe(a, b));
+  ctx.save(); ctx.globalAlpha = 0.4; ctx.fillStyle = mira.ok ? '#7dff6a' : '#ff4a3a'; ctx.beginPath(); p.forEach(([a, b], i) => i ? ctx.lineTo(a, b) : ctx.moveTo(a, b)); ctx.closePath(); ctx.fill(); ctx.restore();
+  ctx.save(); ctx.globalAlpha = 0.55; desenharTorre({ x: mira.bx, y: mira.by, balas: TORRE.carga, clarao: 0, ang: angTela(mira.fx, mira.fy), fantasma: true }); ctx.restore();
+}
 
-// recarregar (jogo.js, botão de atacar): perto de uma que não está cheia e com munição na mochila
-const torrePraRecarregar = () => municao > 0 && !zumbiMaisPerto(1.5) ? torres.find(t => t.balas < TORRE.carga && Math.hypot(t.x - raf.x, t.y - raf.y) < TORRE.perto) : null;
-function recarregarTorre(t) {
-  const n = Math.min(municao, TORRE.carga - t.balas); if (n <= 0) return;
-  municao -= n; t.balas += n; mostrarMunicao(); tocarSom('chute', 0.6, t, 1.3);
-  popups.push({ x: t.x, y: t.y, txt: `+${n} balas`, t: 0, cor: '#7dff6a' });
+// CARREGAR (Carlos 15/12): tocar nela (ou o botão de atacar perto dela) abre o quadro MUNIÇÃO. Toca na sua munição, depois no quadradinho
+// da metralhadora (vazio ou com bala): entra até encher (TORRE.carga) e o que sobra fica com o jogador.
+const elPainelTorre = document.getElementById('painelTorre'), elSlotTorre = document.getElementById('slotTorre'), elSuaMunicao = document.getElementById('suaMunicao');
+let torreAberta = null, municaoNaMao = false;
+const torrePerto = () => torres.find(t => Math.hypot(t.x - raf.x, t.y - raf.y) < TORRE.perto);
+function abrirPainelTorre(t) {
+  torreAberta = t; municaoNaMao = false; elPainelTorre.classList.toggle('aberto', !!t); if (t) mostrarPainelTorre();
+}
+function mostrarPainelTorre() {
+  const t = torreAberta, ic = `<img src="${IC.municao}" alt="">`;
+  elSlotTorre.innerHTML = t.balas > 0 ? `${ic}<b class="qtd">${t.balas}</b>` : '';
+  elSuaMunicao.innerHTML = municao > 0 ? `${ic}<b class="qtd">${municao}</b>` : '';
+  elSuaMunicao.classList.toggle('escolhido', municaoNaMao);
+  document.getElementById('cheioTorre').style.width = (100 * t.balas / TORRE.carga) + '%';
+  document.getElementById('balasTorre').textContent = t.balas > 0 ? `${t.balas} / ${TORRE.carga}` : 'SEM MUNIÇÃO';
+  document.getElementById('dicaTorre').textContent = !municao ? 'Você não tem munição (caixas de onda ou parede do GP)'
+    : t.balas >= TORRE.carga ? 'Está cheia' : municaoNaMao ? 'Agora toque no quadradinho da metralhadora' : 'Toque na sua munição';
+}
+elPainelTorre.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (e.target.id === 'fecharTorre' || e.target === elPainelTorre) return abrirPainelTorre(null);
+  const t = torreAberta; if (!t) return;
+  if (e.target.closest('#suaMunicao')) municaoNaMao = municao > 0 && !municaoNaMao;
+  else if (e.target.closest('#slotTorre') && municaoNaMao) {
+    const n = Math.min(municao, TORRE.carga - t.balas);   // até encher; o resto continua com o jogador
+    if (n > 0) { municao -= n; t.balas += n; mostrarMunicao(); tocarSom('chute', 0.6, null, 1.3); popups.push({ x: t.x, y: t.y, txt: `+${n} balas`, t: 0, cor: '#7dff6a' }); }
+    municaoNaMao = false;
+  }
+  mostrarPainelTorre();
+});
+// tocou na tela em cima de uma metralhadora (jogo.js): longe = avisa pra chegar perto; perto = abre o quadro
+function tocouNaTorre(cx, cy) {
+  if (!FOLTORRE) return false;
+  const wx = cam.x + (cx * dpr - W / 2) / zoom, wy = cam.y + (cy * dpr - H / 2) / zoom;   // ponto da tela -> px do cenário
+  const t = torres.find(t => { const [q, esp] = quadroDaTorre(t.ang), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y); return wx > x - I.pe[0] && wx < x - I.pe[0] + I.cv.width && wy > y - I.pe[1] && wy < y + 4; });
+  if (!t) return false;
+  if (Math.hypot(t.x - raf.x, t.y - raf.y) > TORRE.alcanceToque) popups.push({ x: raf.x, y: raf.y, txt: 'chegue mais perto', t: -0.4, cor: '#ffd34a' });
+  else abrirPainelTorre(t);
+  return true;
 }
 
 // a cada quadro: mira no mais perto e atira
 function atualizarTorres(dt) {
   for (const t of torres) {
     if (t.clarao > 0) t.clarao -= dt;
-    t.t -= dt; if (t.t > 0) continue;
+    t.t -= dt;
     let alvo = null, melhor = TORRE.alcance;
     for (const z of zumbis) {
       if (!apanhavel(z)) continue;
@@ -66,9 +114,11 @@ function atualizarTorres(dt) {
       if (d < melhor && linhaLivre(t.x, t.y, z.x, z.y)) { melhor = d; alvo = z; }
     }
     t.alvo = alvo; if (!alvo) continue;
+    const falta = Math.atan2(Math.sin(angTela(alvo.x - t.x, alvo.y - t.y) - t.ang), Math.cos(angTela(alvo.x - t.x, alvo.y - t.y) - t.ang));   // -pi..pi
+    t.ang += Math.sign(falta) * Math.min(Math.abs(falta), TORRE.giro * dt);   // gira até ele
+    if (Math.abs(falta) > TORRE.mira || t.t > 0) { t.t = Math.max(t.t, 0); continue; }   // ainda virando ou esperando o próximo tiro
     if (t.balas <= 0) { t.t = 1; tocarSom('vazio', 0.5, t); continue; }   // acabou a bala: só estala (e a luz pisca: desenharTorre)
     t.t = TORRE.cadencia; t.balas--; t.clarao = TORRE.clarao;
-    t.espelho = telaDe(alvo.x, alvo.y)[0] > telaDe(t.x, t.y)[0];
     tocarSom('tiro', 0.55, t, 1.15);
     tiroDaTorre(t, alvo);
   }
@@ -88,34 +138,39 @@ function tiroDaTorre(t, z) {
   }
 }
 
-// desenho: a imagem grande reduzida uma vez pro tamanho da tela (normal e espelhada), não a cada quadro (regra 4)
-function imagemDaTorre(espelho) {
-  const F = FOLTORRE, k = TORRE.altura * -EZ[1] / F.spr.altura, chave = (espelho ? 'e' : 'n') + k.toFixed(4);
+// qual desenho pra cada direção na tela (8 setores de 45°, 0 = direita, sentido horário): [quadro, espelhado]
+const SETOR_TORRE = [[2, true], [0, true], [1, false], [0, false], [2, false], [3, false], [4, false], [3, true]];
+const quadroDaTorre = ang => { const [q, e] = SETOR_TORRE[((Math.round(ang / (Math.PI / 4)) % 8) + 8) % 8]; return [Math.min(q, FOLTORRE.spr.quadros.length - 1), e]; };
+// desenho: a imagem grande reduzida uma vez pro tamanho da tela (cada direção, normal e espelhada), não a cada quadro (regra 4)
+function imagemDaTorre(q, espelho) {
+  const F = FOLTORRE, Q = F.spr.quadros[q], k0 = TORRE.altura * -EZ[1] / F.spr.altura, k = k0 / Q.escala, chave = q + (espelho ? 'e' : 'n') + k0.toFixed(4);
   if (!F.pronto[chave]) {
-    const w = Math.ceil(F.spr.quadro[0] * k), h = Math.ceil(F.spr.quadro[1] * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; if (espelho) { g.translate(w, 0); g.scale(-1, 1); } g.drawImage(F.img, 0, 0, w, h);
-    const px = espelho ? w - F.spr.pe[0] * k : F.spr.pe[0] * k, bx = espelho ? w - F.spr.boca[0] * k : F.spr.boca[0] * k;
-    F.pronto[chave] = { cv, pe: [px, F.spr.pe[1] * k], boca: [bx - px, (F.spr.boca[1] - F.spr.pe[1]) * k], luz: [(espelho ? w - F.spr.luz[0] * k : F.spr.luz[0] * k) - px, (F.spr.luz[1] - F.spr.pe[1]) * k] };
+    const [QW, QH] = F.spr.quadro, w = Math.ceil(QW * k), h = Math.ceil(QH * k), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; if (espelho) { g.translate(w, 0); g.scale(-1, 1); }
+    g.drawImage(F.img, q * QW, 0, QW, QH, 0, 0, w, h);
+    const X = p => espelho ? w - p[0] * k : p[0] * k, pe = [X(Q.pe), Q.pe[1] * k], rel = p => p && [X(p) - pe[0], p[1] * k - pe[1]];
+    F.pronto[chave] = { cv, pe, boca: rel(Q.boca), luz: rel(Q.luz) };
   }
   return F.pronto[chave];
 }
 function desenharTorre(t) {
   if (!FOLTORRE) return;
-  const I = imagemDaTorre(t.espelho), [x, y] = telaDe(t.x, t.y);
+  const [q, esp] = quadroDaTorre(t.ang), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y);
   ctx.drawImage(I.cv, x - I.pe[0], y - I.pe[1]);
-  if (t.clarao > 0) {   // clarão na boca do cano
+  if (t.clarao > 0 && I.boca) {   // clarão na boca do cano
     const bx = x + I.boca[0], by = y + I.boca[1], r = 7 + Math.random() * 4;
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(bx, by, 0, bx, by, r);
     g.addColorStop(0, 'rgba(255,250,200,1)'); g.addColorStop(0.4, 'rgba(255,190,60,0.8)'); g.addColorStop(1, 'rgba(255,120,0,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.restore();
   }
-  if (t.balas <= 0 && Math.floor(performance.now() / 300) % 2) {   // sem bala: a luz vermelha pisca
+  if (t.balas <= 0 && I.luz && Math.floor(performance.now() / 300) % 2) {   // sem bala: a luz vermelha pisca
     const lx = x + I.luz[0], ly = y + I.luz[1];
     ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(lx, ly, 0, lx, ly, 9);
     g.addColorStop(0, 'rgba(255,80,60,0.9)'); g.addColorStop(1, 'rgba(255,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 7); ctx.fill(); ctx.restore();
   }
+  if (t.fantasma) return;
   // balas que sobram, em cima dela
-  const tx = x, ty = y - I.pe[1] - 4, txt = t.balas > 0 ? String(t.balas) : 'SEM BALA';
+  const tx = x, ty = y - I.pe[1] - 4, txt = t.balas > 0 ? String(t.balas) : 'SEM MUNIÇÃO';
   ctx.save(); ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)'; ctx.strokeText(txt, tx, ty);
   ctx.fillStyle = t.balas > 0 ? '#ffe08a' : '#ff6a5a'; ctx.fillText(txt, tx, ty); ctx.restore();
 }
@@ -124,5 +179,5 @@ const chaveDaTorre = t => t.y - t.x;
 function restaurarTorres(lista) {
   for (const t of torres) { const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1); }
   torres.length = 0;
-  for (const g of lista) { const t = { x: g.x, y: g.y, balas: g.balas, t: 0, alvo: null, clarao: 0, espelho: false }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t }; torres.push(t); solidos.push(t.solido); }
+  for (const g of lista) { const t = { x: g.x, y: g.y, balas: g.balas, t: 0, alvo: null, clarao: 0, ang: g.ang ?? angTela(-1, 0) }; t.solido = { caixa: caixaDaTorre(t.x, t.y), baixo: true, torre: t }; torres.push(t); solidos.push(t.solido); }
 }

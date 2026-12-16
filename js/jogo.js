@@ -250,6 +250,7 @@ addEventListener('keyup', e => { teclas.delete(e.code); if (e.code === 'Space') 
 addEventListener('blur', () => teclas.clear());
 const joy = { id: null, x0: 0, y0: 0, dx: 0, dy: 0 }, elJoy = document.getElementById('joy'), RJ = 55;
 tela.addEventListener('pointerdown', e => {
+  if (!pausado() && tocouNaTorre(e.clientX, e.clientY)) return;   // tocou na metralhadora: quadro MUNIÇÃO (metralhadora.js)
   if (joy.id !== null || e.clientX > innerWidth * 0.55) return;
   joy.id = e.pointerId; joy.x0 = e.clientX; joy.y0 = e.clientY; joy.dx = joy.dy = 0;
   elJoy.style.left = e.clientX + 'px'; elJoy.style.top = e.clientY + 'px'; elJoy.style.display = 'block';
@@ -315,13 +316,12 @@ let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
   if (raf.morto || pausado()) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length) || muroPraConsertar()) return;   // perto da cerca ou de barricada quebrada (barricada.js): martela (segurando)
-  const tr = torrePraRecarregar(); if (tr) return recarregarTorre(tr);   // perto da metralhadora sem bala cheia: recarrega (metralhadora.js)
+  const tr = !armaNaMao().torre && !zumbiMaisPerto(1.5) && torrePerto(); if (tr) return abrirPainelTorre(tr);   // colado na metralhadora e sem zumbi em cima: quadro MUNIÇÃO (metralhadora.js)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
   if (raf.soco || raf.chute || raf.comendo) return;
   if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
-  if (armaNaMao().torre) return colocarTorre();   // metralhadora: põe no chão na frente (metralhadora.js)
-  if (armaNaMao().granada || armaNaMao().leque || armaNaMao().barreira) return comecarMira();   // granada e calibre 12: segura = mira, solta = joga/atira              // granada: segura = mira, solta = joga (granada.js)
+  if (armaNaMao().granada || armaNaMao().leque || armaNaMao().barreira || armaNaMao().torre) return comecarMira();   // segura = mira, solta = joga / coloca   // granada e calibre 12: segura = mira, solta = joga/atira              // granada: segura = mira, solta = joga (granada.js)
   const perto = zumbiMaisPerto(ZCFG.mira); if (perto && ZTIPOS[perto.tipo].chutar) return chutarZumbi(perto);   // bebê: chuta (de mão vazia ou com cano/taco)
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: perto }; gastarArma(raf.naMao, raf.soco); if (raf.soco.arma.uso) tocarSom(raf.soco.arma.uso, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
@@ -675,6 +675,7 @@ function desenhar(px, py) {
   desenharClarao();        // fogo do cano da pistola
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
+  desenharMiraTorre();   // metralhadora fantasma da mira (metralhadora.js)
   desenharMiraMuro();   // barricada fantasma da mira, por cima de tudo pra não sumir atrás de árvore (barricada.js)
   desenharGranadasNoAr();  // granada voando e explosão
   avisoDaTranca();

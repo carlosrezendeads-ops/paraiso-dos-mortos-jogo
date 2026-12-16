@@ -42,7 +42,7 @@
   #mapaGrande.aberto { display: flex; }
   #mapaGrande .moldura { position: relative; border: 3px solid var(--borda); border-radius: 10px; box-shadow: 0 4px 20px #000; overflow: hidden; }
   #telaMapa { display: block; }
-  #fecharMapa, #fecharBau { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 6px; background: #000a; color: #fff; font-size: 20px; }
+  #fecharMapa, #fecharBau, #fecharTorre { position: absolute; top: 6px; right: 8px; width: 36px; height: 36px; border: 0; border-radius: 6px; background: #000a; color: #fff; font-size: 20px; }
   #btAbrir, #btDestrancar, #btComprar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(62px + env(safe-area-inset-bottom)); padding: 9px 26px; border: 1.5px solid #c4443a88; border-radius: 8px;
     background: linear-gradient(var(--sangue2), var(--sangue)); color: var(--osso); font: 900 17px system-ui, sans-serif; letter-spacing: 2px; z-index: 4; }
   #btAbrir[hidden], #btDestrancar[hidden], #btComprar[hidden] { display: none; }
@@ -91,13 +91,20 @@
   .slot .qtd { position: absolute; right: 2px; bottom: 0; font: 800 14px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }   /* quantos iguais (caixa) */
   /* tela da mochila: 16 guardados (2 x 8) + os 8 de uso */
   #painel { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 5; }
-  #painel.aberto, #painelBau.aberto { display: flex; }
-  #painelBau { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 5; }
-  #painel .caixa, #painelBau .caixa { background: var(--painel); border: 1.5px solid var(--borda); border-radius: 10px; padding: 12px 16px 16px; color: #eee; position: relative; }
-  #painel h2, #painelBau h2 { margin: 0 0 8px; font-size: 16px; color: var(--osso); letter-spacing: 1px; }
+  #painel.aberto, #painelBau.aberto, #painelTorre.aberto { display: flex; }
+  #painelTorre .barraTorre { position: relative; width: 240px; height: 22px; border: 2px solid #fff3; border-radius: 5px; background: #0006; overflow: hidden; }
+  #painelTorre .barraTorre i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#e8c25a, #b8892a); }
+  #painelTorre .barraTorre span { position: relative; display: block; text-align: center; line-height: 22px; font-size: 13px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #000; }
+  #painelTorre .linhaTorre { display: flex; gap: 40px; justify-content: center; }
+  #painelTorre .barraTorre { margin-top: 10px; }
+  #painelTorre .slot { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  #painelTorre .slot.escolhido { border-color: #7dff6a; box-shadow: 0 0 10px #7dff6a; }
+  #painelBau, #painelTorre { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 5; }
+  #painel .caixa, #painelBau .caixa, #painelTorre .caixa { background: var(--painel); border: 1.5px solid var(--borda); border-radius: 10px; padding: 12px 16px 16px; color: #eee; position: relative; }
+  #painel h2, #painelBau h2, #painelTorre h2 { margin: 0 0 8px; font-size: 16px; color: var(--osso); letter-spacing: 1px; }
   #painel .grade, #painelBau .grade { display: grid; grid-template-columns: repeat(8, var(--q)); gap: 5px; }
-  #painel .sep, #painelBau .sep { margin: 10px 0 6px; font-size: 12px; color: #bbb; }
-  #painel .slot, #painelBau .slot { width: var(--q); height: var(--q); border: 2px solid #fff3; border-radius: 5px; background: #0006;
+  #painel .sep, #painelBau .sep, #painelTorre .sep { margin: 10px 0 6px; font-size: 12px; color: #bbb; }
+  #painel .slot, #painelBau .slot, #painelTorre .slot { width: var(--q); height: var(--q); border: 2px solid #fff3; border-radius: 5px; background: #0006;
     display: flex; align-items: center; justify-content: center; }
   #painel .slot.sel { border-color: #6fd36f; background: #6fd36f33; }
   #painel .slot.na-mao { border-color: var(--toxico); }
@@ -289,6 +296,14 @@
   <h2>CAIXA</h2>
   <div class="grade" id="itensBau"></div>
   <div class="sep">Toque num item pra guardar na mochila</div>
+</div></div>
+<div id="painelTorre"><div class="caixa" style="--q: 64px">   <!-- metralhadora: carregar com a munição da mochila (metralhadora.js) -->
+  <button id="fecharTorre">✕</button>
+  <h2>MUNIÇÃO</h2>
+  <div class="linhaTorre"><div><div class="sep">Na metralhadora</div><div class="slot" id="slotTorre"></div></div>
+  <div><div class="sep">Sua munição</div><div class="slot" id="suaMunicao"></div></div></div>
+  <div class="barraTorre"><i id="cheioTorre"></i><span id="balasTorre"></span></div>
+  <div class="sep" id="dicaTorre"></div>
 </div></div>
 <div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div><div id="escudoHud" hidden><img src="assets/ui/escudo.webp" alt="Invencibilidade"><span></span></div></div></div>
 <div id="joy"><i></i></div>

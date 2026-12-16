@@ -1,20 +1,88 @@
 {
- "fonte": "imagens/2026-12-15-metralhadora-auto-v3.png",
+ "fontes": [
+  "imagens/2026-12-15-metralhadora-auto-v3.png",
+  "imagens/2026-12-16-metralhadora-giro-baixo.png",
+  "imagens/2026-12-16-metralhadora-giro-esquerda.png",
+  "imagens/2026-12-16-metralhadora-giro-cima-esquerda.png",
+  "imagens/2026-12-16-metralhadora-giro-cima.png"
+ ],
  "quadro": [
-  1000,
-  1103
+  1129,
+  1105
  ],
- "pe": [
-  529,
-  870
- ],
- "boca": [
-  14,
-  480
- ],
- "luz": [
-  619,
-  60
+ "quadros": [
+  {
+   "pe": [
+    529.0,
+    870.0
+   ],
+   "escala": 1.0,
+   "boca": [
+    14,
+    480
+   ],
+   "luz": [
+    619,
+    60
+   ]
+  },
+  {
+   "pe": [
+    471.9,
+    872.0
+   ],
+   "escala": 0.9958,
+   "boca": [
+    431,
+    685
+   ],
+   "luz": [
+    461,
+    45
+   ]
+  },
+  {
+   "pe": [
+    630.0,
+    871.5
+   ],
+   "escala": 0.9979,
+   "boca": [
+    20,
+    250
+   ],
+   "luz": [
+    770,
+    40
+   ]
+  },
+  {
+   "pe": [
+    471.6,
+    869.0
+   ],
+   "escala": 0.9958,
+   "boca": [
+    61,
+    76
+   ],
+   "luz": [
+    561,
+    46
+   ]
+  },
+  {
+   "pe": [
+    470.9,
+    873.0
+   ],
+   "escala": 0.9958,
+   "boca": null,
+   "luz": [
+    471,
+    142
+   ]
+  }
  ],
  "altura": 870
 }
