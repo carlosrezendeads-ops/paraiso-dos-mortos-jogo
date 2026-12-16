@@ -9,9 +9,9 @@
 'use strict';
 
 const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16,
-  grande: { largura: 1.83, meio: [0.8, 0.25], perto: 0.9 } };   // caixa grande: m do desenho; metade do comprimento (x) e da largura (y); m da borda
+  grande: { largura: 1.87, meio: [0.8, 0.25], perto: 0.9 } };   // caixa grande: m do desenho; metade do comprimento (x) e da largura (y); m da borda
 const SORTEIO = { preco: 500, itens: ['granada5', 'municao100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo'],
-  gira: 4.5, troca: [0.06, 0.55], sobe: 0.6, mostra: 1.3, fecha: 2.5 };   // s girando; s entre trocas (começo, fim); s subindo; s mostrando o prêmio; s até a tampa fechar
+  gira: 4.5, troca: [0.06, 0.55], abrindo: 0.2, sobe: 0.8, mostra: 1.3, fecha: 2.5 };   // s girando; s entre trocas (começo, fim); s com a tampa abrindo; s até o ícone acabar de subir; s mostrando o prêmio; s até a tampa fechar
 const NOME_PREMIO = { granada5: '5 granadas', municao100: '100 balas', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 // Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
@@ -46,7 +46,10 @@ function porNaMochila(nome) {
 }
 const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;
-const folhaBau = async n => { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]); return { spr, img }; };
+const folhaBau = async n => {   // caixa-grande: 3 quadros (fechada, abrindo, aberta acesa) + a luz pintada que sai dela (fundo preto, somada por cima)
+  const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]);
+  return { spr, img, brilho: spr.brilho && await carregar(`assets/objetos/${n}-brilho.${EXT_DESENHO}`) };
+};
 const carregarBau = async () => { try { const [a, b] = await Promise.all(['caixa', 'caixa-grande'].map(folhaBau)); FOLBAU = Object.assign(a, { grande: b }); } catch (e) {} };
 const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
 const meioBau = b => b.grande ? BAU.grande.meio : [0, 0];
@@ -142,37 +145,30 @@ function pegarItem(b, i) {
 
 function desenharBau(b) {
   if (!FOLBAU) return;
-  const F = b.grande ? FOLBAU.grande : FOLBAU, S = F.spr, k = (b.grande ? BAU.grande.largura : BAU.largura * (b.escala || 1)) * C.px_por_metro / S.quadro[0], q = b.aberto ? 1 : 0, alto = (b.queda || 0) * C.px_por_metro;
+  const F = b.grande ? FOLBAU.grande : FOLBAU, S = F.spr, k = (b.grande ? BAU.grande.largura : BAU.largura * (b.escala || 1)) * C.px_por_metro / S.quadro[0], alto = (b.queda || 0) * C.px_por_metro;
   const [mx, my] = meioBau(b), [x] = telaDe(b.x, b.y), [, y] = telaDe(b.x - mx, b.y + my);   // pé do desenho = canto da frente, embaixo
   if (b.aereo) desenharCeu(b, x, y);   // paraquedas, sombra e anel (suprimentos.js)
+  const q = !b.aberto ? 0 : S.colunas < 3 ? 1 : b.roda && b.roda.t < SORTEIO.abrindo ? 1 : 2;   // caixa grande: um instante com a tampa abrindo e a luz vazando
   ctx.drawImage(F.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - alto - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
-  if (b.sorteio && b.aberto) dentroAceso(b);
+  if (F.brilho && q === 2) luzDaCaixa(b, F);
 }
-// caixa grande aberta: o fundo dela fica amarelo e brilhando (a luz sai de dentro)
-function dentroAceso(b) {
-  const p = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 5), R = b.roda, luz = R ? Math.min(1, R.t / SORTEIO.sobe) : 1, [mx, my] = BAU.grande.meio;
-  const boca = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => telaDe(b.x + a * (mx - 0.07), b.y + c * (my - 0.06), 0.42)), [cx, cy] = telaDe(b.x, b.y, 0.3);
-  ctx.save(); ctx.beginPath(); boca.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
-  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 0.9 * C.px_por_metro);
-  g.addColorStop(0, `rgba(255,246,190,${luz})`); g.addColorStop(0.45, `rgba(255,214,70,${(0.85 + 0.15 * p) * luz})`); g.addColorStop(1, `rgba(230,150,20,${0.7 * luz})`);
-  ctx.fillStyle = g; ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (0.25 + 0.3 * p) * luz; ctx.fill(); ctx.restore();
+// a luz pintada saindo da caixa grande aberta: acende devagar e pulsa (somada por cima, 'lighter')
+function luzDaCaixa(b, F) {
+  const B = F.spr.brilho, R = b.roda, luz = R ? Math.min(1, (R.t - SORTEIO.abrindo) / 0.4) : 1, p = 0.5 + 0.5 * Math.sin(performance.now() / 1000 * 4);
+  const [mx, my] = BAU.grande.meio, [x, y] = telaDe(b.x, b.y, 0.4), boca = telaDe(b.x + mx, b.y + my)[0] - telaDe(b.x - mx, b.y - my)[0], k = boca * 0.55 / B.largura;   // largura = só o miolo mais claro da boca; a faixa inteira é ~1,4x isso
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, luz) * (0.75 + 0.25 * p);
+  const ka = k * (0.96 + 0.08 * p);   // a luz sobe e desce um pouquinho junto com o pulso
+  ctx.drawImage(F.brilho, x - B.boca[0] * k, y - B.boca[1] * ka, B.tamanho[0] * k, B.tamanho[1] * ka); ctx.restore();
 }
-// brilho amarelo saindo da caixa aberta e o ícone da roleta subindo / trocando / parado no prêmio: por cima de tudo (jogo.js), pro jogador não tapar
+// o ícone da roleta subindo / trocando / parado no prêmio: por cima de tudo (jogo.js), pro jogador não tapar
 function desenharRoleta(b) {
   if (!b.roda && !(b.aberto && b.itens.some(Boolean))) return;
-  const R = b.roda, m = C.px_por_metro, T = performance.now() / 1000, p = 0.5 + 0.5 * Math.sin(T * 5);
-  const [x, y] = telaDe(b.x, b.y, 0.4), luz = R ? Math.min(1, R.t / SORTEIO.sobe) : 1;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = luz;
-  for (const [w, a] of [[0.95, 0.22], [0.6, 0.3], [0.3, 0.35]]) {   // facho de luz saindo da boca da caixa: largo e fraco por fora, estreito e forte no meio
-    const g = ctx.createLinearGradient(0, y, 0, y - 2.2 * m); g.addColorStop(0, `rgba(255,214,80,${a + 0.12 * p})`); g.addColorStop(1, 'rgba(255,214,80,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - w * m, y); ctx.lineTo(x + w * m, y); ctx.lineTo(x + w * 0.7 * m, y - 2.2 * m); ctx.lineTo(x - w * 0.7 * m, y - 2.2 * m); ctx.fill();
-  }
-  ctx.restore();
-  const it = R ? (R.premio || SORTEIO.itens[R.k]) : b.itens.find(Boolean); if (!it) return;
+  const R = b.roda, m = C.px_por_metro, T = performance.now() / 1000, [x, y] = telaDe(b.x, b.y, 0.4);
+  const it = R ? (R.premio || SORTEIO.itens[R.k]) : b.itens.find(Boolean); if (!it || R && R.t < SORTEIO.abrindo) return;
   // o ícone sai pequeno de dentro e vai crescendo enquanto sobe; cada troca dá um pulinho de tamanho; o prêmio cresce um pouco mais
-  const f = R ? Math.min(1, R.t / SORTEIO.sobe) : 1, img = imgIcone(IC[it] ? it : it.replace(/\d+$/, '')), sobe = f * 1.1 * m + Math.sin(T * 2.2) * 0.08 * m;
+  const f = R ? Math.max(0, Math.min(1, (R.t - SORTEIO.abrindo) / (SORTEIO.sobe - SORTEIO.abrindo))) : 1, img = imgIcone(IC[it] ? it : it.replace(/\d+$/, '')), sobe = f * 1.1 * m + Math.sin(T * 2.2) * 0.08 * m;
   const pulo = R && !R.premio ? Math.min(1, (R.t - R.trocou) / 0.12) : 1, s = 30 * (0.3 + 0.7 * f) * (0.8 + 0.2 * pulo) * (R && R.premio ? 1 + 0.15 * Math.min(1, (R.t - R.parou) * 6) : 1), cy = y - sobe;
-  brilhoPulsando(x, cy, s / 2, '255,215,90'); if (img && img.complete) ctx.drawImage(img, x - s / 2, cy - s / 2, s, s);
+  if (img && img.complete) ctx.drawImage(img, x - s / 2, cy - s / 2, s, s);
   const n = { granada5: 5, municao100: 100, barricada12: 12 }[it];
   if (n) { ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('x' + n, x + s / 2, cy + s / 2); ctx.fillStyle = '#ffe08a'; ctx.fillText('x' + n, x + s / 2, cy + s / 2); }
 }

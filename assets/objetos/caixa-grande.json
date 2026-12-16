@@ -1,13 +1,24 @@
 {
- "fonte": "imagens/2026-12-16-caixa-grande.png",
+ "fonte": "imagens/2026-12-16-caixa-grande-poses.png",
  "quadro": [
-  833,
-  769
+  549,
+  496
  ],
- "colunas": 2,
+ "colunas": 3,
  "pe": [
-  416.5,
-  763
+  274.5,
+  490
  ],
- "quadros": "0 fechada, 1 aberta"
+ "quadros": "0 fechada, 1 abrindo, 2 aberta",
+ "brilho": {
+  "boca": [
+   617.7408822079842,
+   1041.650197141449
+  ],
+  "largura": 332,
+  "tamanho": [
+   1254,
+   1254
+  ]
+ }
 }
