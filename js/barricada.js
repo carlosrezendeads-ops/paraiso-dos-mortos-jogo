@@ -15,7 +15,6 @@ const BARREIRA = {
   encaixe: 0.5,      // m: ponta a até isso da ponta de outra (mesma direção, mesma linha) -> encaixa encostada
   vida: 10,          // golpes de zumbi pra quebrar, qualquer zumbi (Carlos 15/12)
   conserto: 2,       // s martelando pra consertar uma etapa (Carlos 15/12)
-  quantidade: 3,     // quantas vêm na caixa
   restos: 20,        // s que os destroços ficam no chão depois de quebrar (Carlos 15/12)
   some: 1.5,         // s sumindo devagar no fim
 };

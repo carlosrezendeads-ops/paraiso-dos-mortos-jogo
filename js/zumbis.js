@@ -47,7 +47,7 @@ const ARMAS = {
   pistola: { tiro: true, municao: 30, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 13, perto: 0, uso: 'tiro', folha: 'atirando' },   // municao = balas que vêm com ela
 };
 // CHUTE (Carlos 14/12): golpe de todos os personagens no zumbi baixinho (bebê); mesma pose de chutar a caixa; conta como soco no dano
-ARMAS.barricada = { barreira: true, quantidade: 3, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
+ARMAS.barricada = { barreira: true, quantidade: 6, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 const armaNaMao = () => ARMAS[raf.naMao] || ARMAS.soco;

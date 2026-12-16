@@ -17,7 +17,7 @@ const POOL = {
   granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
   sanduiche: { peso: 3, qty: [1, 3] },
   kit: { peso: 2, qty: [1, 1] },
-  barricada: { peso: 4, qty: [2, 3], itens: ['barricada2', 'barricada3'] },   // Carlos 15/12 (barricada.js): vem mais nas caixas de onda que no resto
+  barricada: { peso: 4, qty: [6, 12], itens: [6, 7, 8, 9, 10, 11, 12].map(n => 'barricada' + n), senao: () => onda.n < 3 },   // Carlos 15/12 (barricada.js): só depois da onda 3 concluída; fora daqui, só nas caixas do GP
 };
 let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;
 const reiniciarCeu = () => { caixasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
@@ -88,8 +88,7 @@ function desenharCeu(b, x, y) {
 // ITENS NOVOS (pegou: acontece na hora)
 ESPECIAL.granada2 = () => ganharGranadas(2);
 ESPECIAL.granada3 = () => ganharGranadas(3);
-ESPECIAL.barricada2 = () => ganharBarreiras(2);
-ESPECIAL.barricada3 = () => ganharBarreiras(3);
+for (let n = 6; n <= 12; n++) ESPECIAL['barricada' + n] = () => ganharBarreiras(n);   // caixa de onda e do GP: de 6 a 12 (Carlos 15/12)
 ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
 // morreu com a segunda vida: levanta com a vida cheia, protegido por um instante (jogo.js: perderVida)
 function usarSegundaVida() {
