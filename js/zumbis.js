@@ -48,6 +48,7 @@ const ARMAS = {
 };
 // CHUTE (Carlos 14/12): golpe de todos os personagens no zumbi baixinho (bebê); mesma pose de chutar a caixa; conta como soco no dano
 ARMAS.barricada = { barreira: true, quantidade: 6, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
+ARMAS.metralhadora = { torre: true, quantidade: 1, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: metralhadora automática que se coloca no chão (metralhadora.js)
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 const armaNaMao = () => ARMAS[raf.naMao] || ARMAS.soco;
@@ -293,7 +294,7 @@ function atualizarZumbis(dt) {
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) baterNoMuro(z.acao.muro, z); }   // batendo na barricada (barricada.js)
       else if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
-      if (z.acao.tipo === 'apanha' && !z.porta) { const e = (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * ZCFG.empurrao * (z.acao.empurra || 1) * dt; z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)
+      if (z.acao.tipo === 'apanha' && !z.porta) { const F = u => { u = Math.min(1, u / dur); return 2 * u - u * u; }, e = (z.acao.exato ? F(z.acao.t) - F(antes) : (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * dt) * ZCFG.empurrao * (z.acao.empurra || 1); z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)   // exato: a metralhadora (recua certinho 1 m)
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));

@@ -17,6 +17,7 @@ const POOL = {
   granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
   sanduiche: { peso: 3, qty: [1, 3] },
   kit: { peso: 2, qty: [1, 1] },
+  metralhadora: { peso: 1, qty: [1, 1], senao: () => onda.n < 3 },   // Carlos 15/12 (metralhadora.js): só depois da onda 3 concluída, assumido
   barricada: { peso: 4, qty: [6, 12], itens: [6, 7, 8, 9, 10, 11, 12].map(n => 'barricada' + n), senao: () => onda.n < 3 },   // Carlos 15/12 (barricada.js): só depois da onda 3 concluída; fora daqui, só nas caixas do GP
 };
 let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;

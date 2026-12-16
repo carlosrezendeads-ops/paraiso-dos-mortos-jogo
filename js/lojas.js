@@ -138,8 +138,8 @@ function mostrarCompra() {   // a cada quadro (jogo.js)
 }
 elComprar.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation(); if (!quadroPerto()) return;
-  const A = ARMAS[raf.naMao], preco = LOJA.municao.preco;
-  if (!A || !A.tiro || !A.municao) return popups.push({ x: raf.x, y: raf.y, txt: 'pegue a arma na mão', t: -0.4, cor: '#ff8a6a' });
+  const A = raf.naMao === 'metralhadora' || torres.length && !(ARMAS[raf.naMao] || {}).tiro ? { municao: TORRE.compra } : ARMAS[raf.naMao], preco = LOJA.municao.preco;   // metralhadora (metralhadora.js): compra pra recarregar ela
+  if (!A || !A.municao) return popups.push({ x: raf.x, y: raf.y, txt: 'pegue a arma na mão', t: -0.4, cor: '#ff8a6a' });
   if (moedas < preco) return popups.push({ x: raf.x, y: raf.y, txt: `faltam ${preco - moedas} moedas`, t: -0.4, cor: '#ff8a6a' });
   moedas -= preco; elMoedas.textContent = moedas; municao += A.municao; mostrarMunicao();
   tocarSom('chute', 0.6); popups.push({ x: raf.x, y: raf.y, txt: `+${A.municao} balas`, t: 0, cor: '#7dff6a' });

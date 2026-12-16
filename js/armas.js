@@ -16,7 +16,7 @@ const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => 
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
   if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usosDe(n);
   if (ARMAS[n] && ARMAS[n].municao) { municao += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
-  if (ARMAS[n] && ARMAS[n].quantidade) { if (ARMAS[n].barreira) barreiras += ARMAS[n].quantidade; else granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js), barricada (barricada.js)
+  if (ARMAS[n] && ARMAS[n].quantidade) { if (ARMAS[n].torre) metralhadoras += ARMAS[n].quantidade; else if (ARMAS[n].barreira) barreiras += ARMAS[n].quantidade; else granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js), barricada (barricada.js)
 };
 
 // barrinha do quadradinho (HTML), só pra arma que gasta
@@ -72,7 +72,7 @@ let municao = 0, clarao = 0, coiceT = 0;
 const coiceAgora = () => { if (coiceT <= 0) return 0; coiceT -= 1 / 60; const A = armaNaMao(); return (A.coice || 0) * Math.sin(Math.max(0, coiceT) / (A.tempo * 0.5) * Math.PI); };
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
-  const A = armaNaMao(), gr = A.granada || A.barreira, n = A.granada ? granadas : A.barreira ? barreiras : municao, ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : 'municao'];   // granada/barricada na mão: quantas sobram
+  const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : municao, ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : 'municao'];   // granada/barricada na mão: quantas sobram
   elMunicao.hidden = !A.tiro && !gr;
   elMunicao.querySelector('span').textContent = n; elMunicao.classList.toggle('acabou', n <= 0);
   const im = elMunicao.querySelector('img'); if (ic && im.src !== ic) im.src = ic;
