@@ -2,16 +2,20 @@
 // golpe[arma]: chance = chance de crítico; mata = crítico mata na hora (senão vale 'vezes' golpes); forca = multiplica o dano do golpe normal.
 // 'tiro' vale pra qualquer arma de fogo (pistola, calibre 12 quando entrar). usos = multiplica a vida útil da arma.
 // recuoSoco = quantas vezes mais o zumbi recua com o soco. corrida = velocidade de correr; cansaco = quanto a energia gasta correndo; barulho = alcance do barulho; vida = quanto aguenta a mais;
+// bracos = multiplica a força de todo golpe sem arma de fogo (soco, cano, taco, também no chefão).
 // forca/velocidade/resistencia = barras da escolha de personagem; lista = a passiva explicada. lote = quantidade de munição/granada ao pegar. Usa personagem (jogo.js), ARMAS (zumbis.js).
 'use strict';
 
 const PASSIVAS = {
-  rafael: { forca: 65, velocidade: 65, resistencia: 70,   // barras da tela de escolha (0 a 100)
-    lista: ['Cano: 30% de chance de CRÍTICO (mata o zumbi comum com 1 golpe)', 'O cano dura 2x mais (300 golpes em vez de 150)', '+10% de munição ao pegar nas caixas'],
-    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 } }, usos: { cano: 2, taco: 2 }, lote: 1.1 },
-  carlos: { forca: 55, velocidade: 85, resistencia: 70,
-    lista: ['Corre 15% mais rápido', 'Faz menos barulho: atrai menos zumbis ao correr e atirar', 'Qualquer arma de fogo (pistola, calibre 12): 30% de chance de matar com 1 tiro só', 'Cano: 15% de chance de crítico'],
-    golpe: { cano: { chance: 0.15 }, taco: { chance: 0.10 }, tiro: { chance: 0.30, mata: true } }, corrida: 1.15, barulho: 0.7 },
+  // Carlos 16/12: barras novas do Carlos e do Rafael, e o jogo segue elas: força = golpe (bracos, em relação à barra antiga: 75/65, 73/55);
+  // velocidade = corrida, 0,75% a cada ponto acima de 65 (a mesma conta que já dava o Carlos 85 = +15% e o Léo 45 = -15%);
+  // resistência = cansa menos correndo, na proporção da barra antiga 70 (78/70, 80/70)
+  rafael: { forca: 75, velocidade: 74, resistencia: 78,   // barras da tela de escolha (0 a 100)
+    lista: ['Cano: 30% de chance de CRÍTICO (mata o zumbi comum com 1 golpe)', 'O cano dura 2x mais (300 golpes em vez de 150)', '+10% de munição ao pegar nas caixas', 'Golpes 15% mais fortes', 'Corre 7% mais rápido e cansa 10% menos'],
+    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 0.9 },
+  carlos: { forca: 73, velocidade: 88, resistencia: 80,
+    lista: ['Corre 17% mais rápido e cansa 12% menos', 'Faz menos barulho: atrai menos zumbis ao correr e atirar', 'Qualquer arma de fogo (pistola, calibre 12): 30% de chance de matar com 1 tiro só', 'Cano: 15% de chance de crítico', 'Golpes 33% mais fortes'],
+    golpe: { cano: { chance: 0.15 }, taco: { chance: 0.10 }, tiro: { chance: 0.30, mata: true } }, corrida: 1.17, cansaco: 0.875, bracos: 1.33, barulho: 0.7 },
   leo: { forca: 95, velocidade: 45, resistencia: 50,
     lista: ['Soco forte: 3 socos matam um zumbi comum', 'Soco crítico (30%): mata com 1 soco só', 'Soco empurra o zumbi 2,4x mais longe; no crítico, 5x mais longe e ele cai morto depois de recuar', '3º soco seguido: dano dobrado e joga o zumbi pro alto, 4 m pra trás (30% de chance de matar o Roberto sem ele explodir)', '+20% de vida: aguenta mais pancada', 'Corre 15% mais devagar e cansa 5% mais rápido', 'Cano: +25% de dano e 15% de crítico'],
     golpe: { soco: { chance: 0.30, mata: true, forca: 2, recuoCritico: 5 }, cano: { chance: 0.15, forca: 1.25 }, taco: { chance: 0.10, forca: 1.25 } }, vida: 1.2, recuoSoco: 2.4, corrida: 0.85,
@@ -22,7 +26,7 @@ const passiva = () => PASSIVAS[personagem] || {};
 // regra do golpe de uma arma: chance de crítico, se mata na hora, força do golpe normal
 function regraDoGolpe(arma) {
   const g = passiva().golpe || {}, r = g[arma.nome] || (arma.tiro && g.tiro) || {};
-  return { chance: r.chance ?? arma.chance ?? 0, mata: !!r.mata, forca: r.forca || 1, recuo: r.recuoCritico || 0, texto: arma.critico || 'CRÍTICO!' };
+  return { chance: r.chance ?? arma.chance ?? 0, mata: !!r.mata, forca: (r.forca || 1) * (arma.tiro ? 1 : passiva().bracos || 1), recuo: r.recuoCritico || 0, texto: arma.critico || 'CRÍTICO!' };
 }
 const usosDe = n => Math.round(ARMAS[n].usos * ((passiva().usos || {})[n] || 1));
 const quantosAoPegar = q => Math.round(q * (passiva().lote || 1));
