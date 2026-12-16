@@ -17,7 +17,7 @@ const POOL = {
   granada: { peso: 2, qty: [1, 3], itens: ['granada1', 'granada2', 'granada3'] },
   sanduiche: { peso: 3, qty: [1, 3] },
   kit: { peso: 2, qty: [1, 1] },
-  barricada: { peso: 2, qty: [2, 3], itens: ['barricada2', 'barricada3'] },   // Carlos 15/12 (barricada.js)
+  barricada: { peso: 4, qty: [2, 3], itens: ['barricada2', 'barricada3'] },   // Carlos 15/12 (barricada.js): vem mais nas caixas de onda que no resto
 };
 let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;
 const reiniciarCeu = () => { caixasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
