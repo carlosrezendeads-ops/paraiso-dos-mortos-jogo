@@ -74,7 +74,7 @@ function continuarJogo(s) {
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro;
   inv.splice(0, inv.length, ...s.inv); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); municao = s.municao; granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
-  s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens] }); });
+  s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens], roda: null, fecha: 0 }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)
   for (const i of s.mortosDoMapa) { const m = ZUMBIS_MAPA[i]; if (!m) continue; m.morto = true; const z = zumbis.find(z => z.mapa === m); if (z) zumbis.splice(zumbis.indexOf(z), 1); }
   Object.assign(escudo, { tem: !!s.escudo, t: s.escudoT || 0, jaVeio: !!s.escudoJaVeio }); if (s.escudoOnda) escudo.onda = s.escudoOnda; else sortearOndaEscudo();

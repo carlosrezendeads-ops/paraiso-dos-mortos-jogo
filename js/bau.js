@@ -2,9 +2,17 @@
 // Chegou perto: aparece o botão ABRIR; apertou: o Rafael chuta a caixa e a tampa abre. Tocou na caixa aberta: abre a tela com
 // os quadradinhos (igual à mochila); tocou num item: vai pra mochila. A caixa fica no cenário (aberta) depois.
 // Desenho: assets/objetos/caixa.png (2 quadros: fechada, aberta), feito por ferramentas/recortar_caixa.py.
+// Carlos 16/12: o botão de socar perto de uma caixa fechada também chuta ela (jogo.js atacar).
+// CAIXA GRANDE DA CACAU SHOW (Carlos 16/12): mesma largura, 2x o comprimento (assets/objetos/caixa-grande.png). Pra abrir, paga 500 moedas;
+// abre com brilho amarelo dentro e os ícones sobem trocando sem parar, cada vez mais devagar (roleta), até parar num item:
+// barulho de prêmio e o jogador ganha. Assumido: depois a tampa fecha e dá pra pagar de novo.
 'use strict';
 
-const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16 };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
+const BAU = { perto: 1.4, chute: 0.7, abreEm: 0.5, solido: 0.42, largura: 1.15, quadradinhos: 16,
+  grande: { largura: 1.83, meio: [0.8, 0.25], perto: 0.9 } };   // caixa grande: m do desenho; metade do comprimento (x) e da largura (y); m da borda
+const SORTEIO = { preco: 500, itens: ['granada5', 'municao100', 'calibre12', 'pistola', 'barricada12', 'vida2', 'escudo'],
+  gira: 4.5, troca: [0.06, 0.55], sobe: 0.35, mostra: 1.3, fecha: 2.5 };   // s girando; s entre trocas (começo, fim); s subindo; s mostrando o prêmio; s até a tampa fechar
+const NOME_PREMIO = { granada5: '5 granadas', municao100: '100 balas', calibre12: 'calibre 12', pistola: 'pistola', barricada12: '12 barricadas', vida2: 'vida extra', escudo: 'imortalidade' };   // m; s do chute; parte do chute em que a tampa abre; m; m (largura do desenho); itens
 const baus = [{ x: -9.4, y: 3, bau: true, aberto: false, itens: ['mapa', 'pistola', 'granada'] }];   // granada (Carlos 11/12): assumido aqui também, 3 granadas   // pistola (Carlos 09/12): assumido aqui na mesma caixa, com 30 balas
 // Caixas dentro das lojas (Carlos 12/12): 'loja' = só aparece com o Rafael dentro dela. Itens que não ocupam lugar na mochila (ESPECIAL) são usados na hora de pegar.
 baus.push(
@@ -19,11 +27,13 @@ baus.push(
   { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao', 'kit', 'barricada12'] },
   { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
   { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] },
-  { x: 4.6, y: -10.1, bau: true, aberto: false, loja: 'cacau-show', itens: ['metralhadora', 'kit', 'kit', 'municao', 'granada1'] });   // Carlos 16/12: 1 caixa na Cacau Show (itens assumidos: a loja mais cara)
+  { x: 4.95, y: -10.4, bau: true, grande: true, sorteio: true, aberto: false, loja: 'cacau-show', itens: [] });   // Carlos 16/12: a caixa grande do sorteio
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
   municao: () => { municao += quantosAoPegar(30); mostrarMunicao(); },
   granada1: () => ganharGranadas(1),
+  granada5: () => ganharGranadas(5),
+  municao100: () => { municao += quantosAoPegar(TORRE.compra); mostrarMunicao(); },   // munição da metralhadora: o mesmo tanto que a parede do GP vende
 };
 // granada avulsa (Carlos 15/12): sem a granada na mochila, ela entra num quadradinho; senão não dava pra jogar (só somava o número)
 function ganharGranadas(n) {
@@ -36,19 +46,26 @@ function porNaMochila(nome) {
 }
 const iconeDoItem = it => IC[it] || IC[it.replace(/\d+$/, '')];
 let FOLBAU = null;
-const carregarBau = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/caixa.json', 'json'), carregar(`assets/objetos/caixa.${EXT_DESENHO}`)]); FOLBAU = { spr, img }; } catch (e) {} };
+const folhaBau = async n => { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]); return { spr, img }; };
+const carregarBau = async () => { try { const [a, b] = await Promise.all(['caixa', 'caixa-grande'].map(folhaBau)); FOLBAU = Object.assign(a, { grande: b }); } catch (e) {} };
 const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
-const bauPerto = () => baus.find(b => !b.queda && Math.hypot(b.x - raf.x, b.y - raf.y) < BAU.perto * (b.escala || 1));
+const meioBau = b => b.grande ? BAU.grande.meio : [0, 0];
+const distBau = b => { const [mx, my] = meioBau(b); return Math.hypot(Math.max(0, Math.abs(raf.x - b.x) - mx), Math.max(0, Math.abs(raf.y - b.y) - my)); };   // até a borda (grande) ou o meio
+const bauPerto = () => baus.find(b => !b.queda && distBau(b) < (b.grande ? BAU.grande.perto : BAU.perto * (b.escala || 1)));
+const solidoDoBau = b => b.grande ? { caixa: [b.x - BAU.grande.meio[0], b.x + BAU.grande.meio[0], b.y - BAU.grande.meio[1], b.y + BAU.grande.meio[1]] } : { ponto: [b.x, b.y, BAU.solido] };
 
 function atualizarBau(dt) {
   const b = bauPerto();
   elAbrir.hidden = !(FOLBAU && b && !b.aberto && !raf.chute && !raf.morto);
+  const txt = b && b.sorteio ? `ABRIR · ${SORTEIO.preco}` : 'ABRIR'; if (elAbrir.textContent !== txt) elAbrir.textContent = txt;
+  for (const s of baus) if (s.sorteio) girarRoleta(s, dt);
   if (!raf.chute) return;
   const C2 = raf.chute, antes = C2.t; C2.t += dt; virarPro(C2.bau || C2.zumbi);
   if (C2.zumbi && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) { const [fx, fy] = frenteDoRafael(); if (!golpearZumbis(fx, fy, C2.zumbi, ARMAS.chute)) tocarSom('chute', 0.4); }   // chute no bebê
   else if (C2.bau && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
     C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
-    popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' });
+    if (C2.bau.sorteio) { moedas -= SORTEIO.preco; elMoedas.textContent = moedas; C2.bau.itens = []; C2.bau.roda = { t: 0, prox: 0, k: -1, passou: 0 }; }
+    else popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' });
   }
   if (C2.t >= BAU.chute) raf.chute = null;
 }
@@ -60,15 +77,28 @@ function chutarZumbi(z) {
 }
 function chutarBau() {
   const b = bauPerto(); if (!b || b.aberto || raf.chute || raf.morto) return;
+  if (b.sorteio && moedas < SORTEIO.preco) return popups.push({ x: raf.x, y: raf.y, txt: `precisa de ${SORTEIO.preco} moedas`, t: -0.4, cor: '#ff8a6a' });
   if (raf.agachado) alternarAgachar();   // pra chutar, levanta
   raf.soco = raf.martelo = raf.apanha = null; raf.guarda = 0; raf.chute = { t: 0, bau: b }; elAbrir.hidden = true;
 }
 elAbrir.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); chutarBau(); });
 
+// roleta da caixa grande: troca o ícone cada vez mais devagar; parou = prêmio. Depois de pegar, a tampa fecha
+function girarRoleta(b, dt) {
+  const R = b.roda;
+  if (!R) { if (b.aberto && !b.itens.some(Boolean) && (b.fecha = (b.fecha || 0) + dt) > SORTEIO.fecha) { b.aberto = false; b.fecha = 0; } return; }
+  R.t += dt; if (R.t < SORTEIO.sobe) return;
+  if (R.premio) { if (R.t - R.parou > SORTEIO.mostra) { b.roda = null; b.fecha = 0; pegarItem(b, 0); } return; }
+  if (R.t < R.prox) return;
+  const f = Math.min(1, (R.t - SORTEIO.sobe) / SORTEIO.gira), L = SORTEIO.itens.length;
+  if (f >= 1) { R.premio = SORTEIO.itens[R.k]; R.parou = R.t; b.itens = [R.premio]; somPremio(); tremor = Math.max(tremor, 0.12); popups.push({ x: b.x, y: b.y, txt: `GANHOU: ${NOME_PREMIO[R.premio]}!`, t: -0.8, cor: '#ffe28a' }); return; }
+  R.k = (R.k + 1 + Math.floor(Math.random() * (L - 1))) % L; R.prox = R.t + SORTEIO.troca[0] + (SORTEIO.troca[1] - SORTEIO.troca[0]) * f * f; somRoleta(0.4 + 0.6 * f);
+}
+
 // tocou na caixa aberta (perto dela): abre a tela da caixa. Vem antes do direcional (que pega o lado esquerdo da tela)
 tela.addEventListener('pointerdown', e => {
-  const b = bauPerto(); if (!b || !b.aberto || !FOLBAU || raf.chute) return;
-  const [px, py] = telaDe(b.x, b.y), sx = ((px - cam.x) * zoom + W / 2) / dpr, sy = ((py - cam.y) * zoom + H / 2) / dpr, r = BAU.largura * C.px_por_metro * zoom / dpr;
+  const b = bauPerto(); if (!b || !b.aberto || !FOLBAU || raf.chute || b.roda || !b.itens.some(Boolean)) return;
+  const [px, py] = telaDe(b.x, b.y), sx = ((px - cam.x) * zoom + W / 2) / dpr, sy = ((py - cam.y) * zoom + H / 2) / dpr, r = (b.grande ? BAU.grande.largura : BAU.largura) * C.px_por_metro * zoom / dpr;
   if (Math.abs(e.clientX - sx) > r * 0.7 || e.clientY > sy + r * 0.3 || e.clientY < sy - r * 0.9) return;
   e.stopImmediatePropagation(); e.preventDefault(); abrirPainelBau(b);
 }, true);
@@ -92,23 +122,45 @@ elPainelBau.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.target.id === 'fecharBau' || e.target === elPainelBau) return abrirPainelBau(null);
   const sl = e.target.closest('.slot'); if (!sl || !bauAberto) return;
-  const i = +sl.dataset.i, it = bauAberto.itens[i]; if (!it) return;
-  if (ESPECIAL[it]) { ESPECIAL[it](); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); abrirPainelBau(bauAberto); return; }
-  if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) {   // já tem essa arma: a nova só renova a vida útil
-    usoArma[it] = usosDe(it); bauAberto.itens[i] = null; popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return abrirPainelBau(bauAberto);
-  }
-  if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
-    if (!ARMAS[it] || (!ARMAS[it].quantidade && !ARMAS[it].municao)) pilha[it] = (pilha[it] || 1) + 1;
-    novaArma(it); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return abrirPainelBau(bauAberto);
-  }
-  const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
-  if (livre === undefined) return popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' });
-  inv[livre] = it; novaArma(it); bauAberto.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); abrirPainelBau(bauAberto); mostrarMapa();
+  if (pegarItem(bauAberto, +sl.dataset.i)) abrirPainelBau(bauAberto);
 });
+// tira o item i da caixa e dá pro jogador; false = não coube (fica na caixa)
+function pegarItem(b, i) {
+  const it = b.itens[i]; if (!it) return false;
+  if (ESPECIAL[it]) ESPECIAL[it]();
+  else if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) { usoArma[it] = usosDe(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); }   // já tem essa arma: a nova só renova a vida útil
+  else if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
+    if (!ARMAS[it] || (!ARMAS[it].quantidade && !ARMAS[it].municao)) pilha[it] = (pilha[it] || 1) + 1;
+    novaArma(it);
+  } else {
+    const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
+    if (livre === undefined) { popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' }); return false; }
+    inv[livre] = it; novaArma(it); mostrarMapa();
+  }
+  b.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return true;
+}
 
 function desenharBau(b) {
   if (!FOLBAU) return;
-  const S = FOLBAU.spr, k = BAU.largura * (b.escala || 1) * C.px_por_metro / S.quadro[0], [x, y] = telaDe(b.x, b.y), q = b.aberto ? 1 : 0, alto = (b.queda || 0) * C.px_por_metro;
+  const F = b.grande ? FOLBAU.grande : FOLBAU, S = F.spr, k = (b.grande ? BAU.grande.largura : BAU.largura * (b.escala || 1)) * C.px_por_metro / S.quadro[0], q = b.aberto ? 1 : 0, alto = (b.queda || 0) * C.px_por_metro;
+  const [mx, my] = meioBau(b), [x] = telaDe(b.x, b.y), [, y] = telaDe(b.x - mx, b.y + my);   // pé do desenho = canto da frente, embaixo
   if (b.aereo) desenharCeu(b, x, y);   // paraquedas, sombra e anel (suprimentos.js)
-  ctx.drawImage(FOLBAU.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - alto - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+  ctx.drawImage(F.img, q * S.quadro[0], 0, S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - alto - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+}
+// brilho amarelo saindo da caixa aberta e o ícone da roleta subindo / trocando / parado no prêmio: por cima de tudo (jogo.js), pro jogador não tapar
+function desenharRoleta(b) {
+  if (!b.roda && !(b.aberto && b.itens.some(Boolean))) return;
+  const R = b.roda, m = C.px_por_metro, T = performance.now() / 1000, p = 0.5 + 0.5 * Math.sin(T * 5);
+  const [x, y] = telaDe(b.x, b.y, 0.4), luz = R ? Math.min(1, R.t / SORTEIO.sobe) : 1;
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = luz;
+  let g = ctx.createLinearGradient(0, y, 0, y - 2.2 * m); g.addColorStop(0, `rgba(255,214,80,${0.45 + 0.2 * p})`); g.addColorStop(1, 'rgba(255,214,80,0)');   // facho de luz pra cima
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x - 0.75 * m, y); ctx.lineTo(x + 0.75 * m, y); ctx.lineTo(x + 0.45 * m, y - 2.2 * m); ctx.lineTo(x - 0.45 * m, y - 2.2 * m); ctx.fill();
+  ctx.translate(x, y); ctx.scale(1, 0.4); g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1.1 * m); g.addColorStop(0, `rgba(255,236,140,${0.8 + 0.2 * p})`); g.addColorStop(0.5, 'rgba(255,190,40,.45)'); g.addColorStop(1, 'rgba(255,170,20,0)');   // dentro da caixa
+  ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1.1 * m, 0, 7); ctx.fill(); ctx.restore();
+  const it = R ? (R.premio || SORTEIO.itens[R.k]) : b.itens.find(Boolean); if (!it || R && R.k < 0) return;
+  const img = imgIcone(it.replace(/\d+$/, '')), sobe = (R ? Math.min(1, R.t / SORTEIO.sobe) : 1) * 1.1 * m + Math.sin(T * 2.2) * 0.08 * m;
+  const s = (R && R.premio ? 46 + 6 * Math.min(1, (R.t - R.parou) * 6) : 40), cy = y - sobe;
+  brilhoPulsando(x, cy, s / 2, '255,215,90'); if (img && img.complete) ctx.drawImage(img, x - s / 2, cy - s / 2, s, s);
+  const n = (it.match(/\d+$/) || [''])[0];
+  if (n && it !== 'calibre12') { ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.8)'; ctx.strokeText('x' + n, x + s / 2, cy + s / 2); ctx.fillStyle = '#ffe08a'; ctx.fillText('x' + n, x + s / 2, cy + s / 2); }
 }

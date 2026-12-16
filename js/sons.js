@@ -69,6 +69,21 @@ function somDeMordida() {
   og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og); og.connect(saida); o.start(t); o.stop(t + 0.11);
 }
 
+// roleta e prêmio da caixa grande (Carlos 16/12), feitos aqui na hora (sem arquivo)
+function nota(freq, ini, dura, vol, tipo = 'triangle') {
+  const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + ini;
+  o.type = tipo; o.frequency.value = freq; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + dura);
+  o.connect(g); g.connect(saida); o.start(t); o.stop(t + dura + 0.02);
+}
+const somLiberado = () => actx && sonsCfg.ativa && actx.state === 'running';
+function somRoleta(vol) { if (somLiberado()) { nota(1400 + Math.random() * 200, 0, 0.05, 0.18 * vol, 'square'); nota(700, 0, 0.04, 0.12 * vol); } }   // tic de cada troca
+function somPremio() {   // tan-tan-tan-tããã subindo, com um brilho em cima
+  if (!somLiberado()) return;
+  [523, 659, 784].forEach((f, i) => nota(f, i * 0.09, 0.16, 0.35));
+  for (const f of [1047, 1319, 1568]) nota(f, 0.27, 0.9, 0.22);
+  for (let i = 0; i < 6; i++) nota(2093 + i * 220, 0.3 + i * 0.05, 0.12, 0.08, 'sine');
+}
+
 // a cada quadro: pé do Rafael no chão (quadros 1 e 3 das folhas de andar, correr e agachar) e gemidos
 function atualizarSons(dt, forca) {   // forca = quanto o direcional está empurrado (0 a 1)
   const indo = raf.soco && raf.soco.indo && raf.soco.corre;

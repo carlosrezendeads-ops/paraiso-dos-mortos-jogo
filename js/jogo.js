@@ -317,6 +317,7 @@ function atacar() {
   if (raf.morto || pausado()) return;
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length) || muroPraConsertar()) return;   // perto da cerca ou de barricada quebrada (barricada.js): martela (segurando)
   const tr = !armaNaMao().torre && !zumbiMaisPerto(1.5) && torrePerto(); if (tr) return abrirPainelTorre(tr);   // colado na metralhadora e sem zumbi em cima: quadro MUNIÇÃO (metralhadora.js)
+  const bf = bauPerto(); if (bf && !bf.aberto && !zumbiMaisPerto(1.5)) return chutarBau();   // perto de caixa fechada e sem zumbi em cima: o soco vira chute na caixa (Carlos 16/12; bau.js)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
   if (raf.soco || raf.chute || raf.comendo) return;
@@ -675,6 +676,7 @@ function desenhar(px, py) {
   desenharClarao();        // fogo do cano da pistola
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
+  for (const b of baus) if (b.sorteio && noComodo && noComodo.nome === b.loja) desenharRoleta(b);   // roleta da caixa grande (bau.js)
   desenharMiraTorre();   // metralhadora fantasma da mira (metralhadora.js)
   desenharMiraMuro();   // barricada fantasma da mira, por cima de tudo pra não sumir atrás de árvore (barricada.js)
   desenharGranadasNoAr();  // granada voando e explosão
@@ -753,7 +755,7 @@ async function iniciar() {
     nz.forEach((n, i) => { if (fz[i]) ZFOL[n] = { spr: fz[i] }; });
     SPR = SPR_ANDA = FOL.andando.spr;
     EX = C.EX; EY = C.EY; EZ = C.EZ; O = C.origem; det = EX[0] * EY[1] - EY[0] * EX[1];
-    await carregarLojas(); montarSolidos(); solidosDasLojas(); for (const b of baus) solidos.push({ ponto: [b.x, b.y, BAU.solido] }); montarBarricadas(); prepararOnda(1);
+    await carregarLojas(); montarSolidos(); solidosDasLojas(); for (const b of baus) solidos.push(solidoDoBau(b)); montarBarricadas(); prepararOnda(1);
     // cenário (09/12): antes do JOGAR só o chão e as peças perto de onde o Rafael começa; o resto baixa depois (cenarioDepois)
     const [nx, ny] = C.blocos, B = C.bloco, lista = [], [sx, sy] = telaDe(...INICIO), m = CFG.metrosNaTela * C.px_por_metro * 0.8;
     const perto = (x, y, w, h) => x < sx + m && x + w > sx - m && y < sy + m && y + h > sy - m;
