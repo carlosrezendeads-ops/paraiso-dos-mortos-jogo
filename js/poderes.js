@@ -66,7 +66,7 @@ function explodir(z, d) {
     fumacas.push({ x: z.x + Math.cos(a) * r * 0.25, y: z.y + Math.sin(a) * r * 0.25, vx: Math.cos(a) * r * 1.6, vy: Math.sin(a) * r * 1.6, z: 0.2 + Math.random(), r: 0.5 + Math.random() * 0.5, t: 0, sobe: 0.3, forca: 1.7 });
   }
   tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15));
-  morrerZumbi(z); z.porta = null; quebrarMurosPerto(z.x, z.y, P.raio); baterNasTorresPerto(z.x, z.y, P.raio);   // explosão = 1 golpe na barricada (barricada.js) e na metralhadora (metralhadora.js)
+  morrerZumbi(z); z.porta = null; quebrarMurosPerto(z.x, z.y, P.raio); baterNasTorresPerto(z.x, z.y, P.raio);   // explosão = 5 golpes na barricada (barricada.js) e na metralhadora (metralhadora.js)
   for (const o of [...zumbis]) {   // Carlos 13/12: a explosão mata quem está em volta, como a granada; outro Roberto não morre: explode em cadeia
     if (o === z || o.estado === 'morto') continue;
     const T = ZTIPOS[o.tipo], dx = o.x - z.x, dy = o.y - z.y;

@@ -17,6 +17,7 @@ const BARREIRA = {
   conserto: 2,       // s martelando pra consertar uma etapa (Carlos 15/12)
   restos: 20,        // s que os destroços ficam no chão depois de quebrar (Carlos 15/12)
   some: 1.5,         // s sumindo devagar no fim
+  explosao: 5,       // golpes que a explosão do Roberto conta, no raio dela (Carlos 16/12)
 };
 let barreiras = 0;           // quantas o jogador tem
 const muros = [];            // colocadas: { x, y, eixo: 'x' | 'y', vida, solido }
@@ -170,8 +171,8 @@ function desenharMiraMuro() {
 // ordem de desenho: quem está na frente da parede (lado da câmera) passa por cima dela (jogo.js)
 const frenteDoMuro = (m, p) => m.eixo === 'x' ? p.y > m.y : p.x < m.x;
 const chaveDoMuro = m => m.y - m.x;
-// explosão do Roberto (poderes.js): conta 1 golpe nas que estão no raio
-function quebrarMurosPerto(x, y, r) { for (const m of [...muros]) if (Math.hypot(m.x - x, m.y - y) < r + BARREIRA.comp / 2) { m.vida -= 1; m.treme = 0.25; if (m.vida <= 0) quebrarMuro(m); } }
+// explosão do Roberto (poderes.js): conta BARREIRA.explosao golpes nas que estão no raio
+function quebrarMurosPerto(x, y, r) { for (const m of [...muros]) if (Math.hypot(m.x - x, m.y - y) < r + BARREIRA.comp / 2) { m.vida -= BARREIRA.explosao; m.treme = 0.25; if (m.vida <= 0) quebrarMuro(m); } }
 // jogo salvo (salvar.js): tira as de agora e põe as guardadas
 function restaurarMuros(lista) {
   for (const m of muros) { const j = solidos.indexOf(m.solido); if (j >= 0) solidos.splice(j, 1); }

@@ -29,7 +29,8 @@ const TORRE = {
   giro: 9,           // rad/s que o cano gira (uma volta inteira em ~0,7 s)
   mira: 0.4,         // rad: virado até essa diferença pro alvo, já atira
   compra: 100,       // balas que a parede de munição do GP vende pra ela (mesmo preço da da pistola), assumido
-  vida: 15,          // golpes de zumbi pra destruir (a barricada aguenta 10), assumido
+  vida: 10,          // golpes de zumbi pra destruir, igual à barricada (Carlos 16/12)
+  explosao: 5,       // golpes que a explosão do Roberto conta, no raio dela (Carlos 16/12)
   fraca: 0.3,        // com essa parte da vida ou menos: desenho meio destruído + fumaça escura (Carlos 16/12)
   restos: 20,        // s que os destroços ficam no chão (Carlos 16/12)
   some: 1.5,         // s sumindo devagar no fim
@@ -152,17 +153,17 @@ function torreColada(z) {
   for (const t of torres) { const c = t.solido.caixa; if (Math.hypot(Math.max(c[0], Math.min(z.x, c[1])) - z.x, Math.max(c[2], Math.min(z.y, c[3])) - z.y) <= ZCFG.raio + 0.12) return t; }
   return null;
 }
-// golpe de zumbi (zumbis.js) ou explosão do Roberto (poderes.js): 1 golpe; acabou a vida = destruída
-function baterNaTorre(t) {
+// golpe de zumbi (zumbis.js): 1 golpe; explosão do Roberto (poderes.js): TORRE.explosao golpes; acabou a vida = destruída
+function baterNaTorre(t, z, n = 1) {
   if (!torres.includes(t)) return;
-  t.vida -= 1; t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4);
+  t.vida -= n; t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4);
   if (t.vida > 0) return;
   torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1);
   caindoTorres.push({ x: t.x, y: t.y, ang: t.ang, caindo: 0 });   // as balas que tinha se perdem
   if (torreAberta === t) abrirPainelTorre(null);
   tocarSom('explosao', 0.5, t, 1.3); tocarSom('cano', 1, t, 0.7); tremor = Math.max(tremor, 0.2);
 }
-function baterNasTorresPerto(x, y, r) { for (const t of [...torres]) if (Math.hypot(t.x - x, t.y - y) < r + TORRE.lado / 2) baterNaTorre(t); }
+function baterNasTorresPerto(x, y, r) { for (const t of [...torres]) if (Math.hypot(t.x - x, t.y - y) < r + TORRE.lado / 2) baterNaTorre(t, null, TORRE.explosao); }
 
 // qual desenho pra cada direção na tela (8 setores de 45°, 0 = direita, sentido horário): [quadro, espelhado]
 const SETOR_TORRE = [[2, true], [0, true], [1, false], [0, false], [2, false], [3, false], [4, false], [3, true]];
