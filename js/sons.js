@@ -4,7 +4,7 @@
 'use strict';
 
 const SOM = {
-  passo: { correndo: 0.48, andando: 0.22, devagar: 0.25, agachado: 0.1 },   // volume (Carlos 09/12: andar a 50% e correr a 70% do que era; 16/12: correr e andar -20%, agachado -60%); o ritmo vem da animação (pé no chão)
+  passo: { correndo: 0.19, andando: 0.09, devagar: 0.09, agachado: 0.1 },   // volume (Carlos 09/12: andar a 50% e correr a 70% do que era; 16/12: correr e andar -20%, agachado -60%; 16/12 de novo: andar e correr bem mais baixo, -60%); o ritmo vem da animação (pé no chão)
   ouve: 16,              // m: zumbi mais longe que isso não se ouve
   gemidoCada: [4, 9],    // s entre um gemido e outro de cada zumbi acordado
   gemidoVao: 1.3,        // s no mínimo entre gemidos de zumbis diferentes
