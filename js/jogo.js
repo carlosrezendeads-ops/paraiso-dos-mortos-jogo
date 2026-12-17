@@ -65,10 +65,12 @@ const EXT_DESENHO = 'webp';
 // BAIXA.parado s sem chegar nada; demorar não é problema (antes: 20 s no total, e com internet fraca o telhado do GP nunca chegava e dava erro)
 const BAIXA = { juntos: 8, parado: 15, vezes: 5 };
 let baixando = 0; const filaBaixa = [];
-const vezDeBaixar = () => baixando < BAIXA.juntos ? (baixando++, Promise.resolve()) : new Promise(ok => filaBaixa.push(ok));
+// Organizer 17/12: as folhas do personagem escolhido furam a fila (antes esperavam ~60 MB do resto: 43 s pra entrar com o Carlos)
+const urgente = src => src.startsWith(`assets/${escolhido}/`);
+const vezDeBaixar = src => baixando < BAIXA.juntos ? (baixando++, Promise.resolve()) : new Promise(ok => urgente(src) ? filaBaixa.unshift(ok) : filaBaixa.push(ok));
 const acabouDeBaixar = () => { const prox = filaBaixa.shift(); if (prox) prox(); else baixando--; };
 async function buscar(src, tipo = 'blob') {
-  await vezDeBaixar();
+  await vezDeBaixar(src);
   try {
     for (let n = 1; ; n++) {
       const pare = new AbortController(); let prazo; const vigia = () => { clearTimeout(prazo); prazo = setTimeout(() => pare.abort(), BAIXA.parado * 1000); };
@@ -82,9 +84,11 @@ async function buscar(src, tipo = 'blob') {
     }
   } finally { acabouDeBaixar(); }
 }
-async function carregar(src) {
-  const url = URL.createObjectURL(await buscar(src));
-  return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = url; });
+const imagensBaixadas = {};   // Organizer 17/12: a mesma imagem pedida de novo (móveis repetidos nas lojas) não baixa outra vez
+function carregar(src) {
+  return imagensBaixadas[src] || (imagensBaixadas[src] = buscar(src).then(blob => new Promise((ok, erro) => {
+    const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = URL.createObjectURL(blob);
+  })).catch(e => { delete imagensBaixadas[src]; throw e; }));
 }
 
 // ---------- projeção ----------

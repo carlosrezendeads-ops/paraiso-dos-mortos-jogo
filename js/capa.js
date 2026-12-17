@@ -19,7 +19,7 @@ function mostrarCarga(p) {   // 0 a 100
 }
 
 const desenhoUi = n => `assets/ui/${n}.${EXT_DESENHO}`;
-const baixarImagem = (src, pressa) => new Promise((ok, erro) => { const i = new Image(); if (pressa) i.fetchPriority = 'high'; i.onload = () => ok(i); i.onerror = () => erro(src); i.src = src; });
+const baixarImagem = (src, pressa) => new Promise((ok, erro) => { const i = new Image(); if (pressa) i.fetchPriority = 'high'; i.onload = () => i.decode().catch(() => {}).then(() => ok(i)); i.onerror = () => erro(src); i.src = src; });   // decode: a folha do giro já pronta antes de aparecer (não engasga a tela)
 function previaDoGiro(n) {   // a ficha do giro e o quadro de frente sozinho (leve): baixam antes do JOGAR, dos três (Carlos 17/12: a tela de escolha ficava vazia no celular)
   return capa.previas[n] || (capa.previas[n] = buscar(`assets/ui/capa-${n}.json`, 'json').then(spr => !spr.frente ? spr
     : (capa.aberta ? f => baixarImagem(f, true) : carregar)(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; return spr; }))
