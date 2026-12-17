@@ -9,7 +9,7 @@ const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, arte:
 const ALTURA_CAPA = { rafael: 1, carlos: 0.94, leo: 0.94 };   // Carlos 17/12: o Rafael um pouco maior que o Carlos e o Léo no giro
 const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
 const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM', online: 'JOGADORES ONLINE', sala: 'SALA MULTIPLAYER' };
-const capa = { artes: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
+const capa = { artes: {}, previas: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
 capa.capaNaTela = new Promise(ok => { capa.abriu = () => { capa.aberta = true; ok(); }; });
 
 function mostrarCarga(p) {   // 0 a 100
@@ -19,20 +19,19 @@ function mostrarCarga(p) {   // 0 a 100
 }
 
 const desenhoUi = n => `assets/ui/${n}.${EXT_DESENHO}`;
-const baixarImagem = src => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = src; });
-function arteDoGiro(n) {   // baixa uma vez só
-  // giro liso (folha pesada): primeiro o quadro de frente sozinho (leve, a capa abre rápido), a folha inteira chega depois e troca
-  // (a folha só começa a baixar com a capa na tela, pra não dividir a internet com a barra de carregando, e fura a fila do cenário)
-  return capa.artes[n] || (capa.artes[n] = buscar(`assets/ui/capa-${n}.json`, 'json').then(spr => {
-    const inteira = () => (capa.aberta ? baixarImagem : carregar)(desenhoUi(`capa-${n}`)).then(img => { capa.prontas[n] = { spr, img }; });   // com a capa na tela: fora da fila do cenário
-    if (!spr.frente) return inteira();
-    capa.capaNaTela.then(() => baixarImagem(desenhoUi(`capa-${n}`))).then(img => { capa.prontas[n] = { spr, img }; }).catch(() => {});   // fora da fila do cenário
-    return (capa.aberta ? baixarImagem : carregar)(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; });
-  }).catch(() => { delete capa.artes[n]; }));
+const baixarImagem = (src, pressa) => new Promise((ok, erro) => { const i = new Image(); if (pressa) i.fetchPriority = 'high'; i.onload = () => ok(i); i.onerror = () => erro(src); i.src = src; });
+function previaDoGiro(n) {   // a ficha do giro e o quadro de frente sozinho (leve): baixam antes do JOGAR, dos três (Carlos 17/12: a tela de escolha ficava vazia no celular)
+  return capa.previas[n] || (capa.previas[n] = buscar(`assets/ui/capa-${n}.json`, 'json').then(spr => !spr.frente ? spr
+    : (capa.aberta ? f => baixarImagem(f, true) : carregar)(desenhoUi(`capa-${n}-frente`)).then(img => { if (!capa.prontas[n]) capa.prontas[n] = { spr: { ...spr, quadros: 1, colunas: 1 }, img }; return spr; }))
+    .catch(() => { delete capa.previas[n]; }));
+}
+function arteDoGiro(n) {   // a folha do giro inteira (pesada): só com a capa na tela (pra não dividir a internet com a barra de carregando), fora da fila do cenário, e troca o quadro de frente
+  return capa.artes[n] || (capa.artes[n] = Promise.all([previaDoGiro(n), capa.capaNaTela]).then(([spr]) => spr && baixarImagem(desenhoUi(`capa-${n}`)).then(img => { capa.prontas[n] = { spr, img }; }))
+    .catch(() => { delete capa.artes[n]; }));
 }
 // personagem do menu (o último escolhido): baixa junto com o resto
 const personagemDaCapa = () => NOMES[perfil.personagem] ? perfil.personagem : 'rafael';
-const carregarCapa = () => arteDoGiro(personagemDaCapa());
+const carregarCapa = () => { arteDoGiro(personagemDaCapa()); return Promise.all(Object.keys(NOMES).map(previaDoGiro)); };
 
 // menu principal (Carlos 15/12): CONTINUAR (se tem jogo salvo), NOVO JOGO (modo -> personagem -> jogo), PERSONAGENS (ver e trocar o do menu),
 // RECORDES, OPÇÕES (as do ☰) e COMO JOGAR. aoJogar(quem, salvo): salvo = jogo salvo pra continuar (ou nada = partida nova)
