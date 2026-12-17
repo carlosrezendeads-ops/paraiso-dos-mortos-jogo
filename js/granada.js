@@ -86,7 +86,7 @@ function soltarGranada(antes, agora, T) {
   const S = raf.soco, c = caminhoGranada(S.fx, S.fy, raf.agachado ? GRA.alturaAgachado : GRA.altura);   // a direção que estava na mira
   const [x, y, z] = noCaminho(c, 0), [fimX, fimY] = noCaminho(c, c.tempo);
   bombas.push({ c, x, y, z, fimX, fimY, t: 0, pedaco: 0, caiu: false, parou: false, espera: 0, gira: 0, lado: telaDe(S.fx, S.fy)[0] < telaDe(0, 0)[0] ? -1 : 1 });
-  tocarSom('vento', 0.8, null, 0.8);
+  tocarSom('vento', 0.8, null, 0.8); avisarMundo({ t: 'G', c, lado: bombas[bombas.length - 1].lado });   // os amigos veem ela voar
   granadas--; mostrarMunicao();
   if (granadas <= 0) S.acabou = true;   // a última: no fim do arremesso a mão fica vazia
 }
@@ -120,6 +120,7 @@ function explodirGranada(b) {
   estouros.push({ x: b.x, y: b.y, t: 0 });
   const dr = Math.hypot(raf.x - b.x, raf.y - b.y);
   tocarSom('explosao', 1, b); tremor = Math.max(tremor, Math.max(0.25, 1 - dr / 15)); fazerBarulho(b.x, b.y, ZCFG.barulho.tiro);
+  if (b.copia) return;   // granada de um amigo: aqui só o desenho e o som (sem fogo amigo)
   for (const z of [...zumbis]) {
     if (z.estado === 'morto') continue;
     const dx = z.x - b.x, dy = z.y - b.y, d = Math.hypot(dx, dy);

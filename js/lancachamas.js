@@ -41,7 +41,7 @@ function atualizarFogo(dt, apertado) {
   if (!apertado) fogo.avisou = false;
   fogo.ligado = quer && balas.lanca > 0;
   fogo.forca = Math.max(0, Math.min(1, fogo.forca + (fogo.ligado ? dt / LANCA.acende : -dt / LANCA.apaga)));
-  somFogo(fogo.forca);   // ronco do fogo (sons.js)
+  somFogo(Math.max(fogo.forca, fogoDosAmigos()));   // ronco do fogo (sons.js), o meu ou o de um amigo perto
   if (!fogo.forca) return;
   fogo.t += dt;
   if (fogo.ligado) {
@@ -107,19 +107,19 @@ function pedacosDoFogo() {
   return lista;
 }
 function desenharPedacoFogo(p) {
-  const g = fogo.geo, S = FOGO.spr; if (!g) return;
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fogo.forca;
+  const F = p.G || fogo, g = F.geo, S = FOGO.spr; if (!g) return;   // G = jato de um amigo (juntos.js)
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = F.forca;
   ctx.translate(g.x0, g.y0); ctx.rotate(g.ang); ctx.scale(g.kx, g.ky);
   const sa = p.a * g.L, sb = Math.min(S.quadro[0], p.b * g.L + (p.primeiro ? 0 : 0));
   ctx.drawImage(FOGO.img, S.boca[0] + sa, g.q * S.quadro[1], sb - sa, S.quadro[1], sa, -S.boca[1], sb - sa, S.quadro[1]);
   ctx.restore();
-  if (p.primeiro) desenharBocaFogo();
+  if (p.primeiro) desenharBocaFogo(F);
 }
 // estouro de fogo na boca: pintado (assets/objetos/fogo-boca), piscando junto com o jato
-function desenharBocaFogo() {
-  const g = fogo.geo, B = FOGO.boca; if (!g || !B) return;
-  const S = B.spr, k = LANCA.estouro * C.px_por_metro / S.quadro[1] * (0.7 + 0.3 * fogo.forca), q = Math.floor(fogo.t * LANCA.fps) % S.quadros, c = q % S.colunas, l = Math.floor(q / S.colunas);
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fogo.forca;
+function desenharBocaFogo(F = fogo) {
+  const g = F.geo, B = FOGO.boca; if (!g || !B) return;
+  const S = B.spr, k = LANCA.estouro * C.px_por_metro / S.quadro[1] * (0.7 + 0.3 * F.forca), q = Math.floor(F.t * LANCA.fps) % S.quadros, c = q % S.colunas, l = Math.floor(q / S.colunas);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = F.forca;
   ctx.translate(g.x0, g.y0); ctx.rotate(g.ang); ctx.scale(k, k);
   ctx.drawImage(B.img, c * S.quadro[0], l * S.quadro[1], S.quadro[0], S.quadro[1], -S.boca[0], -S.boca[1], S.quadro[0], S.quadro[1]);
   ctx.restore();

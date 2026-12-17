@@ -66,7 +66,7 @@ function trancarLojas() {   // a cada quadro (jogo.js): a parede do vão e o bot
 }
 elDestrancar.addEventListener('pointerdown', e => {
   e.preventDefault(); e.stopPropagation(); const l = portaPerto(); if (!l || !podeAbrir(l)) return;
-  moedas -= LOJA.libera[l.nome][1]; elMoedas.textContent = moedas; l.aberta = true; elDestrancar.hidden = true;
+  moedas -= LOJA.libera[l.nome][1]; elMoedas.textContent = moedas; l.aberta = true; elDestrancar.hidden = true; avisarMundo({ t: 'l', nome: l.nome });   // aberta pra todos
   tocarSom('chute', 1); tremor = Math.max(tremor, 0.15); popups.push({ x: raf.x, y: raf.y, txt: '-' + LOJA.libera[l.nome][1], t: 0, cor: '#ff7a5a' });
 });
 const carregarLojasDepois = () => Promise.all([...LOJAS.flatMap(l => [l.casca, l.paredes, l.resto, ...l.moveis].filter(Boolean)), { arq: 'correntes.webp' }].map(async d => {

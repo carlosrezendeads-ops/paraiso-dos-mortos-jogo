@@ -634,7 +634,7 @@ function desenhar(px, py) {
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, t)) { sp = i; break; } }
     figs.push({ torre: t, f: t, r, pos: sp, chave: chaveDaTorre(t) });
   }
-  for (const p of pedacosDoFogo()) {   // jato do lança-chamas em pedaços, cada um na sua profundidade (lancachamas.js)
+  for (const p of [...pedacosDoFogo(), ...pedacosDosAmigos()]) {   // jato do lança-chamas em pedaços, cada um na sua profundidade (lancachamas.js)
     let sp = C.objetos.length; for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, p.r) && rafaelAtras(o, p)) { sp = i; break; } }
     figs.push({ fogo: p, f: p, r: p.r, pos: noComodo ? noComodo.idx : sp, dentro: !!noComodo, chave: p.y - p.x });
   }

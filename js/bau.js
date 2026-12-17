@@ -28,6 +28,7 @@ baus.push(
   { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
   { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] },
   { x: 5.1, y: -12.25, bau: true, grande: true, sorteio: true, aberto: false, loja: 'cacau-show', itens: [] });   // Carlos 16/12: a caixa grande do sorteio, encostada na parede do fundo
+baus.forEach((b, i) => { b.id = 'f' + i; });   // id igual em todos os aparelhos (multiplayer, juntos.js)
 const ESPECIAL = {   // pegou: acontece na hora, sem ocupar a mochila
   kit: () => { kitsGuardados++; mostrarKits(); },
   granada1: () => ganharGranadas(1),
@@ -68,7 +69,7 @@ function atualizarBau(dt) {
   else if (C2.bau && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
     C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
     if (C2.bau.sorteio) { moedas -= SORTEIO.preco; elMoedas.textContent = moedas; C2.bau.itens = []; C2.bau.roda = { t: 0, prox: SORTEIO.sobe, k: Math.floor(Math.random() * SORTEIO.itens.length), trocou: 0 }; }
-    else popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' });
+    else { popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' }); avisarMundo({ t: 'ba', id: C2.bau.id }); }   // abriu pra todos
   }
   if (C2.t >= BAU.chute) raf.chute = null;
 }
@@ -144,7 +145,9 @@ function pegarItem(b, i) {
     if (livre === undefined) { popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' }); return false; }
     inv[livre] = it; novaArma(it); mostrarMapa();
   }
-  b.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila(); return true;
+  b.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila();
+  if (!b.sorteio) avisarMundo({ t: 'bi', id: b.id, i });   // some da caixa pra todos (a roleta é de cada um)
+  return true;
 }
 
 function desenharBau(b) {

@@ -60,7 +60,8 @@ function cabeTorre(x, y) {
 // soltou o botão (granada.js): coloca
 function colocarTorre(M) {
   if (metralhadoras <= 0 || !M.ok) { if (M && !M.ok) popups.push({ x: raf.x, y: raf.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' }); return; }
-  const t = novaTorre({ x: M.bx, y: M.by, balas: TORRE.carga, ang: angTela(M.fx, M.fy) }); tocarSom('chute', 0.8, t, 0.6); tremor = Math.max(tremor, 0.08);
+  const t = novaTorre({ id: novoId(), x: M.bx, y: M.by, balas: TORRE.carga, ang: angTela(M.fx, M.fy) }); tocarSom('chute', 0.8, t, 0.6);
+  avisarMundo({ t: 'T', id: t.id, x: t.x, y: t.y, ang: t.ang, balas: t.balas });   // os outros ganham uma cópia (juntos.js) tremor = Math.max(tremor, 0.08);
   metralhadoras--; mostrarMunicao();
   if (metralhadoras <= 0) { const i = inv.indexOf('metralhadora'); if (i >= 0) inv[i] = null; if (raf.naMao === 'metralhadora') raf.naMao = null; desenharMochila(); }
 }
@@ -108,7 +109,8 @@ function tocouNaTorre(cx, cy) {
   const wx = cam.x + (cx * dpr - W / 2) / zoom, wy = cam.y + (cy * dpr - H / 2) / zoom;   // ponto da tela -> px do cenário
   const t = torres.find(t => { const [q, esp] = quadroDaTorre(t.ang, t), I = imagemDaTorre(q, esp), [x, y] = telaDe(t.x, t.y); return wx > x - I.pe[0] && wx < x - I.pe[0] + I.cv.width && wy > y - I.pe[1] && wy < y + 4; });
   if (!t) return false;
-  if (Math.hypot(t.x - raf.x, t.y - raf.y) > TORRE.alcanceToque) popups.push({ x: raf.x, y: raf.y, txt: 'chegue mais perto', t: -0.4, cor: '#ffd34a' });
+  if (t.de) popups.push({ x: raf.x, y: raf.y, txt: 'metralhadora do amigo', t: -0.4, cor: '#ffd34a' });
+  else if (Math.hypot(t.x - raf.x, t.y - raf.y) > TORRE.alcanceToque) popups.push({ x: raf.x, y: raf.y, txt: 'chegue mais perto', t: -0.4, cor: '#ffd34a' });
   else abrirPainelTorre(t);
   return true;
 }
@@ -135,6 +137,7 @@ function atualizarTorres(dt) {
     const falta = Math.atan2(Math.sin(angTela(alvo.x - t.x, alvo.y - t.y) - t.ang), Math.cos(angTela(alvo.x - t.x, alvo.y - t.y) - t.ang));   // -pi..pi
     t.ang += Math.sign(falta) * Math.min(Math.abs(falta), TORRE.giro * dt);   // gira até ele
     if (Math.abs(falta) > TORRE.mira || t.t > 0) { t.t = Math.max(t.t, 0); continue; }   // ainda virando ou esperando o próximo tiro
+    if (t.de) { if (t.balas > 0) { t.t = TORRE.cadencia; t.clarao = TORRE.clarao; tocarSom('tiro', 0.55, t, 1.15); } else t.t = 1; continue; }   // cópia da de um amigo: só o desenho e o som
     if (t.balas <= 0) { t.t = 1; tocarSom('vazio', 0.5, t); continue; }   // acabou a bala: só estala (e a luz pisca: desenharTorre)
     t.t = TORRE.cadencia; t.balas--; t.clarao = TORRE.clarao;
     tocarSom('tiro', 0.55, t, 1.15);
@@ -164,6 +167,7 @@ function torreColada(z) {
 // golpe de zumbi (zumbis.js): 1 golpe; explosão do Roberto (poderes.js): TORRE.explosao golpes; acabou a vida = destruída
 function baterNaTorre(t, z, n = 1) {
   if (!torres.includes(t)) return;
+  if (t.de) { t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4); return enviarRecado(t.de, { t: 'tb', id: t.id, n }); }   // a de um amigo: o golpe vai pra ele
   t.vida -= n; t.treme = 0.25; tocarSom('cano', 0.5, t, 1.4);
   if (t.vida > 0) return;
   torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1);

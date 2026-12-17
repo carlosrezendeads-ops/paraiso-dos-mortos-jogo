@@ -144,6 +144,7 @@ function criarDormindo(mapa) {
 // barulho num ponto: acorda quem dorme dentro do raio; quem está acordado vem atrás
 function fazerBarulho(x, y, r) {
   if (r <= 0) return;
+  if (ehConvidado()) return barulhoDoConvidado(x, y, r);   // multiplayer: o barulho acorda os zumbis lá no anfitrião
   for (const z of zumbis) {
     if (z.estado === 'morto' || z.porta || usandoPoder(z) || Math.hypot(z.x - x, z.y - y) > r) continue;
     if (z.estado === 'dormindo') {

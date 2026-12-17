@@ -112,7 +112,7 @@ function atirar(A) {
   const z = balas[A.nome] > 0 ? alvoDoTiro(A.alcance) : null; virarPro(z);
   raf.soco = { t: 0, arma: A, alvo: z };
   if (balas[A.nome] <= 0) return semMunicao(A);
-  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao;
+  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao; contarTiro(A);
   if (A.coice) coiceT = A.tempo * 0.5;
   tocarSom(A.uso, A.coice ? 1 : 1, null, A.coice ? 0.75 : 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
@@ -124,7 +124,7 @@ function atirarLeque(A, fx, fy) {
   if (raf.soco) return;
   [raf.dir, raf.espelho] = direcaoDoMundo(fx, fy); raf.soco = { t: 0, arma: A, alvo: null };
   if (balas[A.nome] <= 0) return semMunicao(A);
-  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao * 1.6; coiceT = A.tempo * 0.5; tremor = Math.max(tremor, 0.18);
+  balas[A.nome]--; mostrarMunicao(); contarTiro(A); clarao = TIRO.clarao * 1.6; coiceT = A.tempo * 0.5; tremor = Math.max(tremor, 0.18);
   tocarSom(A.uso, 1, null, 0.75); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
   const [bx, by, bz] = bocaDaArma(A), meio = Math.atan2(fy, fx), abre = A.leque * Math.PI / 360;
   for (let i = 0; i < A.chumbos; i++) {
@@ -182,6 +182,10 @@ function desenharClarao() {
     ctx.globalAlpha = 0.35 * (1 - u); ctx.fillStyle = '#c9c4bb'; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.globalAlpha = 1;
+  fogoDaBoca(); claroesDosAmigos();   // o meu e o dos amigos (juntos.js)
+}
+function fogoDaBoca() {
+  const dt = 1 / 60, ppm = C.px_por_metro;
   if (clarao <= 0) return;
   const A = armaNaMao(), grande = !!A.leque, [bx, by, bz] = bocaDaArma(A), [fx, fy] = frenteDoRafael(), [x, y] = telaDe(bx, by, bz);
   if (clarao >= TIRO.clarao * (grande ? 1.6 : 1) - dt / 2) for (let i = 0; i < (grande ? 5 : 2); i++) fumacasTiro.push({ x: bx, y: by, z: bz, vx: fx * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), vy: fy * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), t: 0, vida: sorteio(0.5, 0.9) });

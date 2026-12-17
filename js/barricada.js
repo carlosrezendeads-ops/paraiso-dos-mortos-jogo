@@ -62,8 +62,8 @@ function cabeBarreira(x, y, eixo) {
 // soltou o botão (granada.js: soltarMira): coloca
 function colocarBarreira(M) {
   if (barreiras <= 0 || !M.eixo || !M.ok) return;
-  const m = { x: M.bx, y: M.by, eixo: M.eixo, vida: BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
-  muros.push(m); solidos.push(m.solido);
+  const m = { id: novoId(), x: M.bx, y: M.by, eixo: M.eixo, vida: BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
+  muros.push(m); solidos.push(m.solido); avisarMundo({ t: 'M', id: m.id, x: m.x, y: m.y, eixo: m.eixo });   // a mesma pra todos
   for (const z of zumbis) if (z.estado !== 'morto') resolver(z, ZCFG.raio);
   tocarSom('chute', 0.7, m, 0.7); tremor = Math.max(tremor, 0.08);
   barreiras--; mostrarMunicao();
@@ -87,7 +87,7 @@ function muroNoCaminho(z) {
 // golpe do zumbi na barricada (zumbis.js, no meio do 'bate'): quebrou -> some
 function baterNoMuro(m, z) {
   if (!muros.includes(m)) return;
-  m.vida -= 1; m.treme = 0.25;   // qualquer zumbi: 1 golpe
+  m.vida -= 1; m.treme = 0.25; mudouMuro(m);   // qualquer zumbi: 1 golpe (multiplayer: só o anfitrião, e avisa)
   tocarSom('chute', 0.6, m, 0.6);
   if (m.vida <= 0) quebrarMuro(m);
 }
@@ -139,7 +139,7 @@ function muroPraConsertar() {
   return null;
 }
 function consertarMuro(m) {
-  const q = quadroDoMuro(m); m.vida = q > 0 ? topoEtapa(q - 1) : BARREIRA.vida;
+  const q = quadroDoMuro(m); m.vida = q > 0 ? topoEtapa(q - 1) : BARREIRA.vida; mudouMuro(m);
   popups.push({ x: m.x, y: m.y, txt: 'consertada', t: 0, cor: '#7dff8a' });
 }
 // o desenho mostra a parede indo de baixo-esquerda pra cima-direita; o eixo do mundo que aparece assim na tela fica sem espelhar
@@ -172,7 +172,7 @@ function desenharMiraMuro() {
 const frenteDoMuro = (m, p) => m.eixo === 'x' ? p.y > m.y : p.x < m.x;
 const chaveDoMuro = m => m.y - m.x;
 // explosão do Roberto (poderes.js): conta BARREIRA.explosao golpes nas que estão no raio
-function quebrarMurosPerto(x, y, r) { for (const m of [...muros]) if (Math.hypot(m.x - x, m.y - y) < r + BARREIRA.comp / 2) { m.vida -= BARREIRA.explosao; m.treme = 0.25; if (m.vida <= 0) quebrarMuro(m); } }
+function quebrarMurosPerto(x, y, r) { if (ehConvidado()) return; for (const m of [...muros]) if (Math.hypot(m.x - x, m.y - y) < r + BARREIRA.comp / 2) { m.vida -= BARREIRA.explosao; m.treme = 0.25; mudouMuro(m); if (m.vida <= 0) quebrarMuro(m); } }   // multiplayer: quem quebra é o anfitrião
 // jogo salvo (salvar.js): tira as de agora e põe as guardadas
 function restaurarMuros(lista) {
   for (const m of muros) { const j = solidos.indexOf(m.solido); if (j >= 0) solidos.splice(j, 1); }

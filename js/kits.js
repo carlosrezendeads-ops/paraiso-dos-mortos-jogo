@@ -24,17 +24,18 @@ function sortearKits(n, total) {   // qual morte da onda solta a caixa (1ª, 2ª
   onda.mortes = 0; onda.kits = embaralhar([...Array(total).keys()]).slice(0, KIT.ondas[n] || 0);
 }
 function talvezSoltarKit(z) {
+  if (ehConvidado()) return;   // multiplayer: quem sorteia é o anfitrião, e cai pra todos
   if (!z.deFora || !onda.kits.includes(onda.mortes++)) return;
   const b = z.porta, p = { x: z.x, y: z.y };
   if (b) [p.x, p.y] = naCerca(b, b.L / 2, -1.2);   // morreu do lado de fora: cai do lado de dentro
   else resolver(p, 0.5);
-  kits.push({ x: p.x, y: p.y, t: 0, kit: true });
+  const k = { id: novoId(), x: p.x, y: p.y, t: 0, kit: true }; kits.push(k); avisarMundo({ t: 'k', id: k.id, x: k.x, y: k.y });
 }
 function atualizarKits(dt) {
   for (let i = kits.length - 1; i >= 0; i--) {
     const k = kits[i]; k.t += dt;
     if (raf.morto || k.t < 0.5 || Math.hypot(raf.x - k.x, raf.y - k.y) > KIT.pega) continue;
-    kits.splice(i, 1); kitsGuardados++; mostrarKits(); tocarSom('cura', 0.5, null, 1.4);
+    kits.splice(i, 1); avisarMundo({ t: 'kp', id: k.id }); kitsGuardados++; mostrarKits(); tocarSom('cura', 0.5, null, 1.4);
     popups.push({ x: raf.x, y: raf.y, txt: '+1 caixinha de remédio', t: 0, cor: '#7dff8a' });
   }
 }

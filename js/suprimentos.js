@@ -61,7 +61,8 @@ function soltarCaixaDoCeu() {
   for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo && !baus[i].itens.some(Boolean)) baus.splice(i, 1);   // caixa velha já vazia some
   caixasDoCeu++;
   const [x, y] = pts[Math.floor(Math.random() * pts.length)];
-  baus.push({ x, y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: itensDaCaixa() });
+  const b = { id: novoId(), x, y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: itensDaCaixa() }; baus.push(b);
+  avisarMundo({ t: 'ceu', id: b.id, x, y, itens: b.itens });   // multiplayer: a mesma caixa pra todos
 }
 function atualizarCeu(dt) {
   atualizarPoderes(dt);
@@ -123,16 +124,17 @@ const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMor
 const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false };
 let matandoTudo = false;
 function talvezSoltarPoder(z) {   // chamado em morrerZumbi (poderes.js)
-  if (matandoTudo || ZTIPOS[z.tipo].chefe) return;
+  if (matandoTudo || ZTIPOS[z.tipo].chefe || ehConvidado()) return;   // multiplayer: quem sorteia é o anfitrião, e cai pra todos
   const P = estadoPoder;
   const vez = ([a, b], M) => onda.n >= a && (onda.n - a) % b === 0 ? sortear(0, ...M) : 0;
   if (P.onda !== onda.n) Object.assign(P, { onda: onda.n, mortes: 0, jaInsta: false, jaNuke: false, jaDobro: false, dobro: vez(PODER.dobroOndas, PODER.dobroMortes),
     insta: onda.n >= PODER.instaOndas[0] && (onda.n - PODER.instaOndas[0]) % PODER.instaOndas[1] === 0 ? sortear(0, ...PODER.instaMortes) : 0,
     nuke: onda.n >= PODER.nukeAPartir && onda.n % 2 === 1 ? sortear(0, ...PODER.nukeMortes) : 0 });
   P.mortes++;
-  if (P.insta && !P.jaInsta && P.mortes >= P.insta) { P.jaInsta = true; itensChao.push({ x: z.x, y: z.y, tipo: 'instakill', t: 0 }); }
-  else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke) { P.jaNuke = true; itensChao.push({ x: z.x, y: z.y, tipo: 'nuke', t: 0 }); }
-  else if (P.dobro && !P.jaDobro && P.mortes >= P.dobro) { P.jaDobro = true; itensChao.push({ x: z.x, y: z.y, tipo: 'dobro', t: 0 }); }
+  const cai = tipo => { const it = { id: novoId(), x: z.x, y: z.y, tipo, t: 0 }; itensChao.push(it); avisarMundo({ t: 'pc', id: it.id, x: it.x, y: it.y, tipo }); };
+  if (P.insta && !P.jaInsta && P.mortes >= P.insta) { P.jaInsta = true; cai('instakill'); }
+  else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke) { P.jaNuke = true; cai('nuke'); }
+  else if (P.dobro && !P.jaDobro && P.mortes >= P.dobro) { P.jaDobro = true; cai('dobro'); }
 }
 const elInsta = document.createElement('div'); elInsta.id = 'instaKill'; elInsta.hidden = true; elInsta.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elInsta);
 const elDobro = document.createElement('div'); elDobro.id = 'dobroHud'; elDobro.hidden = true; elDobro.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elDobro);
@@ -143,7 +145,7 @@ function atualizarPoderes(dt) {
   for (let i = itensChao.length - 1; i >= 0; i--) {
     const it = itensChao[i]; it.t += dt;
     if (it.t > PODER.some) { itensChao.splice(i, 1); continue; }
-    if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); ({ nuke: usarNuke, dobro: usarDobro, instakill: usarInstaKill })[it.tipo](); }
+    if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); avisarMundo({ t: 'pp', id: it.id, tipo: it.tipo }); ({ nuke: usarNuke, dobro: usarDobro, instakill: usarInstaKill })[it.tipo](); }   // vale pro time todo
   }
 }
 function usarInstaKill() {
@@ -168,7 +170,6 @@ function usarNuke() {
   }
   onda.fila = onda.fila.filter(f => ZTIPOS[f.tipo].chefe);   // quem ainda não entrou também morre (o chefão não)
   matandoTudo = false;
-  popups.push({ x: raf.x, y: raf.y, txt: 'NUKE!', t: 0, cor: '#ffb040' });
 }
 const ICI = {};
 const imgIcone = n => { if (!ICI[n] && IC[n]) { ICI[n] = new Image(); ICI[n].src = IC[n]; } return ICI[n]; };
