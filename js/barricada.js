@@ -29,20 +29,22 @@ const sobrepoeCaixa = (p, q, folga = 0.01) => p[0] < q[1] - folga && p[1] > q[0]
 // Barricada na mão: a fantasma verde aparece na frente e FICA PARADA no chão (o jogador pode andar e virar). Arrastar o dedo nela, ou tocar/arrastar
 // num lugar livre do lado direito da tela, leva ela pra lá. Do lado dela, o ícone de GIRAR: só 2 posições (pra fazer retângulos e quadrados fechados).
 // Perto de outra barricada, ela é puxada (ímã) e encaixa na ponta mais perto: na mesma direção continua a linha; girada, faz quina fechada
-// (ou T, no meio da outra). O botão de atacar coloca; a próxima já aparece continuando a linha. Vermelha = não cabe.
-const OBRA = { longe: 9, ima: 1.2, imaGirar: 1.8, pega: 55, icone: 34 };   // m do jogador = volta pra frente dele; m do ímã; px: toque perto da fantasma pega ela; px do ícone girar
+// (ou T, no meio da outra). O CHECK (em cima do girar) ou o botão de atacar coloca; a próxima já aparece continuando a linha. Vermelha = não cabe.
+// Pra editar uma que já está no chão: tocar em cima dela. Ela volta a ser fantasma (mover, girar, check de novo), com a vida que tinha.
+const OBRA = { longe: 9, ima: 1.2, imaGirar: 1.8, pega: 55, icone: 26, toque: 0.3, mexeu: 14 };   // m do jogador = volta pra frente dele; m do ímã; px: toque perto da fantasma pega ela; px dos ícones; toque rápido (s, px) que edita
 let obra = null;   // { rx, ry (onde o dedo deixou), x, y (encaixada), eixo, ok, dedo, dx, dy, ultimo }
 const naObra = () => !!(armaNaMao().barreira && barreiras > 0 && !raf.morto && jogando);
 function atualizarObra() {   // a cada quadro (jogo.js)
   if (!naObra()) { obra = null; return; }
-  if (!obra || (obra.dedo === null && Math.hypot(obra.x - raf.x, obra.y - raf.y) > OBRA.longe)) {   // pegou agora, ou ficou longe: na frente do jogador, atravessada
+  if (!obra || (obra.dedo === null && obra.vida === undefined && Math.hypot(obra.x - raf.x, obra.y - raf.y) > OBRA.longe)) {   // pegou agora, ou ficou longe: na frente do jogador, atravessada
     const [fx, fy] = frenteDoRafael(), ax = Math.abs(fx) >= Math.abs(fy);   // na direção da rua mais perto da frente dele
     obra = { eixo: obra ? obra.eixo : ax ? 'y' : 'x', rx: raf.x + (ax ? Math.sign(fx) * BARREIRA.dist : 0), ry: raf.y + (ax ? 0 : Math.sign(fy) * BARREIRA.dist), dedo: null, ultimo: null };
   }
-  encaixarObra();
+  if (!obra.parada) encaixarObra();
 }
 // ímã: os pontos de encaixe de cada barricada no chão (pontas em linha; ou quina dos 2 lados de cada ponta, ou T no meio); o mais perto que cabe
 function encaixarObra(ima = OBRA.ima) {   // girou: ímã maior (girou na ponta de uma, vira quina nela)
+  obra.parada = false;
   const L = BARREIRA.comp, P = BARREIRA.prof; let melhor = null;
   for (const m of muros) {
     const a = m.eixo === 'x' ? [1, 0] : [0, 1], n = [a[1], a[0]], pts = [];
@@ -58,8 +60,9 @@ function colocarObra() {
   if (!obra) return;
   if (!obra.ok) return popups.push({ x: obra.x, y: obra.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' });
   const { x, y, eixo } = obra, antes = muros.length;
-  colocarBarreira({ bx: x, by: y, eixo, ok: true });
+  colocarBarreira({ bx: x, by: y, eixo, ok: true, vida: obra.vida });
   if (muros.length === antes || !obra) return;
+  delete obra.vida;
   const a = eixo === 'x' ? [1, 0] : [0, 1], de = obra.ultimo || [raf.x, raf.y];
   const op = [-1, 1].map(s => [x + a[0] * s * BARREIRA.comp, y + a[1] * s * BARREIRA.comp]).filter(([p, q]) => cabeBarreira(p, q, eixo))
     .sort((p, q) => Math.hypot(q[0] - de[0], q[1] - de[1]) - Math.hypot(p[0] - de[0], p[1] - de[1]));
@@ -71,20 +74,40 @@ const dedoNoChao = (cx, cy) => { const [px, py] = praCena(cx, cy); return mundoD
 const noDedo = (x, y) => { const [px, py] = telaDe(x, y); return [((px - cam.x) * zoom + W / 2) / dpr, ((py - cam.y) * zoom + H / 2) / dpr]; };
 function lugarDoGirar() {   // do lado direito da fantasma (na tela)
   const c = caixaDoMuro(obra.x, obra.y, obra.eixo), p = [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]].map(([a, b]) => noDedo(a, b));
-  return [Math.max(...p.map(q => q[0])) + OBRA.icone * 0.75, p.reduce((s, q) => s + q[1], 0) / 4 - 26];
+  return [Math.max(...p.map(q => q[0])) + OBRA.icone * 0.75, p.reduce((s, q) => s + q[1], 0) / 4 - 20];
 }
+const lugarDoCheck = () => { const [x, y] = lugarDoGirar(); return [x, y - OBRA.icone * 1.25]; };   // em cima do girar
+// editar: tocar numa que já está no chão (perto do jogador) levanta ela de volta pra fantasma
+const muroNoDedo = (cx, cy) => muros.find(m => { const [x, y] = noDedo(m.x, m.y); return Math.hypot(cx - x, cy - (y - 15)) < 40 && Math.hypot(m.x - raf.x, m.y - raf.y) < OBRA.longe; });
+function tirarMuro(m) { const i = muros.indexOf(m); if (i >= 0) muros.splice(i, 1); const j = solidos.indexOf(m.solido); if (j >= 0) solidos.splice(j, 1); }   // sem destroços (juntos.js também)
+function levantarMuro(m) {
+  tirarMuro(m); avisarMundo({ t: 'mx', id: m.id });
+  barreiras++; porNaMochila('barricada'); raf.naMao = 'barricada'; desenharMochila(); mostrarMunicao();
+  obra = { eixo: m.eixo, rx: m.x, ry: m.y, x: m.x, y: m.y, dedo: null, ultimo: null, vida: m.vida, parada: true }; obra.ok = cabeBarreira(m.x, m.y, m.eixo);   // fica onde estava até mexer
+  tocarSom('chute', 0.4, m, 1.3);
+}
+let toqueMuro = null;   // { id, x, y, t, m }: tocou numa no chão; soltou logo e sem arrastar = editar
 addEventListener('load', () => tela.addEventListener('pointerdown', e => {   // depois da caixa (bau.js), antes do direcional
-  if (!obra || pausado()) return;
-  const [ix, iy] = lugarDoGirar(), [gx, gy] = noDedo(obra.x, obra.y);
-  if (Math.hypot(e.clientX - ix, e.clientY - iy) < OBRA.icone * 0.75) { e.stopImmediatePropagation(); e.preventDefault(); return girarObra(); }
+  if (pausado() || !jogando || raf.morto) return;
+  if (!obra || obra.dedo === null) { const m = muroNoDedo(e.clientX, e.clientY); if (m) toqueMuro = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), m }; }
+  if (!obra) return;
+  const [ix, iy] = lugarDoGirar(), [kx, ky] = lugarDoCheck(), [gx, gy] = noDedo(obra.x, obra.y), r = OBRA.icone * 0.8, para = () => { toqueMuro = null; e.stopImmediatePropagation(); e.preventDefault(); };
+  if (Math.hypot(e.clientX - kx, e.clientY - ky) < r) { para(); return colocarObra(); }
+  if (Math.hypot(e.clientX - ix, e.clientY - iy) < r) { para(); return girarObra(); }
   const perto = Math.hypot(e.clientX - gx, e.clientY - (gy - 15)) < OBRA.pega;
+  if (toqueMuro && !perto) return;   // em cima de uma no chão: espera soltar (editar)
+  toqueMuro = null;
   if (!perto && e.clientX < innerWidth * 0.55) return;   // lado esquerdo, longe dela: é o direcional
   e.stopImmediatePropagation(); e.preventDefault();
   const [wx, wy] = dedoNoChao(e.clientX, e.clientY);
   Object.assign(obra, { dedo: e.pointerId, dx: perto ? obra.x - wx : 0, dy: perto ? obra.y - wy : 0, rx: perto ? obra.x : wx, ry: perto ? obra.y : wy }); encaixarObra();
 }, true));
 addEventListener('pointermove', e => { if (!obra || e.pointerId !== obra.dedo) return; const [wx, wy] = dedoNoChao(e.clientX, e.clientY); obra.rx = wx + obra.dx; obra.ry = wy + obra.dy; encaixarObra(); });
-for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (obra && e.pointerId === obra.dedo) obra.dedo = null; });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => {
+  if (obra && e.pointerId === obra.dedo) obra.dedo = null;
+  const t = toqueMuro; if (!t || e.pointerId !== t.id) return; toqueMuro = null;
+  if (ev === 'pointerup' && performance.now() - t.t < OBRA.toque * 1000 && Math.hypot(e.clientX - t.x, e.clientY - t.y) < OBRA.mexeu && muros.includes(t.m)) levantarMuro(t.m);
+});
 // dá pra colocar aqui? não em cima de outra (encostar pode), nem dentro de parede/móvel, nem em cima de zumbi ou do personagem
 function cabeBarreira(x, y, eixo) {
   const c = caixaDoMuro(x, y, eixo);
@@ -101,8 +124,8 @@ function cabeBarreira(x, y, eixo) {
 // coloca (colocarObra)
 function colocarBarreira(M) {
   if (barreiras <= 0 || !M.eixo || !M.ok) return;
-  const m = { id: novoId(), x: M.bx, y: M.by, eixo: M.eixo, vida: BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
-  muros.push(m); solidos.push(m.solido); avisarMundo({ t: 'M', id: m.id, x: m.x, y: m.y, eixo: m.eixo });   // a mesma pra todos
+  const m = { id: novoId(), x: M.bx, y: M.by, eixo: M.eixo, vida: M.vida ?? BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
+  muros.push(m); solidos.push(m.solido); avisarMundo({ t: 'M', id: m.id, x: m.x, y: m.y, eixo: m.eixo, v: m.vida });   // a mesma pra todos
   for (const z of zumbis) if (z.estado !== 'morto') resolver(z, ZCFG.raio);
   tocarSom('chute', 0.7, m, 0.7); tremor = Math.max(tremor, 0.08);
   barreiras--; mostrarMunicao();
@@ -206,7 +229,10 @@ function barraDeVida(x, y, f) {
 function desenharMiraMuro() {
   if (!obra) return;
   desenharMuro({ x: obra.x, y: obra.y, eixo: obra.eixo }, 0.55, obra.ok ? '#7dff6a' : '#ff4a3a');
-  const img = imgIcone('girar'), [ix, iy] = praCena(...lugarDoGirar()), r = OBRA.icone / 2 * dpr / zoom;   // ícone de girar, do lado
+  iconeDaObra('girar', lugarDoGirar()); iconeDaObra('check', lugarDoCheck());   // do lado: girar, e o check em cima
+}
+function iconeDaObra(nome, lugar) {
+  const img = imgIcone(nome), [ix, iy] = praCena(...lugar), r = OBRA.icone / 2 * dpr / zoom;
   ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(ix, iy, r * 1.1, 0, 7); ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5 * dpr / zoom; ctx.stroke();
   if (img && img.complete && img.naturalWidth) ctx.drawImage(img, ix - r * 0.85, iy - r * 0.85, r * 1.7, r * 1.7);

@@ -261,9 +261,10 @@ function receberMundo(r) {
   } else if (r.t === 'l') { const l = LOJAS.find(l => l.nome === r.nome); if (l && !l.aberta) { l.aberta = true; tocarSom('chute', 0.7, raf); } }   // destrancaram uma loja
   else if (r.t === 'M') {   // barricada nova
     if (acharMuro(r.id)) return;
-    const m = { id: r.id, x: r.x, y: r.y, eixo: r.eixo, vida: BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
+    const m = { id: r.id, x: r.x, y: r.y, eixo: r.eixo, vida: r.v ?? BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
     muros.push(m); solidos.push(m.solido); for (const z of zumbis) if (z.estado !== 'morto') resolver(z, ZCFG.raio); tocarSom('chute', 0.7, m, 0.7);
-  } else if (r.t === 'mv') {   // barricada apanhou ou foi consertada
+  } else if (r.t === 'mx') { const m = acharMuro(r.id); if (m) tirarMuro(m); }   // um amigo levantou pra editar
+  else if (r.t === 'mv') {   // barricada apanhou ou foi consertada
     const m = acharMuro(r.id); if (!m) return;
     if (r.v <= 0) quebrarMuro(m); else { if (r.v < m.vida) { m.treme = 0.25; tocarSom('chute', 0.6, m, 0.6); } m.vida = r.v; }
   } else if (r.t === 'T') {   // metralhadora de um amigo: aqui é uma cópia (quem atira de verdade é o aparelho dele)
