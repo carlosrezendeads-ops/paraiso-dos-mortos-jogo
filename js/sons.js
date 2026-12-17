@@ -71,21 +71,37 @@ function somDeMordida() {
   og.gain.setValueAtTime(0.5, t); og.gain.exponentialRampToValueAtTime(0.001, t + 0.1); o.connect(og); og.connect(saida); o.start(t); o.stop(t + 0.11);
 }
 
-// ronco do lança-chamas (Carlos 16/12), feito aqui na hora (sem arquivo): chiado grave em loop, mais alto com o jato forte, com um tremido
+// som do lança-chamas (Carlos 16/12: "tipo de maçarico"), feito aqui na hora, sem arquivo: CHIADO forte e agudo de gás saindo sob pressão
+// + RONCO grave do fogo tremendo + um "FUUUM" quando acende. Volume acompanha a força do jato.
 let fogoSom = null;
+const RUIDOS = {};
+function ruido(seg, grave) {   // grave: ruído marrom (ronco); senão branco (chiado). Feito uma vez e guardado
+  const chave = seg + (grave ? 'g' : 'b'); if (RUIDOS[chave]) return RUIDOS[chave];
+  const sr = actx.sampleRate, buf = actx.createBuffer(1, sr * seg, sr), d = buf.getChannelData(0); let v = 0;
+  for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; d[i] = grave ? (v = v * 0.97 + w * 0.15) * 2.2 : w; }
+  return RUIDOS[chave] = buf;
+}
 function somFogo(forca) {
   if (!actx || actx.state !== 'running') return;
   if (!fogoSom) {
     if (!forca) return;
-    const sr = actx.sampleRate, buf = actx.createBuffer(1, sr * 2, sr), d = buf.getChannelData(0); let v = 0;
-    for (let i = 0; i < d.length; i++) { v = v * 0.96 + (Math.random() * 2 - 1) * 0.2; d[i] = v + (Math.random() * 2 - 1) * 0.08; }   // ruído grave (rugido) + um pouco de chiado
-    const src = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
-    src.buffer = buf; src.loop = true; f.type = 'lowpass'; f.frequency.value = 900; f.Q.value = 0.8; g.gain.value = 0;
-    lfo.frequency.value = 11; lg.gain.value = 120; lfo.connect(lg); lg.connect(f.frequency);   // o fogo "tremendo"
-    src.connect(f); f.connect(g); g.connect(saida); src.start(); lfo.start(); fogoSom = { src, g, lfo };
+    const t = actx.currentTime, liga = (src, ...nos) => { nos.reduce((a, b) => (a.connect(b), b), src); return src; };
+    const chiado = actx.createBufferSource(), hp = actx.createBiquadFilter(), pico = actx.createBiquadFilter(), gC = actx.createGain();
+    chiado.buffer = ruido(2, false); chiado.loop = true; hp.type = 'highpass'; hp.frequency.value = 1400; pico.type = 'peaking'; pico.frequency.value = 3200; pico.Q.value = 1.2; pico.gain.value = 9; gC.gain.value = 0.16;
+    const ronco = actx.createBufferSource(), lp = actx.createBiquadFilter(), gR = actx.createGain(), lfo = actx.createOscillator(), lg = actx.createGain();
+    ronco.buffer = ruido(2, true); ronco.loop = true; lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.9; gR.gain.value = 0.9;
+    lfo.frequency.value = 9; lg.gain.value = 160; lfo.connect(lg); lg.connect(lp.frequency);   // o fogo tremendo
+    const g = actx.createGain(); g.gain.value = 0; g.connect(saida);
+    liga(chiado, hp, pico, gC, g); liga(ronco, lp, gR, g); chiado.start(); ronco.start(); lfo.start();
+    // FUUUM ao acender: ruído com o filtro abrindo de grave pra agudo e sumindo
+    const fu = actx.createBufferSource(), ff = actx.createBiquadFilter(), fg = actx.createGain();
+    fu.buffer = ruido(0.6, false); ff.type = 'lowpass'; ff.frequency.setValueAtTime(250, t); ff.frequency.exponentialRampToValueAtTime(4000, t + 0.3);
+    fg.gain.setValueAtTime(0, t); fg.gain.linearRampToValueAtTime(sonsCfg.ativa ? 0.9 : 0, t + 0.06); fg.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+    liga(fu, ff, fg, saida); fu.start(t); fu.stop(t + 0.6);
+    fogoSom = { fontes: [chiado, ronco, lfo], g };
   }
-  fogoSom.g.gain.setTargetAtTime(sonsCfg.ativa ? forca * 1.6 : 0, actx.currentTime, 0.04);
-  if (!forca) { const F = fogoSom; fogoSom = null; setTimeout(() => { try { F.src.stop(); F.lfo.stop(); } catch (e) {} }, 300); }
+  fogoSom.g.gain.setTargetAtTime(sonsCfg.ativa ? forca * 1.4 : 0, actx.currentTime, 0.04);
+  if (!forca) { const F = fogoSom; fogoSom = null; setTimeout(() => F.fontes.forEach(f => { try { f.stop(); } catch (e) {} }), 300); }
 }
 // roleta e prêmio da caixa grande (Carlos 16/12), feitos aqui na hora (sem arquivo)
 function nota(freq, ini, dura, vol, tipo = 'triangle') {

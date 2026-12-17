@@ -626,6 +626,10 @@ function desenhar(px, py) {
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, t)) { sp = i; break; } }
     figs.push({ torre: t, f: t, r, pos: sp, chave: chaveDaTorre(t) });
   }
+  for (const p of pedacosDoFogo()) {   // jato do lança-chamas em pedaços, cada um na sua profundidade (lancachamas.js)
+    let sp = C.objetos.length; for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, p.r) && rafaelAtras(o, p)) { sp = i; break; } }
+    figs.push({ fogo: p, f: p, r: p.r, pos: noComodo ? noComodo.idx : sp, dentro: !!noComodo, chave: p.y - p.x });
+  }
   if (noComodo) figs.push(...figurasDaLoja(noComodo, noComodo.idx));
   figs.sort((a, b) => a.chave - b.chave);
   // figura de trás que encosta numa da frente não pode entrar depois dela na lista (ex.: zumbi atrás de uma palmeira e o Rafael logo atrás do zumbi)
@@ -636,7 +640,7 @@ function desenhar(px, py) {
     if (A.pos > Bf.pos && encosta(A.r, Bf.r) && !objEntre(A.r, Bf.pos, A.pos)) A.pos = Bf.pos;
   }
   if (noComodo) for (const g of figs) if (g.raf || g.dentro) g.pos = noComodo.idx;   // o que está no cômodo fica no cômodo (depois do chão dele)
-  const sobGP = dentroCoberturaGP(), sobPosto = dentroCoberturaPosto();
+  const sobGP = dentroCoberturaGP() || fogo.sobGP, sobPosto = dentroCoberturaPosto() || fogo.sobPosto;   // Carlos 16/12: fogo do lança-chamas embaixo da cobertura também deixa ela transparente
   // cercas: na vez delas na lista; perto do Rafael, antes ou depois dele conforme quem está na frente
   const antes = [], depois = [];
   for (const b of BAR) {
@@ -653,7 +657,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.fogo) return desenharPedacoFogo(g.fogo); if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     if (noComodo && i === noComodo.idx) {   // estacionamento (fora da loja), chão e paredes do fundo; paredes da frente a 15%
       if (noComodo.resto) desenharParte(noComodo.resto); desenharParte(noComodo.casca);
@@ -679,7 +683,6 @@ function desenhar(px, py) {
   desenharEscudo();        // campo de força (escudo.js)
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharClarao();        // fogo do cano da pistola
-  desenharFogo();          // jato do lança-chamas (lancachamas.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
   for (const b of baus) if (b.sorteio && noComodo && noComodo.nome === b.loja) desenharRoleta(b);   // roleta da caixa grande (bau.js)

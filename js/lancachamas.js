@@ -12,8 +12,14 @@ const LANCA = {
   queima: { gordo: 1.5, outro: 0.5 },   // s de fogo até morrer: Roberto 1,5 s, os outros meio segundo (Carlos 16/12)
   sorte: 0.15, maximo: 2,   // roleta da Cacau Show: caiu no lança-chamas, só vale com essa sorte (~2% por giro), e no máximo 2 por jogo (Carlos: muita sorte, 1 ou 2 no jogo)
   chefe: 0.25,         // s entre um dano e outro no chefão
-  acende: 0.12, apaga: 0.15,   // s do jato crescendo e sumindo
-  fps: 18,             // quadros do fogo por segundo
+  acende: 0.06, apaga: 0.05,   // s do jato crescendo e sumindo (Carlos: as trocas têm que ser muito rápidas)
+  fps: 24,             // quadros do fogo por segundo (12 quadros trocando rápido: Carlos quer o fogo em movimento)
+  adiante: 0.15,       // m: o fogo nasce um pouco à frente do bico (Carlos 16/12)
+  // onde fica o bico no desenho, em px da tela (zoom 1), a partir do ponto calculado (ARMAS.lanca.boca), por direção do mundo: medido nas folhas (16/12)
+  bico: { '1,0': [-16, 4], '1,1': [-2.4, -9.2], '0,1': [-6.8, -7.2], '-1,1': [0, -20], '-1,0': [-4, 0], '-1,-1': [-5.2, -8], '0,-1': [6.4, -3.6], '1,-1': [0, 0] },
+  grossura: 2.1,       // m: altura da imagem do jato (bem grosso: Carlos, muito forte)
+  pedaco: 0.6,         // m de cada pedaço do jato na fila de desenho
+  estouro: 1.6,        // m: altura do estouro de fogo na boca
   cinzas: 120,         // s que as cinzas ficam no chão até começarem a sumir (Carlos 16/12: uns 2 minutos)
   // morte queimada: quadros 0-2 (queimando) se repetem até 'cai'; depois 3 (de joelhos), 4 (preto no chão), 5 (desmanchando), 6 e 7 (cinzas)
   morte: { troca: 0.22, cai: 2.2, tempos: [2.2, 2.7, 3.5, 4.1, 5.6] },
@@ -23,7 +29,10 @@ const sorteLanca = { saiu: 0 };   // quantos lança-chamas a roleta já deu nest
 // a roleta parou no lança-chamas: vale? (se não, ela para no item seguinte)
 const lancaVale = () => sorteLanca.saiu < LANCA.maximo && Math.random() < LANCA.sorte;
 let FOGO = null;
-const carregarFogo = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/fogo-jato.json', 'json'), carregar(`assets/objetos/fogo-jato.${EXT_DESENHO}`)]); FOGO = { spr, img }; } catch (e) {} };
+const carregarFogo = async () => {
+  const folha = async n => { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]); return { spr, img }; };
+  try { const [jato, boca] = await Promise.all([folha('fogo-jato'), folha('fogo-boca').catch(() => null)]); FOGO = { ...jato, boca }; } catch (e) {}
+};
 
 // a cada quadro (jogo.js): liga enquanto o botão estiver apertado com o lança-chamas na mão
 function atualizarFogo(dt, apertado) {
@@ -36,7 +45,8 @@ function atualizarFogo(dt, apertado) {
   if (!fogo.forca) return;
   fogo.t += dt;
   if (fogo.ligado) {
-    balas.lanca = Math.max(0, balas.lanca - LANCA.gasta * dt); mostrarMunicao();
+    const antes = Math.ceil(100 * balas.lanca / A.municao); balas.lanca = Math.max(0, balas.lanca - LANCA.gasta * dt);
+    if (Math.ceil(100 * balas.lanca / A.municao) !== antes) desenharMochila();   // a barrinha do gás desce (de 1 em 1%)
     if (!raf.andando) virarPro(zumbiMaisPerto(A.alcance));   // parado: o bico procura o zumbi mais perto
     raf.guarda = CFG.guarda;
   }
@@ -74,16 +84,43 @@ function quadroQueimado(t) {
   const k = M.tempos.findIndex(x => t < x); return k < 0 ? 7 : 2 + k;
 }
 
-// o jato: da boca da arma pra frente, girado na direção dele na tela; somado por cima (o preto da imagem some)
-function desenharFogo() {
-  if (!FOGO || !fogo.forca || fogo.alcance < 0.2) return;
-  const A = ARMAS.lanca, S = FOGO.spr, [fx, fy] = frenteDoRafael(), [bx, by, bz] = bocaDaArma(A), costas = raf.dir >= 3;   // de costas: o bico fica atrás do corpo, o fogo nasce depois da cabeça
-  const cheio = A.alcance * fogo.forca, ini = costas ? 0.55 : 0, [x0, y0] = telaDe(bx + fx * ini, by + fy * ini, bz), [x1, y1] = telaDe(bx + fx * cheio, by + fy * cheio, bz);
-  const comp = Math.hypot(x1 - x0, y1 - y0); if (comp < 4) return;
-  const corte = Math.min(1, (fogo.alcance - ini) / (cheio - ini));   // parede no caminho: o jato acaba nela (corta, não encolhe)
-  const q = Math.floor(fogo.t * LANCA.fps) % S.linhas, kx = comp / S.comprimento, ky = 2.1 * C.px_por_metro / S.quadro[1];   // jato bem grosso (Carlos: muito forte)
+// o jato (Carlos 16/12): nasce um pouco À FRENTE do bico (LANCA.adiante) e vai em pedaços de LANCA.pedaco m, cada um na fila de desenho
+// (jogo.js) com a profundidade do seu ponto: prédio, poste ou zumbi na frente cobre o fogo, e o fogo cobre o que está atrás dele.
+// Somado por cima (o preto da imagem some). Na boca, o estouro de fogo pintado (fogo-boca), no 1º pedaço.
+function pedacosDoFogo() {
+  fogo.geo = null; fogo.sobGP = fogo.sobPosto = false; if (!FOGO || !fogo.forca || fogo.alcance < 0.2) return [];
+  const A = ARMAS.lanca, S = FOGO.spr, [fx, fy] = frenteDoRafael(), [bx, by, bz] = bocaDaArma(A), costas = raf.dir >= 3;   // de costas: o bico fica atrás do corpo
+  const ini = (costas ? 0.55 : 0) + LANCA.adiante, cheio = Math.max(ini + 0.5, A.alcance * fogo.forca), fim = Math.min(cheio, fogo.alcance);
+  if (fim <= ini + 0.05) return [];
+  const [ox, oy] = LANCA.bico[`${Math.round(fx)},${Math.round(fy)}`] || [0, 0];
+  const [x0, y0] = telaDe(bx + fx * ini, by + fy * ini, bz).map((v, i) => v + (i ? oy : ox)), [x1, y1] = telaDe(bx + fx * cheio, by + fy * cheio, bz).map((v, i) => v + (i ? oy : ox)), comp = Math.hypot(x1 - x0, y1 - y0); if (comp < 4) return [];
+  const g = fogo.geo = { x0, y0, ang: Math.atan2(y1 - y0, x1 - x0), kx: comp / S.comprimento, ky: LANCA.grossura * C.px_por_metro / S.quadro[1] * (0.85 + 0.15 * fogo.forca),
+    q: Math.floor(fogo.t * LANCA.fps) % S.linhas, L: S.comprimento, boca: [bx + fx * ini, by + fy * ini, bz] };
+  const n = Math.max(1, Math.ceil((fim - ini) / LANCA.pedaco)), meia = LANCA.grossura * C.px_por_metro, lista = [];
+  for (let k = 0; k < n; k++) {
+    const d0 = ini + (fim - ini) * k / n, d1 = ini + (fim - ini) * (k + 1) / n, dm = (d0 + d1) / 2;
+    const [ax, ay] = telaDe(bx + fx * d0, by + fy * d0, bz), [cx, cy] = telaDe(bx + fx * d1, by + fy * d1, bz);
+    const P = { x: bx + fx * dm, y: by + fy * dm }; if (dentroCoberturaGP(P)) fogo.sobGP = true; if (dentroCoberturaPosto(P)) fogo.sobPosto = true;   // fogo embaixo da cobertura: ela fica transparente (jogo.js)
+    lista.push({ x: bx + fx * dm, y: by + fy * dm, a: (d0 - ini) / (cheio - ini), b: (d1 - ini) / (cheio - ini), primeiro: k === 0,
+      r: [Math.min(ax, cx) - meia, Math.min(ay, cy) - meia, Math.abs(cx - ax) + 2 * meia, Math.abs(cy - ay) + 2 * meia] });
+  }
+  return lista;
+}
+function desenharPedacoFogo(p) {
+  const g = fogo.geo, S = FOGO.spr; if (!g) return;
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fogo.forca;
-  ctx.translate(x0, y0); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.scale(kx, ky * (0.85 + 0.15 * fogo.forca));
-  ctx.drawImage(FOGO.img, 0, q * S.quadro[1], S.quadro[0] * corte, S.quadro[1], -S.boca[0], -S.boca[1], S.quadro[0] * corte, S.quadro[1]);
+  ctx.translate(g.x0, g.y0); ctx.rotate(g.ang); ctx.scale(g.kx, g.ky);
+  const sa = p.a * g.L, sb = Math.min(S.quadro[0], p.b * g.L + (p.primeiro ? 0 : 0));
+  ctx.drawImage(FOGO.img, S.boca[0] + sa, g.q * S.quadro[1], sb - sa, S.quadro[1], sa, -S.boca[1], sb - sa, S.quadro[1]);
+  ctx.restore();
+  if (p.primeiro) desenharBocaFogo();
+}
+// estouro de fogo na boca: pintado (assets/objetos/fogo-boca), piscando junto com o jato
+function desenharBocaFogo() {
+  const g = fogo.geo, B = FOGO.boca; if (!g || !B) return;
+  const S = B.spr, k = LANCA.estouro * C.px_por_metro / S.quadro[1] * (0.7 + 0.3 * fogo.forca), q = Math.floor(fogo.t * LANCA.fps) % S.quadros, c = q % S.colunas, l = Math.floor(q / S.colunas);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = fogo.forca;
+  ctx.translate(g.x0, g.y0); ctx.rotate(g.ang); ctx.scale(k, k);
+  ctx.drawImage(B.img, c * S.quadro[0], l * S.quadro[1], S.quadro[0], S.quadro[1], -S.boca[0], -S.boca[1], S.quadro[0], S.quadro[1]);
   ctx.restore();
 }
