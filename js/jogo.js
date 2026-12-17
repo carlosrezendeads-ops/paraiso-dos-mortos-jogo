@@ -272,7 +272,7 @@ btCorrer.addEventListener('pointerdown', e => { e.preventDefault(); correrFixo =
 const btAgachar = document.getElementById('agachar'), btAtacar = document.getElementById('atacar');
 // ícones do botão de atacar: soco (mão vazia) ou a arma na mão
 // ícones (assets/ui, gerados no Codex, coloridos no estilo do jogo); item da mochila usa o ícone de mesmo nome
-const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'municao-12', 'municao-metralhadora', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2', 'caveira', 'nuke', 'escudo', 'barricada', 'metralhadora', 'dobro', 'lanca', 'combustivel', 'cronometro', 'reanimar'], IC = {};
+const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao', 'municao-12', 'municao-metralhadora', 'granada', 'mochila', 'kit', 'martelo', 'mapa', 'sanduiche', 'calibre12', 'vida2', 'caveira', 'nuke', 'escudo', 'barricada', 'metralhadora', 'dobro', 'lanca', 'combustivel', 'cronometro', 'reanimar', 'girar'], IC = {};
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
 const inv = Array(24).fill(null);   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
@@ -325,7 +325,8 @@ function atacar() {
   if (raf.soco || raf.chute || raf.comendo) return;
   if (armaNaMao().chama) return;   // lança-chamas: o fogo sai enquanto segura (lancachamas.js)
   if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
-  if (armaNaMao().granada || armaNaMao().leque || armaNaMao().barreira || armaNaMao().torre) return comecarMira();   // segura = mira, solta = joga / coloca   // granada e calibre 12: segura = mira, solta = joga/atira              // granada: segura = mira, solta = joga (granada.js)
+  if (armaNaMao().barreira) return colocarObra();   // barricada: coloca a fantasma verde (barricada.js)
+  if (armaNaMao().granada || armaNaMao().leque || armaNaMao().torre) return comecarMira();   // segura = mira, solta = joga / coloca   // granada e calibre 12: segura = mira, solta = joga/atira              // granada: segura = mira, solta = joga (granada.js)
   const perto = zumbiMaisPerto(ZCFG.mira); if (perto && ZTIPOS[perto.tipo].chutar) return chutarZumbi(perto);   // bebê: chuta (de mão vazia ou com cano/taco)
   raf.soco = { t: 0, arma: armaNaMao(), mao: raf.mao, alvo: perto }; gastarArma(raf.naMao, raf.soco); if (raf.soco.arma.uso) tocarSom(raf.soco.arma.uso, 0.7); raf.mao = 1 - raf.mao;  // alterna direita / esquerda (cano: de lado / de cima)
   const z = raf.soco.alvo; virarPro(z);                      // zumbi perto: vira de frente pra ele sozinho (Carlos 05/12)
@@ -472,7 +473,7 @@ function quadro(t) {
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
   atualizarBau(dt); atualizarCeu(dt); atualizarFogo(dt, segurando || teclas.has('Space'));   // lança-chamas (lancachamas.js)
   raf.andando = m > 0 && !raf.soco && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
-  atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0);
+  atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0); atualizarObra();
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
   if (raf.andando) raf.guarda = 0;                           // andou/correu: sai da posição de luta

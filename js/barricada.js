@@ -1,7 +1,5 @@
 // Paraíso dos Mortos — BARRICADA QUE O JOGADOR COLOCA (Carlos 15/12): pra impedir os zumbis de avançar e fazer um cerco.
-// Na mão + segurando o botão de atacar: aparece a barricada "fantasma" na frente do personagem; o dedo no direcional escolhe pra que lado
-// ela fica, só em 2 direções (as das ruas e prédios), sempre reta. Verde = dá pra colocar; vermelha = não (em cima de outra, de parede, de zumbi).
-// Uma nunca fica em cima da outra, mas pode encostar: perto de outra na mesma direção, ela encaixa ponta com ponta sozinha. Soltou: coloca.
+// Como colocar: OBRA, mais abaixo (Carlos 17/12). Só em 2 direções (as das ruas e prédios), sempre reta. Verde = dá pra colocar; vermelha = não (em cima de outra, de parede, de zumbi).
 // Zumbi não passa; com ela entre ele e o jogador, ele bate nela até quebrar (BARREIRA.vida golpes). A bala passa por cima (baixo).
 // Desenho: assets/objetos/barricada (ferramentas/recortar_barricada.py), 4 quadros: inteira, um pouco quebrada, bem quebrada, destroços
 // (vai trocando conforme apanha; quebrou: os destroços ficam BARREIRA.restos s e somem). A outra direção é o mesmo desenho espelhado.
@@ -12,7 +10,6 @@ const BARREIRA = {
   comp: 1.4,         // m de comprimento (ponta a ponta). Carlos 15/12: reforçada com ferro, um pouco maior
   prof: 0.4,         // m de espessura (o que bloqueia)
   dist: 1.4,         // m do personagem até o meio dela
-  encaixe: 0.5,      // m: ponta a até isso da ponta de outra (mesma direção, mesma linha) -> encaixa encostada
   vida: 10,          // golpes de zumbi pra quebrar, qualquer zumbi (Carlos 15/12)
   conserto: 2,       // s martelando pra consertar uma etapa (Carlos 15/12)
   restos: 20,        // s que os destroços ficam no chão depois de quebrar (Carlos 15/12)
@@ -28,24 +25,66 @@ const carregarBarreira = async () => { try { const [spr, img] = await Promise.al
 const caixaDoMuro = (x, y, eixo) => { const a = BARREIRA.comp / 2, b = BARREIRA.prof / 2; return eixo === 'x' ? [x - a, x + a, y - b, y + b] : [x - b, x + b, y - a, y + a]; };
 const sobrepoeCaixa = (p, q, folga = 0.01) => p[0] < q[1] - folga && p[1] > q[0] + folga && p[2] < q[3] - folga && p[3] > q[2] + folga;
 
-// mirando (granada.js: atualizarMira): o dedo aponta (fx, fy); a barricada fica na frente, atravessada, numa das 2 direções
-function posicionarBarreira(M) {
-  const ax = Math.abs(M.fx) >= Math.abs(M.fy), eixo = ax ? 'y' : 'x';   // apontou mais pra x: a parede corre em y (atravessada na frente)
-  let x = raf.x + (ax ? Math.sign(M.fx) * BARREIRA.dist : 0), y = raf.y + (ax ? 0 : Math.sign(M.fy) * BARREIRA.dist);
-  if (eixo === 'x') x = raf.x; else y = raf.y;
-  // encaixe: perto da ponta de outra na mesma direção e na mesma linha -> encosta ponta com ponta, na ponta livre mais perto
-  let melhor = null;
-  for (const m of muros) {
-    if (m.eixo !== eixo) continue;
-    const tr = eixo === 'x' ? y - m.y : x - m.x; if (Math.abs(tr) > BARREIRA.prof + 0.25) continue;
-    for (const s of [-1, 1]) {
-      const cx = eixo === 'x' ? m.x + s * BARREIRA.comp : m.x, cy = eixo === 'x' ? m.y : m.y + s * BARREIRA.comp, d = Math.hypot(cx - x, cy - y);
-      if (d < BARREIRA.comp * 0.5 + BARREIRA.encaixe && (!melhor || d < melhor[2]) && cabeBarreira(cx, cy, eixo)) melhor = [cx, cy, d];
-    }
+// ---------- OBRA (Carlos 17/12): o jeito fácil de colocar ----------
+// Barricada na mão: a fantasma verde aparece na frente e FICA PARADA no chão (o jogador pode andar e virar). Arrastar o dedo nela, ou tocar/arrastar
+// num lugar livre do lado direito da tela, leva ela pra lá. Do lado dela, o ícone de GIRAR: só 2 posições (pra fazer retângulos e quadrados fechados).
+// Perto de outra barricada, ela é puxada (ímã) e encaixa na ponta mais perto: na mesma direção continua a linha; girada, faz quina fechada
+// (ou T, no meio da outra). O botão de atacar coloca; a próxima já aparece continuando a linha. Vermelha = não cabe.
+const OBRA = { longe: 9, ima: 1.2, imaGirar: 1.8, pega: 55, icone: 34 };   // m do jogador = volta pra frente dele; m do ímã; px: toque perto da fantasma pega ela; px do ícone girar
+let obra = null;   // { rx, ry (onde o dedo deixou), x, y (encaixada), eixo, ok, dedo, dx, dy, ultimo }
+const naObra = () => !!(armaNaMao().barreira && barreiras > 0 && !raf.morto && jogando);
+function atualizarObra() {   // a cada quadro (jogo.js)
+  if (!naObra()) { obra = null; return; }
+  if (!obra || (obra.dedo === null && Math.hypot(obra.x - raf.x, obra.y - raf.y) > OBRA.longe)) {   // pegou agora, ou ficou longe: na frente do jogador, atravessada
+    const [fx, fy] = frenteDoRafael(), ax = Math.abs(fx) >= Math.abs(fy);   // na direção da rua mais perto da frente dele
+    obra = { eixo: obra ? obra.eixo : ax ? 'y' : 'x', rx: raf.x + (ax ? Math.sign(fx) * BARREIRA.dist : 0), ry: raf.y + (ax ? 0 : Math.sign(fy) * BARREIRA.dist), dedo: null, ultimo: null };
   }
-  if (melhor) [x, y] = melhor;
-  M.bx = x; M.by = y; M.eixo = eixo; M.ok = cabeBarreira(x, y, eixo);
+  encaixarObra();
 }
+// ímã: os pontos de encaixe de cada barricada no chão (pontas em linha; ou quina dos 2 lados de cada ponta, ou T no meio); o mais perto que cabe
+function encaixarObra(ima = OBRA.ima) {   // girou: ímã maior (girou na ponta de uma, vira quina nela)
+  const L = BARREIRA.comp, P = BARREIRA.prof; let melhor = null;
+  for (const m of muros) {
+    const a = m.eixo === 'x' ? [1, 0] : [0, 1], n = [a[1], a[0]], pts = [];
+    if (m.eixo === obra.eixo) for (const s of [-1, 1]) pts.push([m.x + a[0] * s * L, m.y + a[1] * s * L]);
+    else for (const t of [-1, 1]) for (const s of [-1, 0, 1]) pts.push([m.x + a[0] * s * (L - P) / 2 + n[0] * t * (L + P) / 2, m.y + a[1] * s * (L - P) / 2 + n[1] * t * (L + P) / 2]);
+    for (const [x, y] of pts) { const d = Math.hypot(x - obra.rx, y - obra.ry); if (d < ima && (!melhor || d < melhor[2]) && cabeBarreira(x, y, obra.eixo)) melhor = [x, y, d]; }
+  }
+  [obra.x, obra.y] = melhor || [obra.rx, obra.ry]; obra.ok = cabeBarreira(obra.x, obra.y, obra.eixo);
+}
+function girarObra() { obra.eixo = obra.eixo === 'x' ? 'y' : 'x'; obra.rx = obra.x; obra.ry = obra.y; encaixarObra(OBRA.imaGirar); [obra.rx, obra.ry] = [obra.x, obra.y]; tocarSom('chute', 0.3, null, 1.6); }
+// botão de atacar (jogo.js): coloca; a próxima aparece na ponta livre, seguindo a linha (longe da anterior)
+function colocarObra() {
+  if (!obra) return;
+  if (!obra.ok) return popups.push({ x: obra.x, y: obra.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' });
+  const { x, y, eixo } = obra, antes = muros.length;
+  colocarBarreira({ bx: x, by: y, eixo, ok: true });
+  if (muros.length === antes || !obra) return;
+  const a = eixo === 'x' ? [1, 0] : [0, 1], de = obra.ultimo || [raf.x, raf.y];
+  const op = [-1, 1].map(s => [x + a[0] * s * BARREIRA.comp, y + a[1] * s * BARREIRA.comp]).filter(([p, q]) => cabeBarreira(p, q, eixo))
+    .sort((p, q) => Math.hypot(q[0] - de[0], q[1] - de[1]) - Math.hypot(p[0] - de[0], p[1] - de[1]));
+  obra.ultimo = [x, y]; if (op.length) { [obra.rx, obra.ry] = op[0]; encaixarObra(); }
+}
+// dedo: ponto da tela <-> chão
+const praCena = (cx, cy) => [cam.x + (cx * dpr - W / 2) / zoom, cam.y + (cy * dpr - H / 2) / zoom];
+const dedoNoChao = (cx, cy) => { const [px, py] = praCena(cx, cy); return mundoDaDirecaoTela(px - O[0], py - O[1]); };
+const noDedo = (x, y) => { const [px, py] = telaDe(x, y); return [((px - cam.x) * zoom + W / 2) / dpr, ((py - cam.y) * zoom + H / 2) / dpr]; };
+function lugarDoGirar() {   // do lado direito da fantasma (na tela)
+  const c = caixaDoMuro(obra.x, obra.y, obra.eixo), p = [[c[0], c[2]], [c[1], c[2]], [c[1], c[3]], [c[0], c[3]]].map(([a, b]) => noDedo(a, b));
+  return [Math.max(...p.map(q => q[0])) + OBRA.icone * 0.75, p.reduce((s, q) => s + q[1], 0) / 4 - 26];
+}
+addEventListener('load', () => tela.addEventListener('pointerdown', e => {   // depois da caixa (bau.js), antes do direcional
+  if (!obra || pausado()) return;
+  const [ix, iy] = lugarDoGirar(), [gx, gy] = noDedo(obra.x, obra.y);
+  if (Math.hypot(e.clientX - ix, e.clientY - iy) < OBRA.icone * 0.75) { e.stopImmediatePropagation(); e.preventDefault(); return girarObra(); }
+  const perto = Math.hypot(e.clientX - gx, e.clientY - (gy - 15)) < OBRA.pega;
+  if (!perto && e.clientX < innerWidth * 0.55) return;   // lado esquerdo, longe dela: é o direcional
+  e.stopImmediatePropagation(); e.preventDefault();
+  const [wx, wy] = dedoNoChao(e.clientX, e.clientY);
+  Object.assign(obra, { dedo: e.pointerId, dx: perto ? obra.x - wx : 0, dy: perto ? obra.y - wy : 0, rx: perto ? obra.x : wx, ry: perto ? obra.y : wy }); encaixarObra();
+}, true));
+addEventListener('pointermove', e => { if (!obra || e.pointerId !== obra.dedo) return; const [wx, wy] = dedoNoChao(e.clientX, e.clientY); obra.rx = wx + obra.dx; obra.ry = wy + obra.dy; encaixarObra(); });
+for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => { if (obra && e.pointerId === obra.dedo) obra.dedo = null; });
 // dá pra colocar aqui? não em cima de outra (encostar pode), nem dentro de parede/móvel, nem em cima de zumbi ou do personagem
 function cabeBarreira(x, y, eixo) {
   const c = caixaDoMuro(x, y, eixo);
@@ -59,7 +98,7 @@ function cabeBarreira(x, y, eixo) {
   if (perto(raf, CFG.raio)) return false;
   return !zumbis.some(z => z.estado !== 'morto' && perto(z, ZCFG.raio));
 }
-// soltou o botão (granada.js: soltarMira): coloca
+// coloca (colocarObra)
 function colocarBarreira(M) {
   if (barreiras <= 0 || !M.eixo || !M.ok) return;
   const m = { id: novoId(), x: M.bx, y: M.by, eixo: M.eixo, vida: BARREIRA.vida }; m.solido = { caixa: caixaDoMuro(m.x, m.y, m.eixo), baixo: true, muro: m };
@@ -165,8 +204,12 @@ function barraDeVida(x, y, f) {
 }
 // o fantasma da mira, por cima do chão (jogo.js)
 function desenharMiraMuro() {
-  if (!mira || !mira.barreira || !mira.eixo) return;
-  desenharMuro({ x: mira.bx, y: mira.by, eixo: mira.eixo }, 0.55, mira.ok ? '#7dff6a' : '#ff4a3a');
+  if (!obra) return;
+  desenharMuro({ x: obra.x, y: obra.y, eixo: obra.eixo }, 0.55, obra.ok ? '#7dff6a' : '#ff4a3a');
+  const img = imgIcone('girar'), [ix, iy] = praCena(...lugarDoGirar()), r = OBRA.icone / 2 * dpr / zoom;   // ícone de girar, do lado
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.beginPath(); ctx.arc(ix, iy, r * 1.1, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = 1.5 * dpr / zoom; ctx.stroke();
+  if (img && img.complete && img.naturalWidth) ctx.drawImage(img, ix - r * 0.85, iy - r * 0.85, r * 1.7, r * 1.7);
 }
 // ordem de desenho: quem está na frente da parede (lado da câmera) passa por cima dela (jogo.js)
 const frenteDoMuro = (m, p) => m.eixo === 'x' ? p.y > m.y : p.x < m.x;
