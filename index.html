@@ -31,6 +31,10 @@
   #correr { width: 58px; height: 58px; right: calc(34px + env(safe-area-inset-right)); bottom: calc(150px + env(safe-area-inset-bottom)); }
   #atacar { width: 96px; height: 96px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
   #atacar.golpe { background: #c33a; }
+  /* REANIMAR (multiplayer, juntos.js): do lado do botão de atacar; o anel enche enquanto segura */
+  #btReanimar { width: 84px; height: 84px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(120px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center;
+    border-color: #7dff8a; background: conic-gradient(#7dff8acc calc(var(--p, 0) * 360deg), #0009 0); }
+  #btReanimar[hidden] { display: none; } #btReanimar img { width: 66%; } #btReanimar span { font: 900 10px system-ui, sans-serif; color: #fff; letter-spacing: .5px; text-shadow: 0 1px 2px #000; }
   #atacar.comer img { display: none; } #atacar.comer::after { content: 'COMER'; color: #fff; font: 900 19px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 2px 3px #000; }
   #atacar.comer { background: #2e7d32aa; border-color: #9be28f; }
   #moedas { position: fixed; top: calc(8px + env(safe-area-inset-top)); right: calc(98px + env(safe-area-inset-right)); display: flex; align-items: center; gap: 6px;
@@ -144,7 +148,7 @@
   #capa { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: inherit; gap: 6px; }
   #inicio [hidden] { display: none !important; }
   #inicio h1 { margin: 0; color: var(--osso); font-size: clamp(19px, 6vmin, 38px); letter-spacing: 2px; font-weight: 900; padding: 0 70px; text-shadow: 0 2px 0 var(--sangue), 0 4px 12px #000; }
-  #capa[data-pg=inicio] h1, #capa:not([data-pg=inicio]) #perfil, #capa:not([data-pg=inicio]) #listaMenu { display: none; }
+  #capa[data-pg=inicio] h1, #capa:not([data-pg=inicio]) #listaMenu { display: none; }
   #meio { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
   /* menu principal: lista à esquerda, personagem girando no pedestal à direita, nome + melhor onda em cima à direita */
   #capa[data-pg=inicio] #meio { flex-direction: row; align-items: stretch; }
@@ -159,9 +163,57 @@
   .mp:active { transform: translateY(2px); } .mp:disabled { opacity: .5; }
   #instalar { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: .6vh; font-size: 13px; padding: 4px 2px; border: 0; background: none; color: var(--osso2); }
   #instalar svg { width: 16px; height: 16px; fill: var(--osso2); }
-  #perfil:empty { display: none; }
-  #inicio #perfil { position: absolute; top: calc(5px + env(safe-area-inset-top)); right: calc(58px + env(safe-area-inset-right)); padding: 7px 14px; border-radius: 8px; background: #0c100ed0; border: 1px solid var(--borda);
-    font-size: 13px; font-weight: 700; letter-spacing: .5px; color: var(--osso); }
+  /* perfil (conta.js): foto redonda + nick no canto de cima à esquerda do menu principal */
+  #chipPerfil { position: absolute; top: calc(6px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left)); z-index: 2; display: flex; align-items: center; gap: 8px;
+    padding: 3px 14px 3px 3px; border-radius: 30px; background: #0c100ed0; border: 1px solid var(--borda); color: var(--osso); font: 800 14px system-ui, sans-serif; letter-spacing: .5px; box-shadow: 0 3px 10px #0008; }
+  #chipPerfil img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--toxico); }
+  #capa:not([data-pg=inicio]) #chipPerfil { display: none; }
+  .fotoInfo { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--toxico); vertical-align: middle; margin-right: 10px; }
+  #infoTexto .mp { width: 100%; margin-top: 12px; justify-content: center; padding: 0; height: 42px; }
+  /* multiplayer no menu (sala.js) */
+  #pgOnline, #pgSala { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 4px; }
+  #listaOnline { width: min(620px, 92vw); flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 8px; }
+  #listaOnline button { display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto; column-gap: 10px; align-items: center; text-align: left; padding: 6px 10px; border-radius: 10px;
+    background: #0c100ed9; border: 1.5px solid var(--borda); color: var(--osso); }
+  #listaOnline img { grid-row: span 2; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; border: 2px solid var(--borda); }
+  #listaOnline b { font-size: 15px; letter-spacing: .5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #listaOnline small { font-size: 11px; color: var(--toxico); }
+  #listaOnline button:disabled { opacity: .45; } #listaOnline button:disabled small { color: var(--osso2); }
+  #listaOnline .sel { border-color: var(--toxico); box-shadow: 0 0 12px #9bd65a66; } #listaOnline .sel img { border-color: var(--toxico); }
+  #listaOnline .vazio { grid-column: 1 / -1; color: var(--osso2); font-size: 14px; margin-top: 8vh; }
+  #lugares { flex: 1; min-height: 0; width: min(760px, 96vw); display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .lugar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; min-height: 0; padding: 4px 4px 8px; border-radius: 12px; background: #0c100ec0; border: 2px solid var(--cor, var(--borda)); color: var(--osso); }
+  .lugar img { flex: 1; min-height: 0; width: 100%; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(0 4px 6px #000); }
+  .lugar b { color: var(--cor); font-size: clamp(13px, 4vh, 17px); letter-spacing: 1px; text-shadow: 0 2px 3px #000; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lugar small { font-size: 10px; letter-spacing: 1px; color: var(--osso2); }
+  .lugar.vazio { justify-content: center; border-style: dashed; border-color: var(--borda); background: #0006; color: var(--osso2); }
+  .lugar.vazio i { font-style: normal; font-size: 34px; line-height: 1; }
+  #salaAviso { font-size: 13px; color: var(--toxico); } #salaAviso:empty { display: none; }
+  #avisoCapa { position: absolute; left: 50%; top: calc(54px + env(safe-area-inset-top)); transform: translateX(-50%); z-index: 4; padding: 8px 16px; border-radius: 9px; background: #000d; border: 1px solid var(--sangue2); font-size: 14px; }
+  #convite { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: #0009; color: var(--osso); }
+  #convite[hidden] { display: none; }
+  #convite > div { width: min(420px, 90vw); padding: 14px 18px; border-radius: 12px; background: #0f1412f5; border: 1.5px solid var(--toxico); box-shadow: 0 0 24px #9bd65a44, 0 8px 30px #000; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  #convite img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--toxico); }
+  #convite p { margin: 0; font-size: 16px; line-height: 1.3; } #convite p b { color: var(--toxico); }
+  #convite > div > div { display: flex; gap: 10px; }
+  #convite button { font: 800 16px system-ui, sans-serif; letter-spacing: 1.5px; padding: 9px 20px; border-radius: 9px; border: 1px solid var(--borda); background: #0006; color: var(--osso); }
+  #convite #aceitar { border: 1.5px solid #c4443a88; background: linear-gradient(var(--sangue2), var(--sangue) 55%, #4f0f0b); box-shadow: 0 3px 0 #2a0705; }
+  #telaConta { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; background: #000c; color: var(--osso); }
+  #telaConta > div { position: relative; width: min(640px, 94vw); max-height: 96vh; overflow: auto; box-sizing: border-box; padding: 10px 16px 12px; border-radius: 12px; background: #0f1412f5; border: 1px solid var(--borda);
+    display: flex; flex-direction: column; align-items: center; gap: 8px; box-shadow: 0 8px 30px #000; }
+  #telaConta h2 { margin: 0; letter-spacing: 3px; font-size: 19px; text-shadow: 0 2px 0 var(--sangue); }
+  #contaNick { font: 700 16px system-ui, sans-serif; padding: 7px 12px; width: 220px; text-align: center; border: 1px solid var(--borda); border-radius: 8px; background: #000a; color: var(--osso); }
+  #contaFotos { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; width: 100%; }
+  #contaFotos button { position: relative; aspect-ratio: 1; padding: 0; border: 2px solid var(--borda); border-radius: 50%; overflow: hidden; background: #000; color: var(--osso2); max-height: 15vh; justify-self: center; height: 100%; }
+  #contaFotos img { width: 100%; height: 100%; object-fit: cover; filter: brightness(.7); }
+  #contaFotos .sel { border-color: var(--toxico); box-shadow: 0 0 12px #9bd65a88; } #contaFotos .sel img { filter: none; }
+  #contaFotos .enviar { display: flex; flex-direction: column; align-items: center; justify-content: center; border-style: dashed; }
+  #contaFotos .enviar b { font-size: 26px; line-height: 1; } #contaFotos .enviar small { font-size: 8px; font-weight: 800; letter-spacing: .5px; }
+  #contaFotos .enviar img + small { position: absolute; bottom: 8%; left: 0; right: 0; text-shadow: 0 1px 3px #000; }
+  #contaAviso { font-size: 13px; color: #ff8a7a; min-height: 0; } #contaAviso:empty { display: none; }
+  #contaFechar { position: absolute; top: 6px; right: 8px; border: 0; background: none; color: var(--osso); font-size: 20px; }
+  #contaFechar[hidden], #telaConta[hidden] { display: none; }
+  #telaConta button.grande { font-size: 18px; font-weight: 800; letter-spacing: 2px; padding: 8px 0; width: 220px; border: 1.5px solid #c4443a88; border-radius: 10px;
+    background: linear-gradient(var(--sangue2), var(--sangue) 55%, #4f0f0b); color: var(--osso); box-shadow: 0 3px 0 #2a0705, 0 6px 14px #000a; }
   #giro { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; cursor: grab; }
   #giro canvas { flex: 1; min-height: 0; width: 100%; }
   #giro small { color: var(--osso2); font-size: 13px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
@@ -198,10 +250,8 @@
   .modo img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 8%; }
   .modo b { font-size: 16px; letter-spacing: 2px; padding: 6px 0; }
   .modo.sel { border-color: var(--toxico); color: var(--osso); filter: none; box-shadow: 0 0 16px #9bd65a66; }
-  #linhaNome { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
   #aviso { font-size: 13px; color: var(--toxico); }
   #aviso:empty { display: none; }
-  #nomeJogador { font: 600 14px system-ui, sans-serif; padding: 5px 10px; width: 170px; text-align: center; border: 1px solid var(--borda); border-radius: 8px; background: #000a; color: var(--osso); }
   /* RECORDES e COMO JOGAR */
   #caixaInfo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; background: #000b; }
   #caixaInfo > div { width: min(560px, 88vw); max-height: 86vh; overflow: auto; padding: 14px 20px 16px; border-radius: 12px; background: #0f1412f2; border: 1px solid var(--borda); box-shadow: 0 8px 30px #000; }
@@ -317,6 +367,7 @@
 <div id="mochila"></div>
 <button id="btMochila" class="bt"><img alt=""></button>
 <button id="btKit" class="bt" hidden><img alt=""><b></b></button>
+<button id="btReanimar" class="bt" hidden><img alt=""><span>REANIMAR</span></button>   <!-- multiplayer: segurar 5 s perto do amigo caído (juntos.js) -->
 <div id="painel"><div class="caixa" style="--q: min(52px, calc((100vw - 90px) / 8), calc((100vh - 150px) / 4))">
   <button id="fechar">✕</button>
   <h2>MOCHILA</h2>
@@ -353,14 +404,26 @@
           <button class="modo" data-modo="multi"><img data-ui="modo-multi" alt=""><b>MULTIPLAYER</b></button>
         </div>
         <div id="aviso"></div>
-        <div id="linhaNome"><input id="nomeJogador" maxlength="16" placeholder="Seu nome" autocomplete="off"></div>
       </div>
+      <div id="pgOnline" hidden><div id="listaOnline"></div></div>   <!-- multiplayer (sala.js) -->
+      <div id="pgSala" hidden><div id="lugares"></div><div id="salaAviso"></div></div>
     </div>
     <button id="proximo" class="grande" hidden>PRÓXIMO</button>
-    <p id="perfil"></p>
+    <button id="chipPerfil" hidden><img alt=""><b></b></button>
+    <div id="avisoCapa" hidden></div>
     <div id="caixaInfo" hidden><div><h2 id="infoTitulo"></h2><div id="infoTexto"></div><button id="infoFechar" class="grande">FECHAR</button></div></div>
   </div>
 </div>
+<div id="telaConta" hidden><div>   <!-- perfil: nick + foto (conta.js) -->
+  <button id="contaFechar">✕</button>
+  <h2 id="contaTitulo">CRIE SEU PERFIL</h2>
+  <input id="contaNick" maxlength="16" placeholder="Seu nick" autocomplete="off">
+  <div id="contaFotos"></div><input type="file" id="contaArquivo" accept="image/*" hidden>
+  <div id="contaAviso"></div>
+  <button id="contaSalvar" class="grande">SALVAR</button>
+</div></div>
+<div id="convite" hidden><div><img id="conviteFoto" alt=""><p><b id="conviteNick"></b> convidou você para uma partida multiplayer</p>
+  <div><button id="recusar">RECUSAR</button><button id="aceitar">ACEITAR</button></div></div></div>
 <div id="arte"><img alt=""><b>CARREGANDO...</b></div>
 <div id="preto"></div>
 <div id="morte"><h1>VOCÊ MORREU</h1><p id="tempoMorte"></p><p id="recorde"></p><button id="deNovo">TENTAR DE NOVO</button></div>
@@ -395,5 +458,9 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/escudo.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>
+<script src="js/conta.js"></script>
+<script src="js/rede.js"></script>
+<script src="js/sala.js"></script>
+<script src="js/juntos.js"></script>
 </body>
 </html>

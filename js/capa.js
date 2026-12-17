@@ -7,7 +7,7 @@
 'use strict';
 const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, arte: 5000, preto: 1500, clarear: 3000 };
 const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
-const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM' };
+const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM', online: 'JOGADORES ONLINE', sala: 'SALA MULTIPLAYER' };
 const capa = { artes: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
 capa.capaNaTela = new Promise(ok => { capa.abriu = () => { capa.aberta = true; ok(); }; });
 
@@ -55,51 +55,63 @@ function abrirCapa(aoJogar) {
   };
   let soVer = false;   // PERSONAGENS do menu: só escolhe o personagem do menu (volta pro menu); NOVO JOGO: escolhe e joga
   const irPara = pg => {
+    const antes = $('capa').dataset.pg;
     $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = ''; $('caixaInfo').hidden = true;
-    $('voltar').hidden = $('proximo').hidden = pg === 'inicio';
-    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; $('giro').hidden = pg === 'modo';
-    $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : 'JOGAR') : 'PRÓXIMO';
-    if (pg === 'personagem') { escolher(soVer ? personagemDaCapa() : 'rafael'); for (const n in NOMES) arteDoGiro(n); }   // novo jogo: o Rafael já vem escolhido
-    if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; mostrarSalvo(); }
+    $('voltar').hidden = $('proximo').hidden = pg === 'inicio'; $('proximo').disabled = false;
+    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; $('giro').hidden = pg === 'modo' || pg === 'online' || pg === 'sala';
+    $('pgOnline').hidden = pg !== 'online'; $('pgSala').hidden = pg !== 'sala';
+    const multi = !soVer && capa.modo === 'multi';   // multiplayer (sala.js): personagem -> JOGADORES ONLINE -> SALA
+    $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : !multi ? 'JOGAR' : sala.convite ? 'ENTRAR NA SALA' : 'PRÓXIMO') : pg === 'online' ? 'CONVIDAR' : 'PRÓXIMO';
+    if (antes === 'online' && pg !== 'online') fecharOnline();
+    if (pg === 'personagem' && antes !== 'online') { escolher(soVer ? personagemDaCapa() : 'rafael'); for (const n in NOMES) arteDoGiro(n); }   // novo jogo: o Rafael já vem escolhido
+    if (pg === 'online') abrirOnline();
+    if (pg === 'sala' && sala.dados) desenharSala(sala.dados);
+    if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; mostrarSalvo(); if (sala.convite?.aceito) sala.convite = null; }
   };
+  capa.ir = pg => { if (pg === 'personagem') soVer = false; irPara(pg); };
+  capa.avisar = txt => { const a = $('avisoCapa'); a.textContent = txt; a.hidden = false; clearTimeout(capa.avisar.t); capa.avisar.t = setTimeout(() => { a.hidden = true; }, 4000); };
   const mostrarSalvo = () => {   // CONTINUAR só aparece com jogo salvo: "RAFAEL · Onda 6"
     const s = jogoSalvo('1'); $('btSeguir').hidden = !s;
     if (s) { $('subSeguir').textContent = `${NOMES[s.personagem] || 'RAFAEL'} · Onda ${s.onda}`; $('btSeguir').onclick = () => entrar(s.personagem || 'rafael', s); }
   };
   let entrou = false;
   const entrar = (quem, salvo) => { if (entrou) return; entrou = true; $('proximo').onclick = null; aoJogar(quem, salvo); };
+  capa.entrar = entrar;
   const info = (titulo, html) => { $('infoTitulo').textContent = titulo; $('infoTexto').innerHTML = html; $('caixaInfo').hidden = false; };
   $('infoFechar').onclick = () => { $('caixaInfo').hidden = true; };
   $('jogar').onclick = () => { soVer = false; irPara('modo'); };
   const ACOES = {
     personagens: () => { soVer = true; irPara('personagem'); },
     opcoes: () => window.__menu && __menu.mostrar('inicio'),
-    recordes: () => {
-      let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
-      info('RECORDES', `<dl><dt>Melhor onda</dt><dd>${perfil.melhorOnda}</dd><dt>Mais tempo vivo</dt><dd>${rec ? relogio(rec.t) : '—'}</dd>
-        <dt>Zumbis mortos</dt><dd>${perfil.zumbisMortos}</dd><dt>Partidas</dt><dd>${perfil.partidas}</dd></dl>`);
-    },
+    recordes: () => mostrarNumeros(),   // os números do perfil (conta.js)
     ajuda: () => info('COMO JOGAR', `<h3>OBJETIVO</h3><p>Sobreviva às ondas de zumbis o máximo que puder. A cada 10 ondas vem um chefão.</p>
       <h3>NO CELULAR</h3><p>Direcional à esquerda anda. Botão grande ataca (segure para mirar a granada e a calibre 12). Os outros: correr, agachar, mochila e kit.</p>
       <h3>NO PC</h3><p>WASD ou setas anda, Shift corre, C agacha, Espaço ataca (segure para mirar), 1 a 8 usa item, M abre a mochila.</p>
       <h3>DICAS</h3><p>Abra as caixas das lojas e a caixa que cai do céu. Lojas trancadas abrem com moedas a partir de certa onda. Barulho atrai zumbi.</p>`),
   };
   document.querySelectorAll('[data-mp]').forEach(b => { b.onclick = () => ACOES[b.dataset.mp](); });
-  $('voltar').onclick = () => irPara($('capa').dataset.pg === 'personagem' && !soVer ? 'modo' : 'inicio');
+  $('voltar').onclick = () => {
+    const pg = $('capa').dataset.pg;
+    if (pg === 'sala') { sairDaSala(); return irPara('inicio'); }
+    if (pg === 'online') return irPara(sala.dentro ? 'sala' : 'personagem');
+    if (pg === 'personagem' && sala.convite?.aceito) { sala.convite = null; return irPara('inicio'); }   // desistiu do convite
+    irPara(pg === 'personagem' && !soVer ? 'modo' : 'inicio');
+  };
   cartoes.forEach(b => { b.onclick = () => {
     capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
-    $('aviso').textContent = capa.modo === 'multi' ? 'Multiplayer chega em breve!' : '';
   }; });
   retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
   $('proximo').onclick = () => {
-    if ($('capa').dataset.pg === 'modo') {
-      if (capa.modo === 'multi') { $('aviso').textContent = 'Multiplayer chega em breve!'; return; }
-      return irPara('personagem');
-    }
+    const pg = $('capa').dataset.pg;
+    if (pg === 'modo') return irPara('personagem');
+    if (pg === 'online') return convidar();
+    if (pg === 'sala') return comecarSala();
+    if (!soVer && capa.modo === 'multi') return sala.convite?.aceito ? entrarNaSala() : irPara('online');
     if (!soVer) return entrar(capa.quem, null);
     perfil.personagem = capa.quem; salvarPerfil(); arteDoGiro(capa.quem); irPara('inicio');   // o escolhido fica no menu
   };
   $('carregando').hidden = true; $('capa').hidden = false; irPara('inicio'); ligarGiro();
+  prepararConta();   // primeira vez: nick e foto (conta.js)
 }
 
 // arte "carregando" -> tela preta -> o jogo aparece clareando. preparar = o que precisa terminar de baixar; montar = chamado já no escuro

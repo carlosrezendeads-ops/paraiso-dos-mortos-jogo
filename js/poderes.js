@@ -70,7 +70,7 @@ function atualizarPoder(z, dt) {
   }
   z.dist += Math.max(Math.hypot(z.x - ax, z.y - ay), v * 0.6); z.quadro = 1 + Math.floor(z.dist / P.passo) % 4;   // preso: corre no lugar
 }
-function explodir(z, d) {
+function explodir(z, d, exceto) {   // exceto: multiplayer, quem já levou a explosão no aparelho dele
   const P = POD.explode;
   for (let i = 0; i < 4; i++) sangrar(z.x, z.y, Math.cos(i * 1.57), Math.sin(i * 1.57));
   for (let i = 0; i < P.gas; i++) {   // nuvem de veneno até onde a explosão pega
@@ -87,6 +87,7 @@ function explodir(z, d) {
     sangrar(o.x, o.y, dx, dy); o.dano = 1; o.porta = null; o.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; morrerZumbi(o, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
   if (d <= P.raio && !z.semDano) rafaelApanha(z, P.tira, true);
+  if (!z.semDano) explosaoNosAmigos(z, P.raio, P.tira, exceto);   // multiplayer: os amigos perto também (juntos.js)
 }
 
 const dentroDeSolido = (x, y) => solidos.some(s => s.caixa ? x > s.caixa[0] && x < s.caixa[1] && y > s.caixa[2] && y < s.caixa[3] : Math.hypot(x - s.ponto[0], y - s.ponto[1]) < s.ponto[2]);

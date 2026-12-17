@@ -99,9 +99,11 @@ ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você te
 const VOLTA = { caido: 1.2, levanta: 1.1, protegido: 3 };
 function gastarSegundaVida() { if (!segundaVida) return false; segundaVida = false; return true; }
 function levantarDaMorte() {
-  Object.assign(raf, { vida: CFG.vida, veneno: 0, morto: null, invulneravel: VOLTA.protegido });
-  anunciar('SEGUNDA VIDA!'); tocarSom('cura', 1, null, 0.8); tremor = Math.max(tremor, 0.2);
-  reentrarZumbis();
+  const M = raf.morto || {};   // reanimado (multiplayer, juntos.js): levanta com só 20% da vida e os zumbis continuam onde estão
+  Object.assign(raf, { vida: CFG.vida * (M.vida || 1), veneno: 0, morto: null, invulneravel: VOLTA.protegido });
+  tocarSom('cura', 1, null, 0.8); tremor = Math.max(tremor, 0.2);
+  if (M.reanimado) return anunciar('REANIMADO!');
+  anunciar('SEGUNDA VIDA!'); reentrarZumbis();
 }
 function reentrarZumbis() {
   const D = dadosDaOnda(onda.n), K = ZCFG.onda, junta = Math.max(0, 1 - K.juntaPorOnda * Math.max(0, onda.n - K.aPartir + 1));
