@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-carlos-andando-taco-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.996,
+  1.038,
+  1.023,
+  1.019,
+  0.965
+ ],
+ "quadro": [
+  168,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  76.36704119850188,
+  277.8581560283688
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

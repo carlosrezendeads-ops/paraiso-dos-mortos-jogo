@@ -43,18 +43,21 @@ const FOLHAS_DEPOIS = ['comendo', 'batendo-cano', 'batendo-cano-esq', 'batendo-c
   'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq',
   'andando-calibre12', 'andando-calibre12-esq', 'agachado-calibre12', 'agachado-calibre12-esq', 'correndo-calibre12', 'chutando-calibre12', 'chutando-calibre12-esq',
   'andando-lanca', 'andando-lanca-esq', 'agachado-lanca', 'agachado-lanca-esq', 'correndo-lanca', 'chutando-lanca', 'chutando-lanca-esq'];   // baixam depois que o JOGAR aparece
+// taco de beisebol (Carlos 17/12): poses próprias; até chegarem, usa as do cano (ARMAS.taco.como). Não seguram a entrada no jogo: baixam depois
+const FOLHAS_TACO = ['andando-taco', 'andando-taco-esq', 'agachado-taco', 'agachado-taco-esq', 'batendo-taco', 'batendo-taco-esq', 'batendo-taco-agachado', 'batendo-taco-agachado-esq', 'chutando-taco', 'chutando-taco-esq'];
 // personagem escolhido na abertura (capa.js): o Rafael vem carregado; Carlos e Léo baixam na tela da arte, com as mesmas folhas (assets/NOME/NOME-pose)
 let personagem = 'rafael';
 const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([buscar(`assets/${quem}/${quem}-${n}.json`, 'json'), carregar(`assets/${quem}/${quem}-${n}.${EXT_DESENHO}`)]); return { spr, img }; };
 // escolhido = quem o jogador escolheu (já na hora da escolha): folha do Rafael que chega atrasada não entra no lugar da do Carlos/Léo (Carlos 14/12: o Léo aparecia com poses do Rafael)
 let escolhido = 'rafael';
-const carregarRafaelDepois = () => Promise.all(FOLHAS_DEPOIS.map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
+const carregarRafaelDepois = () => Promise.all([...FOLHAS_DEPOIS, ...FOLHAS_TACO].map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
 const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
 async function trocarPersonagem(quem) {
   escolhido = quem; if (quem === personagem) return;
   const nomes = [...FOLHAS, ...FOLHAS_DEPOIS], novas = await Promise.all(nomes.map(n => folhaTeimosa(quem, n)));
   if (escolhido !== quem) return;
   personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); SPR = SPR_ANDA = FOL.andando.spr;
+  FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(quem, n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
   document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
   document.getElementById('nomePersonagem').textContent = NOMES[quem];
 }
@@ -508,7 +511,7 @@ function quadro(t) {
   raf.estamina = Math.max(0, Math.min(ES.max, raf.estamina));
   if (raf.estamina <= 0) raf.cansado = true; else if (raf.estamina >= ES.minimoPraCorrer) raf.cansado = false;
   // qual folha
-  const comArma = p => { const v = raf.naMao && (armaNaMao().como || raf.naMao); return v && FOL[`${p}-${v}`] ? `${p}-${v}` : p; };   // folha segurando a arma, se já chegou
+  const comArma = p => { for (const v of raf.naMao ? [raf.naMao, armaNaMao().como] : []) if (v && FOL[`${p}-${v}`]) return `${p}-${v}`; return p; };   // folha segurando a arma, se já chegou (taco: a do cano até a dele chegar)
   let f = comArma('andando');
   if (raf.correndo) f = comArma('correndo');   // Carlos 14/12: correndo com a 12 (folha própria; as outras armas ainda correm sem ela)
   else if (raf.agachado) f = comArma('agachado');
@@ -528,7 +531,8 @@ function quadro(t) {
   if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !armaNaMao().leque && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
     const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : armaNaMao().folha);
-    if (FOL[fs]) f = fs;
+    const fc = armaNaMao().como && fs.replace(raf.naMao, armaNaMao().como);   // taco: golpe com a pose do cano até a dele chegar
+    if (FOL[fs]) f = fs; else if (fc && FOL[fc]) f = fc;
   }
   if (raf.apanha) raf.comendo = null;                       // levou pancada: para de comer
   if (raf.comendo) { atualizarComer(dt); if (raf.comendo && FOL.comendo) { f = 'comendo'; raf.guarda = 0; raf.quadro = QUADROS_COMER[Math.min(2, Math.floor(raf.comendo.t / ARMAS.sanduiche.tempoPose))]; } }

@@ -1,14 +1,14 @@
 {
- "fonte": "imagens/2026-12-17-giro-rafael-360.mp4",
+ "fonte": "imagens/2026-12-17-giro-rafael-360-v3.mp4",
  "quadro": [
-  256,
+  234,
   600
  ],
  "quadros": 72,
  "colunas": 12,
  "frente": true,
  "pe": [
-  128.2,
+  117.5,
   600
  ]
 }

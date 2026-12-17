@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-carlos-batendo-taco-agachado-v1.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.059,
+  1.026,
+  1.065,
+  1.01,
+  0.98
+ ],
+ "quadro": [
+  270,
+  320
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  127.67357512953369,
+  279.4117647058824
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

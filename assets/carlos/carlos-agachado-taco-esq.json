@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-carlos-agachado-taco-esq-v1.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.776,
+  0.876,
+  0.828
+ ],
+ "quadro": [
+  245,
+  213
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  101.87610619469027,
+  209.94142259414227
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

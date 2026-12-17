@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-rafael-batendo-taco-agachado-esq-v1.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.021,
+  0.995,
+  0.917
+ ],
+ "quadro": [
+  355,
+  324
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  231.8391959798995,
+  294.52261306532665
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-leo-andando-taco-esq-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.85,
+  0.863,
+  0.863
+ ],
+ "quadro": [
+  181,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  72.80634920634921,
+  277.4
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

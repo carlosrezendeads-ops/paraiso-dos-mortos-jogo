@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-leo-agachado-taco-v1.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  0.938,
+  0.952,
+  1.031,
+  0.99,
+  0.98
+ ],
+ "quadro": [
+  227,
+  216
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  121.295,
+  212.74257425742573
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

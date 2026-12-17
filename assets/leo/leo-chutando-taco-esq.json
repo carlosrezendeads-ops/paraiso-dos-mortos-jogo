@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-17-sprite-leo-chutando-taco-esq-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.015,
+  1.019,
+  0.989
+ ],
+ "quadro": [
+  235,
+  280
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  133.41573033707866,
+  275.0187265917603
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
