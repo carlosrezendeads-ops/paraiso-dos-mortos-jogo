@@ -4,6 +4,7 @@
 // com o círculo do raio (no ponto onde ela PARA) piscando 2 vezes com o círculo do raio piscando 2 vezes no chão e explode: pega tudo num círculo de GRA.raio m (zumbi e o próprio Rafael).
 // MIRA (Carlos 11/12): segurando o botão de atacar aparece o arco pontilhado até onde ela cai (e o círculo do raio, fraquinho); o direcional aponta; soltou, joga.
 // EXPLOSÃO (Carlos 11/12): desenho do Codex, 4 quadros (clarão, bola de fogo, ossos e cabeça voando, fumaça e cratera): assets/objetos/explosao-granada (ferramentas/recortar_explosao.py).
+// Carlos 17/12: a dos ossos e pedaços de zumbi só onde pegou zumbi; no vazio, a explosão NORMAL (o mesmo desenho sem os pedaços: explosao-granada-normal).
 // A quantidade aparece no mesmo lugar da munição (armas.js: mostrarMunicao). Usa raf, inv, ARMAS, telaDe, ctx, C, zumbis, solidos... (jogo.js, zumbis.js, poderes.js, armas.js)
 'use strict';
 
@@ -31,7 +32,8 @@ const estouros = [];       // explosões: { x, y, t }
 let imgGranada = null, EXPL = null;
 const carregarGranada = async () => {
   try { imgGranada = await carregar(`assets/ui/granada.${EXT_DESENHO}`); } catch (e) {}
-  try { const [spr, img] = await Promise.all([buscar('assets/objetos/explosao-granada.json', 'json'), carregar(`assets/objetos/explosao-granada.${EXT_DESENHO}`)]); EXPL = { spr, img }; } catch (e) {}
+  const folha = async n => { try { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]); return { spr, img }; } catch (e) { return null; } };
+  const [zumbi, normal] = await Promise.all([folha('explosao-granada'), folha('explosao-granada-normal')]); if (zumbi) EXPL = { zumbi, normal: normal || zumbi };
 };
 // caminho da granada: o voo até cair (GRA.distancia) e os quiques; parede no caminho encurta (sem quique se bater antes de cair)
 const QUIQUE_TOTAL = GRA.quiques.reduce((a, q) => a + q[0], 0);
@@ -117,7 +119,8 @@ function atualizarGranadas(dt) {
 }
 
 function explodirGranada(b) {
-  estouros.push({ x: b.x, y: b.y, t: 0 });
+  const pega = z => z.estado !== 'morto' && !ZTIPOS[z.tipo].chefe && Math.hypot(z.x - b.x, z.y - b.y) <= GRA.raio && linhaLivre(b.x, b.y, z.x, z.y);
+  estouros.push({ x: b.x, y: b.y, t: 0, zumbi: zumbis.some(pega) });   // pegou zumbi: a dos pedaços voando
   const dr = Math.hypot(raf.x - b.x, raf.y - b.y);
   tocarSom('explosao', 1, b); tremor = Math.max(tremor, Math.max(0.25, 1 - dr / 15)); fazerBarulho(b.x, b.y, ZCFG.barulho.tiro);
   if (b.copia) return;   // granada de um amigo: aqui só o desenho e o som (sem fogo amigo)
@@ -129,7 +132,7 @@ function explodirGranada(b) {
     const T = ZTIPOS[z.tipo];
     if (T.chefe) { z.dano += ARMAS.granada.danoChefe / (T.vida * CFG.vida); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) morrerZumbi(z); continue; }
     // Carlos 11/12: todo zumbi no círculo vira ESQUELETO na hora (nem o Roberto estoura nem o Magrelo joga a cabeça); a bola de fogo cobre a troca
-    z.dano = 1; z.porta = null; z.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; tocarSom('zmorte', 0.5, z);
+    z.dano = 1; z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; tocarSom('zmorte', 0.5, z);   // Magrelo: esqueleto com crânio (Carlos 17/12)
     morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
   if (!raf.morto && dr <= GRA.raio && linhaLivre(b.x, b.y, raf.x, raf.y)) {   // dentro do círculo: o Rafael também se machuca
@@ -175,14 +178,15 @@ function desenharGranadasNoAr() {
   if (mira && !mira.leque && !mira.torre) desenharMira();
   for (const b of bombas) if (!b.parou) desenharBomba(b);
   if (!EXPL) return;
-  const S = EXPL.spr, [ax] = telaDe(-GRA.raio, 0), [bx] = telaDe(GRA.raio, 0), [cx] = telaDe(0, -GRA.raio), [dx] = telaDe(0, GRA.raio);
-  const k = Math.max(Math.abs(bx - ax), Math.abs(dx - cx)) * GRA.tamanhoFogo / S.largura_ref;   // largura do círculo na tela
+  const [ax] = telaDe(-GRA.raio, 0), [bx] = telaDe(GRA.raio, 0), [cx] = telaDe(0, -GRA.raio), [dx] = telaDe(0, GRA.raio);
+  const largura = Math.max(Math.abs(bx - ax), Math.abs(dx - cx)) * GRA.tamanhoFogo;   // largura do círculo na tela
   for (const e of estouros) {
     if (e.t >= FIM_EXPL) continue;
+    const F = e.zumbi ? EXPL.zumbi : EXPL.normal, S = F.spr, k = largura / S.largura_ref;
     let q = 0, t = e.t; while (q < 3 && t >= GRA.quadros[q]) t -= GRA.quadros[q++];
     const [qx, qy, w, h, px, py] = S.quadros[q], [x, y] = telaDe(e.x, e.y);
     ctx.globalAlpha = q === 3 ? Math.max(0, 1 - (t / GRA.quadros[3]) ** 2) : 1;
-    ctx.drawImage(EXPL.img, qx, qy, w, h, x - px * k, y - py * k, w * k, h * k);
+    ctx.drawImage(F.img, qx, qy, w, h, x - px * k, y - py * k, w * k, h * k);
   }
   ctx.globalAlpha = 1;
 }

@@ -14,7 +14,25 @@ const POD = {
 const cabecas = [];        // voando ou caídas
 let imgCabeca = null, tremor = 0;
 const carregarCabeca = async () => { try { imgCabeca = await carregar(`assets/zumbis/cabeca-magro.${EXT_DESENHO}`); } catch (e) {} };
-const usandoPoder = z => z.estado === 'furioso' || z.estado === 'jogando';   // já "morreu": não apanha mais nem muda de ideia
+const usandoPoder = z => z.estado === 'furioso' || z.estado === 'jogando';   // já "morreu": não muda de ideia
+// Carlos 17/12: o Roberto SURTADO (gritando e correndo atrás pra explodir) não é mais invencível. Soco não adianta. Para ele:
+// 2 tiros de pistola (ou da metralhadora) ou 3 tiros de 12 de longe: para e ESTOURA ali mesmo; 3 golpes de cano ou taco: cai morto (assumido: sem explodir, senão pegava em quem bateu);
+// crítico/headshot, 12 de perto (até 1,2 m) ou lança-chamas (lancachamas.js): morre na hora, sem explodir
+const SURTO = { tiro: 2, doze: 3, cano: 3 };
+const surtando = z => z.estado === 'furioso' && !z.correndo && z.incha == null;
+function golpeNoSurto(z, arma) {   // golpearZumbis (zumbis.js) e a metralhadora (arma = { tiro: true })
+  const n = arma.leque ? SURTO.doze : arma.tiro ? SURTO.tiro : (arma.como || arma.nome) === 'cano' ? SURTO.cano : 0;
+  if (arma.som) tocarSom(arma.som, 0.95);
+  if (!n) return true;   // soco, chute: nada
+  const R = arma.nome ? regraDoGolpe(arma) : { chance: 0 }, critico = raf.instaT > 0 || Math.random() < R.chance, limpo = critico || (arma.mult || 0) >= 3;
+  sangrar(z.x, z.y, z.x - raf.x, z.y - raf.y);
+  z.surto = limpo ? 1 : (z.surto || 0) + 1 / n;
+  if (z.surto < 0.999) { pagarGolpe(z); tocarSom('zdor', 0.6, z); return true; }
+  if (critico) popups.push({ x: z.x, y: z.y, txt: raf.instaT > 0 ? 'INSTA KILL!' : R.texto, t: 0, cor: '#ff8a1f' });
+  if (arma.tiro && !limpo) { explodir(z, Math.hypot(z.x - raf.x, z.y - raf.y)); return true; }   // tiro: para e estoura onde está
+  pagarGolpe(z, critico ? CFG.moedasCritico : 0); tocarSom('zmorte', 1, z); z.caindo = true; z.porta = null; morrerZumbi(z);   // cai morto, sem explodir
+  return true;
+}
 
 function comecarPoder(z) {
   Object.assign(z, { estado: ZTIPOS[z.tipo].poder === 'explode' ? 'furioso' : 'jogando', t: 0, quadro: 0, acao: null, encarando: false, pisca: 0, incha: null });
@@ -84,7 +102,7 @@ function explodir(z, d, exceto) {   // exceto: multiplayer, quem já levou a exp
     const T = ZTIPOS[o.tipo], dx = o.x - z.x, dy = o.y - z.y;
     if (Math.hypot(dx, dy) > P.raio || !linhaLivre(z.x, z.y, o.x, o.y) || T.chefe) continue;
     if (T.poder === 'explode') { if (o.incha === null || o.incha === undefined) Object.assign(o, { estado: 'furioso', incha: 0, quadro: 0, t: P.raiva, correndo: false, acao: null }); continue; }
-    sangrar(o.x, o.y, dx, dy); o.dano = 1; o.porta = null; o.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; morrerZumbi(o, ZCFG.esqueleto + ZCFG.viraEsqueleto);
+    sangrar(o.x, o.y, dx, dy); o.dano = 1; o.porta = null; o.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; morrerZumbi(o, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
   if (d <= P.raio && !z.semDano) rafaelApanha(z, P.tira, true);
   if (!z.semDano) explosaoNosAmigos(z, P.raio, P.tira, exceto);   // multiplayer: os amigos perto também (juntos.js)

@@ -17,7 +17,7 @@ const ZTIPOS = {
   // o gordo (Carlos 08/12): um pouco mais lento, voz mais grossa. Só entra pelas passagens, nunca dorme no mapa. Apanhou o bastante e ele corre e explode (sobra só o resto no chão)
   gordo: { golpes: { soco: 7, cano: 4, pistola: 3 }, poder: 'explode', escala: 1.5, raio: 0.42, voz: 0.8, morre: 'zumbi-gordo-explodindo', cai: 'zumbi-gordo-caindo', quadrosMorte: 6, arranca: 'zumbi-gordo-arrancando', vel: 0.747, passo: 0.26, anda: 'zumbi-gordo-andando', corre: 'zumbi-gordo-correndo', incha: 'zumbi-gordo-inchando', bate: 'zumbi-gordo-batendo', apanha: 'zumbi-gordo-apanhando', baleado: 'zumbi-gordo-baleado', parado: 'zumbi-gordo-parado' },
   // o magro (Carlos 08/12): manco (perna ruim arrastando), um pouco mais alto (folhas com 292 px, os outros 272). Apanhou o bastante e ele ajoelha e joga a cabeça; cai de lado, sem cabeça: esqueleto próprio
-  magro: { golpes: { soco: 6, cano: 4, pistola: 3 }, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', baleado: 'zumbi-magro-baleado', parado: 'zumbi-magro-parado' },
+  magro: { golpes: { soco: 6, cano: 4, pistola: 3 }, poder: 'cabeca', voz: 0.92, morre: 'zumbi-magro-cabeca', cai: 'zumbi-magro-morrendo', esqueleto: 'zumbi-magro-esqueleto', arranca: 'zumbi-magro-arrancando', vel: 0.977, passo: 0.3, anda: 'zumbi-magro-andando', bate: 'zumbi-magro-batendo', apanha: 'zumbi-magro-apanhando', baleado: 'zumbi-magro-baleado', parado: 'zumbi-magro-parado' },
   // o MENINO (Carlos 14/12): zumbi comum de uns 12 anos, sem o braço esquerdo, arrasta a perna direita; mesma força e jeito do João e da Maria, um pouco menor que eles (escala) e só um pouquinho mais lento (vel: 5% a menos);
   // voz um pouco mais fina; esqueleto: o do João, do tamanho dele. Entra misturado com João e Maria (ZCFG.onda.menino)
   menino: { golpes: { soco: 6, cano: 3, pistola: 2 }, escala: 0.86, voz: 1.15, morre: 'zumbi-menino-morrendo', esqueleto: 'zumbi-lento-esqueleto', arranca: 'zumbi-menino-arrancando', vel: 0.928, passo: 0.3, anda: 'zumbi-menino-andando', bate: 'zumbi-menino-batendo', apanha: 'zumbi-menino-apanhando', baleado: 'zumbi-menino-baleado', parado: 'zumbi-menino-parado' },
@@ -360,7 +360,7 @@ function atualizarUm(z, dt) {
     z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
 }
 
-const apanhavel = z => z.estado !== 'dormindo' && z.estado !== 'morto' && (!usandoPoder(z) || z.correndo && z.incha === null);   // Roberto correndo: dá pra acertar (e ele estoura)
+const apanhavel = z => z.estado !== 'dormindo' && z.estado !== 'morto' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
 // zumbi acordado mais perto do Rafael (até r metros) — o soco mira nele
 function zumbiMaisPerto(r) {
   let alvo = null, melhor = r;
@@ -384,6 +384,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   }
   if (!alvo) return false;
   if (alvo.correndo) { if (arma.som) tocarSom(arma.som, 0.95); explodir(alvo, Math.hypot(alvo.x - raf.x, alvo.y - raf.y)); return true; }   // acertou: estoura na hora
+  if (surtando(alvo)) return golpeNoSurto(alvo, arma);
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;
   if (alvo.estado === 'acordando') alvo.estado = 'cacando';
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
@@ -399,10 +400,11 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
-  alvo.dano += critico ? ((R.mata || insta || T.poder === 'explode') && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;
+  alvo.dano += critico ? ((R.mata || insta || T.poder) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)
-  const limpo = T.poder === 'explode' && !T.chefe && !alvo.correndo && (critico || (arma.mult || 0) >= 3 || (combo && Math.random() < (CB.robertoLimpo || 0)));
+  // Carlos 17/12: o Magrelo também morre SEM jogar a cabeça com crítico ou 12 de perto (lança-chamas e granada: lancachamas.js, granada.js)
+  const limpo = T.poder && !T.chefe && !alvo.correndo && (critico || (arma.mult || 0) >= 3 || (T.poder === 'explode' && combo && Math.random() < (CB.robertoLimpo || 0)));
   if (limpo) alvo.dano = 1;
   if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
@@ -411,7 +413,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, ...voa, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
   if (alvo.dano > 0.999) {
-    if (ZTIPOS[alvo.tipo].poder === 'explode' && limpo) { alvo.caindo = true; alvo.porta = null; morrerZumbi(alvo); }   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo)
+    if (limpo) morrerLimpo(alvo);   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo); 17/12: o Magrelo idem, com a cabeça
     else if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo);
     return true;
   }
@@ -434,6 +436,8 @@ function empurrarRafael() {
   }
 }
 
+// morre sem usar o poder: pose 'cai' (Roberto caindo, Magrelo caindo de costas COM a cabeça: esqueleto do lento, que tem crânio)
+function morrerLimpo(z, t) { z.caindo = true; z.porta = null; if (ZTIPOS[z.tipo].poder === 'cabeca') z.esqueleto = ZTIPOS.lento.esqueleto; morrerZumbi(z, t); }
 // esqueleto do zumbi: o do tipo, ou o que a granada deu (z.esqueleto: o gordo não tem o dele, usa o do lento, maior)
 // grávida morta: a barriga incha e rasga (quadros da folha 'parindo') e, no quadro do rasgo, sai o bebê correndo pra cima do jogador
 const tempoParto = (z, T) => z.t - (T.tempoMorre || ZCFG.tempoMorre) - T.parto.espera;
@@ -454,7 +458,7 @@ function figuraZumbi(z) {
   if (z.fig && !(z.local > performance.now())) return figuraDoEspelho(z);   // multiplayer: desenho que veio do anfitrião (juntos.js)
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
-    const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.parto && z.pariu && ZFOL[T.pare] ? T.pare : T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)
+    const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.parto && z.pariu && ZFOL[T.pare] ? T.pare : z.caindo && ZFOL[T.cai] ? T.cai : T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)
     return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };
   }
   const resto = z.estado === 'morto' && !esqueletoDe(z) && z.t > fimDoCorpo(z) ? { alfa: Math.max(0, 1 - (z.t - fimDoCorpo(z)) / ZCFG.viraEsqueleto) } : {};
