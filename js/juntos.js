@@ -246,6 +246,7 @@ function receberRecado(r) {
 const acharBau = id => baus.find(b => b.id === id), acharMuro = id => muros.find(m => m.id === id);
 function receberMundo(r) {
   if (r.t === 'ba') { const b = acharBau(r.id); if (b && !b.aberto) { b.aberto = true; tocarSom('chute', 0.6, b); } }   // abriram uma caixa
+  else if (r.t === 'bp') { const b = acharBau(r.id); if (b) { b.itens.push(r.it); if (bauAberto === b) abrirPainelBau(b); } }   // a arma do personagem do amigo apareceu na caixa (passivas.js)
   else if (r.t === 'bi') {   // pegaram um item da caixa
     const b = acharBau(r.id); if (!b) return; b.aberto = true; b.itens[r.i] = null;
     if (bauAberto === b) abrirPainelBau(b.itens.some(Boolean) ? b : null);

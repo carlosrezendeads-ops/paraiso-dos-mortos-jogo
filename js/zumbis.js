@@ -383,6 +383,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35 && livre(z)) { melhor = d; alvo = z; }
   }
   if (!alvo) return false;
+  carregarEspecial(arma);   // acertou: enche a borda do especial (especial.js)
   if (alvo.correndo) { if (arma.som) tocarSom(arma.som, 0.95); explodir(alvo, Math.hypot(alvo.x - raf.x, alvo.y - raf.y)); return true; }   // acertou: estoura na hora
   if (surtando(alvo)) return golpeNoSurto(alvo, arma);
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;
@@ -391,15 +392,16 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
   // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
-  const CB = arma.nome === 'soco' && passiva().combo; let combo = false;
-  if (CB) {
+  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && passiva().combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo
+  if (CB && furia()) combo = true;
+  else if (CB) {
     const c = raf.combo || (raf.combo = { n: 0, t: -99, alvo: null }), agora = performance.now() / 1000;
     if (c.alvo !== alvo || agora - c.t > CB.janela) c.n = 0;
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
   const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
-  const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || Math.random() < R.chance;   // passivas.js
-  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? CB.dano : 1);   // mult: calibre 12, dano pela distância (armas.js)
+  const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? ESP_CFG.leo.dano : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)

@@ -35,3 +35,13 @@ function aplicarPassivas() {
   for (const n in usoArma) usoArma[n] = usoArma[n] >= ARMAS[n].usos ? usosDe(n) : Math.min(usoArma[n], usosDe(n));
   desenharMochila();
 }
+
+// Carlos 18/12: cada personagem acha a arma do especial dele nas caixas, pra ter sempre de sobra:
+// abriu uma caixa (chute) com MENOS de 2 dessa arma na mochila: aparece 1 nela; com 2, não aparece. Rafael = cano, Carlos = pistola; o Léo não precisa (soco).
+// Vale no jogo sozinho e no multiplayer (cada um pelo seu personagem; o item novo aparece pra todos, juntos.js 'bp').
+const PRESENTE = { rafael: 'cano', carlos: 'pistola' };
+const quantasTem = it => inv.includes(it) ? (pilha[it] || 1) : 0;
+function presenteNaCaixa(b) {
+  const it = PRESENTE[personagem]; if (!it || b.sorteio || quantasTem(it) >= 2 || b.itens.includes(it)) return;
+  b.itens.push(it); avisarMundo({ t: 'bp', id: b.id, it });
+}

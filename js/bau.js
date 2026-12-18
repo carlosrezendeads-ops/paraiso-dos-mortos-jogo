@@ -69,7 +69,7 @@ function atualizarBau(dt) {
   else if (C2.bau && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
     C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
     if (C2.bau.sorteio) { moedas -= SORTEIO.preco; elMoedas.textContent = moedas; C2.bau.itens = []; C2.bau.roda = { t: 0, prox: SORTEIO.sobe, k: Math.floor(Math.random() * SORTEIO.itens.length), trocou: 0 }; }
-    else { popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' }); avisarMundo({ t: 'ba', id: C2.bau.id }); }   // abriu pra todos
+    else { avisarMundo({ t: 'ba', id: C2.bau.id }); presenteNaCaixa(C2.bau); popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' }); }   // abriu pra todos; a arma do personagem (passivas.js)   // abriu pra todos
   }
   if (C2.t >= BAU.chute) raf.chute = null;
 }
@@ -164,6 +164,7 @@ function pegarItem(b, i) {
   const it = b.itens[i]; if (!it) return false;
   if (it === 'mapa' && inv.includes('mapa')) { popups.push({ x: raf.x, y: raf.y, txt: 'só 1 mapa por jogador', t: 0, cor: '#ffe28a' }); return false; }   // Carlos 18/12: no multiplayer cada um pega o seu
   if (ESPECIAL[it]) ESPECIAL[it]();
+  else if (PRESENTE[personagem] === it && quantasTem(it) === 1) { pilha[it] = 2; novaArma(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} reserva!`, t: 0, cor: '#7dff8a' }); }   // Carlos 18/12: guarda um 2º (cano do Rafael, pistola do Carlos)
   else if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) { usoArma[it] = usosDe(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); }   // já tem essa arma: a nova só renova a vida útil
   else if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
     if (!ARMAS[it] || (!ARMAS[it].quantidade && !ARMAS[it].municao)) pilha[it] = (pilha[it] || 1) + 1;

@@ -33,6 +33,7 @@ function gastarArma(n, golpe) {
   if (usoArma[n] <= 0) golpe.quebra = n;
 }
 function quebrarArma(n) {
+  if (pilha[n] > 1) { pilha[n]--; usoArma[n] = usosDe(n); popups.push({ x: raf.x, y: raf.y, txt: `o ${n} quebrou! pegou o reserva`, t: -0.4, cor: '#ffe28a' }); tocarSom(ARMAS[n].som, 1, null, 0.7); desenharMochila(); return; }   // Carlos 18/12: tinha reserva
   const i = inv.indexOf(n); if (i >= 0) inv[i] = null;
   if (raf.naMao === n) raf.naMao = null;
   quebradas.push({ x: raf.x, y: raf.y, arma: n, quebrada: true, ang: Math.random() < 0.5 });
