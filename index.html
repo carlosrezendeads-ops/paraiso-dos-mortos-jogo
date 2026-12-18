@@ -311,9 +311,32 @@
   #instaKill[hidden] { display: none; } #instaKill img { width: 28px; height: 28px; }
   #flashNuke { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 6; }
   #flashNuke.vai { animation: nuke 1.6s ease-out; } @keyframes nuke { 0% { opacity: 1; } 100% { opacity: 0; } }
+  /* abertura MEGA Games (igual ao FUT Master, Carlos 17/12): tela preta com a logo e o brilho por 4,5 s, o jogo carrega por baixo; tamanho pela altura (tela deitada) */
+  #intro { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; align-items: center; justify-content: center; }
+  #intro.sai { display: none; }
+  #intro .logo { --w: min(62vw, 340px, 62vh); position: relative; width: var(--w); animation: inLogo .7s ease-out both; }
+  #intro .mega { position: relative; display: block; line-height: 0; }
+  #intro img { display: block; width: 100%; height: auto; filter: brightness(.78); animation: inAcende .35s 1.85s ease-out forwards; }
+  #intro .brilho { position: absolute; inset: -2px; -webkit-mask: url(assets/ui/mega.webp) center/100% 100% no-repeat; mask: url(assets/ui/mega.webp) center/100% 100% no-repeat;
+    background: linear-gradient(to top right, transparent 41%, #ffffff8c 46%, #fff 50%, #ffffff8c 54%, transparent 59%) no-repeat; background-size: 300% 300%; background-position: 90% 10%;
+    animation: inBrilho 1.3s .75s cubic-bezier(.45,0,.25,1) both; filter: drop-shadow(0 0 8px #fff) drop-shadow(0 0 3px #fff); }
+  #intro .games { display: block; margin-top: 2px; text-align: center; font: 300 calc(var(--w) * .088) "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; letter-spacing: .62em; padding-left: .62em;
+    background: linear-gradient(to top right, #ffffffc7 41%, #fff 46%, #fff 54%, #ffffffc7 59%) no-repeat; background-size: 300% 300%; background-position: 90% 10%;
+    -webkit-background-clip: text; background-clip: text; color: transparent; animation: inBrilho 1.3s .75s cubic-bezier(.45,0,.25,1) both, inGamesAcende .35s 1.85s ease-out forwards; }
+  #intro .logo::before { content: ""; position: absolute; inset: -45% -35%; z-index: -1; pointer-events: none; background: radial-gradient(closest-side, #ffffff6b, #ffffff1f 55%, transparent); opacity: 0; animation: inHalo 1.5s .7s ease-in-out both; }
+  @keyframes inLogo { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  @keyframes inBrilho { from { background-position: 90% 10%; } to { background-position: 10% 90%; } }
+  @keyframes inHalo { 0% { opacity: 0; transform: scale(.85); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.05); } }
+  @keyframes inAcende { to { filter: brightness(1); } }
+  @keyframes inGamesAcende { to { filter: drop-shadow(0 0 6px #ffffff8c); } }
 </style>
 </head>
 <body class="na-capa">
+<div id="intro" aria-label="MEGA Games"><div class="logo"><span class="mega"><img src="assets/ui/mega.webp" alt="MEGA"><i class="brilho"></i></span><span class="games">GAMES</span></div></div>
+<script>   // abertura MEGA Games: som junto com o brilho (se o navegador deixar tocar), some depois de 4,5 s
+  setTimeout(() => { const s = new Audio('assets/sons/mega.mp3'); s.volume = .9; s.play().catch(() => {}); }, 750);
+  setTimeout(() => document.getElementById('intro').classList.add('sai'), 4500);
+</script>
 <canvas id="tela"></canvas>
 <button id="btMenu" aria-label="Extras"><i></i><i></i><i></i></button>
 <button id="btPausa" aria-label="Pausar"><i></i><i></i></button>
