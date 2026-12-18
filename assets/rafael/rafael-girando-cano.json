@@ -1,0 +1,27 @@
+{
+ "fonte": "imagens/2026-12-18-sprite-rafael-girando-cano-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.0
+ ],
+ "quadro": [
+  380,
+  340
+ ],
+ "colunas": 8,
+ "linhas": 1,
+ "pe": [
+  190,
+  330
+ ],
+ "colunas_quadro": [
+  "frente",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "costas",
+  "cima-esquerda",
+  "esquerda",
+  "baixo-esquerda"
+ ]
+}

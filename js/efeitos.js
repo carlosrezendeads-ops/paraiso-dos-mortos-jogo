@@ -9,7 +9,8 @@ const EFE = {
   venenoCada: 3,         // s entre uma perda de vida e outra
   venenoTira: 2,         // vida (de 100) que perde a cada vez: veneno inteiro = 20
   pingos: 12,            // pingos de sangue por golpe
-  manchaDura: 5,         // s que a mancha fica no chão até sumir
+  manchaDura: 5,         // s que a mancha fica no chão até sumir (no máximo 500 manchas: a mais antiga some, pelos 60 quadros)
+  forteVezes: 3, manchaForte: 10, manchaSome: 3,   // especiais (Carlos 18/12): 3x os pingos; a mancha fica 10 s inteira e some em 3 s
   fumacaCada: 0.07,      // s entre uma fumacinha e outra
   fumacaDura: 1.6,       // s de vida de cada fumacinha
 };
@@ -18,13 +19,14 @@ let relogioEfe = 0, proximaFumaca = 0;
 
 // REGRA (Carlos 07/12): TODO personagem que apanha sangra (Rafael, zumbis e os próximos) — chamar sangrar() ao levar o golpe.
 // (x, y) = quem apanhou; (dx, dy) = direção do golpe no mundo (de quem bateu pra quem apanhou)
-function sangrar(x, y, dx, dy) {
+// forte (Carlos 18/12, golpes dos especiais): bem mais pingos, voando mais longe, e a mancha fica EFE.manchaForte s antes de ir sumindo
+function sangrar(x, y, dx, dy, forte = false) {
   const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-  for (let i = 0; i < EFE.pingos; i++) {
-    const a = (Math.random() - 0.5) * 2.2, v = 1.2 + Math.random() * 1.8;
+  for (let i = 0; i < EFE.pingos * (forte ? EFE.forteVezes : 1); i++) {
+    const a = (Math.random() - 0.5) * (forte ? 2.8 : 2.2), v = (1.2 + Math.random() * 1.8) * (forte ? 1.5 : 1);
     const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
     pingos.push({ x: x - dx * 0.15, y: y - dy * 0.15, z: 1.15 + Math.random() * 0.35,
-      vx: ux * v, vy: uy * v, vz: 1 + Math.random() * 2, r: 0.025 + Math.random() * 0.03 });
+      vx: ux * v, vy: uy * v, vz: 1 + Math.random() * 2, r: (0.025 + Math.random() * 0.03) * (forte ? 1.3 : 1), fica: forte ? EFE.manchaForte : 0 });
   }
 }
 function envenenar() { if (!(raf.veneno > 0)) raf.venenoT = 0; raf.veneno = EFE.veneno; }
@@ -33,9 +35,9 @@ function atualizarEfeitos(dt) {
   relogioEfe += dt;
   for (let i = pingos.length - 1; i >= 0; i--) {
     const p = pingos[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 9.8 * dt;
-    if (p.z <= 0) { manchas.push({ x: p.x, y: p.y, r: p.r * (1.4 + Math.random()), t: 0 }); pingos.splice(i, 1); }
+    if (p.z <= 0) { manchas.push({ x: p.x, y: p.y, r: p.r * (1.4 + Math.random()), t: 0, fica: p.fica }); if (manchas.length > 500) manchas.shift(); pingos.splice(i, 1); }
   }
-  for (let i = manchas.length - 1; i >= 0; i--) if ((manchas[i].t += dt) > EFE.manchaDura) manchas.splice(i, 1);
+  for (let i = manchas.length - 1; i >= 0; i--) if ((manchas[i].t += dt) > (manchas[i].fica ? manchas[i].fica + EFE.manchaSome : EFE.manchaDura)) manchas.splice(i, 1);
   if (raf.veneno > 0) {
     raf.venenoT += Math.min(dt, raf.veneno); raf.veneno = Math.max(0, raf.veneno - dt);
     if (raf.venenoT >= EFE.venenoCada - 1e-6) { raf.venenoT -= EFE.venenoCada; perderVida(EFE.venenoTira); }
@@ -57,7 +59,7 @@ function atualizarEfeitos(dt) {
 function desenharManchas() {
   const ppm = C.px_por_metro;
   for (const m of manchas) {
-    const [x, y] = telaDe(m.x, m.y), s = 1 - Math.max(0, m.t - EFE.manchaDura * 0.6) / (EFE.manchaDura * 0.4);
+    const [x, y] = telaDe(m.x, m.y), s = m.fica ? 1 - Math.max(0, m.t - m.fica) / EFE.manchaSome : 1 - Math.max(0, m.t - EFE.manchaDura * 0.6) / (EFE.manchaDura * 0.4);
     ctx.globalAlpha = 0.75 * s; ctx.fillStyle = '#5a0a08';
     ctx.beginPath(); ctx.ellipse(x, y, m.r * ppm, m.r * ppm * 0.5, 0, 0, Math.PI * 2); ctx.fill();
   }

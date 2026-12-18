@@ -315,7 +315,7 @@ function atualizarUm(z, dt) {
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
       }
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; morrerZumbi(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); } }
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
       return;
     }
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
@@ -389,7 +389,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;
   if (alvo.estado === 'acordando') alvo.estado = 'cacando';
   if (!ehChefe(alvo)) [alvo.dir, alvo.espelho] = direcaoDoMundo(nx, ny);   // vira pra quem bateu e recua
-  sangrar(alvo.x, alvo.y, -nx, -ny);   // mesmo sangue do Rafael; vale pra todo tipo de zumbi (Carlos 07/12)
+  sangrar(alvo.x, alvo.y, -nx, -ny, golpeDoEspecial(arma) || furia());   // mesmo sangue do Rafael; especial: muito mais e fica no chão (efeitos.js); vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
   // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
   const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && passiva().combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo
@@ -400,6 +400,11 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
   const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
+  if (voa && furia()) {   // FÚRIA do Léo (Carlos 18/12): voa mais longe que o 3º soco, por tipo (especial.js ESP_CFG.leo.longe); o bebê sobe e some
+    const k = ESP_CFG.leo.longe[alvo.tipo] ?? ESP_CFG.leo.longe.outro;
+    if (k === 'some') Object.assign(voa, { empurra: voa.empurra * 0.3, sobe: 3.2, dura: 1.1, some: true }); else voa.empurra *= k;
+    voa.limpo = !!ZTIPOS[alvo.tipo].poder;   // Roberto e Magrelo: voam e caem mortos, sem explodir / jogar a cabeça
+  }
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil(T.golpes[arma.golpesComo || arma.como || arma.nome] / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? ESP_CFG.leo.dano : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata
@@ -411,7 +416,7 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
   if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
-  if (alvo.dano > 0.999 && (critico && R.recuo || voa) && !ZTIPOS[alvo.tipo].poder && !T.chefe) {   // soco crítico / 3º soco do Léo: recua bem longe e SÓ DEPOIS morre
+  if (alvo.dano > 0.999 && (critico && R.recuo || voa) && (!ZTIPOS[alvo.tipo].poder || voa && voa.limpo) && !T.chefe) {   // soco crítico / 3º soco do Léo: recua bem longe e SÓ DEPOIS morre
     alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, ...voa, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
   if (alvo.dano > 0.999) {

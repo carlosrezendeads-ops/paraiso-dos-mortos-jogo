@@ -10,7 +10,7 @@
 
 const ESP_CFG = {
   acertos: 15,   // acertos pra encher
-  leo: { dura: 10, dano: 10 },
+  leo: { dura: 10, dano: 10, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12)
   rafael: { dura: 10, volta: 0.32, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
   carlos: { dura: 10, cada: 1 / 3, headshot: 0.5 },
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a' },
@@ -22,6 +22,9 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
+  if (personagem === 'rafael' && esp.carga >= ESP_CFG.acertos * 0.5 && FOL['girando-cano'] === undefined) {   // a folha do giro baixa quando a borda passa da metade
+    FOL['girando-cano'] = null; folhaDe('rafael', 'girando-cano').then(f => { FOL['girando-cano'] = f; }, () => { delete FOL['girando-cano']; });
+  }
   elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
   elEspecial.classList.toggle('cheio', especialCheio() && !esp.ativo);
@@ -105,11 +108,6 @@ function desenharEspecial() {
     }
   } else if (A.quem === 'rafael') {
     const R = ESP_CFG.rafael, ang = A.t / R.volta * Math.PI * 2;
-    for (let k = 0; k < 10; k++) {   // rastro do cano girando
-      const a = ang - k * 0.22, [px, py] = telaDe(raf.x + Math.cos(a) * 1.4, raf.y + Math.sin(a) * 1.4, 1.0), [cx, cy] = telaDe(raf.x, raf.y, 1.0);
-      ctx.strokeStyle = `rgba(255,${180 - k * 10},90,${0.55 * (1 - k / 10)})`; ctx.lineWidth = 0.14 * m * (1 - k / 12);
-      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.stroke();
-    }
     for (let k = 0; k < 4; k++) {   // redemoinho (Carlos 18/12: girando de verdade, tipo tornado): faixas curvas em volta do corpo, de baixo até a cabeça
       const h = 0.25 + k * 0.45, rr = 0.55 + k * 0.08, a0 = ang * 1.3 + k * 1.7;
       ctx.strokeStyle = `rgba(255,236,200,${0.35 - k * 0.05})`; ctx.lineWidth = (0.09 - k * 0.012) * m; ctx.beginPath();

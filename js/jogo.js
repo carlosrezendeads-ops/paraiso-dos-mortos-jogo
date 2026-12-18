@@ -589,8 +589,11 @@ function quadro(t) {
     if (sobe >= 1) levantarDaMorte();
     else if (!M.volta && !M.caido && M.t > CFG.tempoMorre + 1) elMorte.classList.add('aberto');   // caído no multiplayer: fica no chão (juntos.js)
   }
+  const giro = esp.ativo && esp.ativo.quem === 'rafael' && FOL['girando-cano'];   // especial do Rafael (especial.js): as 8 poses girando, trocando bem rápido
+  if (giro) { f = 'girando-cano'; raf.quadro = Math.floor(esp.ativo.t / (ESP_CFG.rafael.volta / 8)) % 8; }
   raf.folha = f;
-  if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
+  if (giro) { raf.linha = 0; raf.espelhar = false; }
+  else if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com arma: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
     f += '-esq'; raf.linha = raf.dir - 1; raf.espelhar = false;
   }
