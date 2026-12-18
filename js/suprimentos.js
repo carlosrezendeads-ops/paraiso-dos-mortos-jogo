@@ -20,10 +20,10 @@ const POOL = {
   sanduiche: { peso: 3, qty: [1, 3] },
   kit: { peso: 2, qty: [1, 1] },
   metralhadora: { peso: 1, qty: [1, 1], senao: () => onda.n < 3 },   // Carlos 15/12 (metralhadora.js): só depois da onda 3 concluída, assumido
-  barricada: { peso: 4, qty: [6, 12], itens: [6, 7, 8, 9, 10, 11, 12].map(n => 'barricada' + n), senao: () => onda.n < 3 },   // Carlos 15/12 (barricada.js): só depois da onda 3 concluída; fora daqui, só nas caixas do GP
+  barricada: { peso: 4, qty: [10, 20], itens: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20].map(n => 'barricada' + n), senao: () => onda.n < 3 },   // Carlos 18/12: mais barricadas (10 a 20) e vem em TODA caixa do céu da onda 3 em diante   // Carlos 15/12 (barricada.js): só depois da onda 3 concluída; fora daqui, só nas caixas do GP
 };
-let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false;
-const reiniciarCeu = () => { caixasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
+let caixasDoCeu = 0, coracaoJaVeio = false, segundaVida = false, metralhadorasDoCeu = 0;
+const reiniciarCeu = () => { caixasDoCeu = 0; metralhadorasDoCeu = 0; coracaoJaVeio = false; segundaVida = false; for (let i = baus.length - 1; i >= 0; i--) if (baus[i].aereo) baus.splice(i, 1); };
 
 // pontos que o Rafael alcança: andando de metro em metro a partir de onde está, sem bater em parede, e fora de dentro de loja
 function pontosAlcancaveis() {
@@ -46,6 +46,8 @@ function itensDaCaixa() {
   if (!escudo.jaVeio && onda.n >= escudo.onda) { itens.push('escudo'); escudo.jaVeio = true; }   // invencibilidade: uma vez por jogo (escudo.js)
   const tipos = Object.keys(POOL).filter(k => !(POOL[k].senao && POOL[k].senao())), alvo = Math.max(2, sortear(0, 2, 4));   // 2 a 4 tipos no total
   const tem = new Set();
+  if (tipos.includes('barricada')) tem.add('barricada');   // Carlos 18/12: barricada sempre
+  if (tipos.includes('metralhadora') && metralhadorasDoCeu < 2) { tem.add('metralhadora'); metralhadorasDoCeu++; }   // Carlos 18/12: pelo menos 2 metralhadoras automáticas saem nas caixas do céu (as 2 primeiras da onda 3 em diante)
   while (tem.size + itens.length < alvo && tem.size < tipos.length) {
     const falta = tipos.filter(k => !tem.has(k)), soma = falta.reduce((s, k) => s + POOL[k].peso, 0); let r = Math.random() * soma, k = falta[0];
     for (const f of falta) { r -= POOL[f].peso; if (r <= 0) { k = f; break; } } tem.add(k);
@@ -92,7 +94,7 @@ function desenharCeu(b, x, y) {
 // ITENS NOVOS (pegou: acontece na hora)
 ESPECIAL.granada2 = () => ganharGranadas(2);
 ESPECIAL.granada3 = () => ganharGranadas(3);
-for (let n = 6; n <= 12; n++) ESPECIAL['barricada' + n] = () => ganharBarreiras(n);   // caixa de onda e do GP: de 6 a 12 (Carlos 15/12)
+for (let n = 6; n <= 20; n++) ESPECIAL['barricada' + n] = () => ganharBarreiras(n);   // caixa de onda e do GP: de 6 a 12 (Carlos 15/12)
 ESPECIAL.vida2 = () => { segundaVida = true; anunciar('Se você morrer, você tem uma segunda vida'); };
 // morreu com a segunda vida (Carlos 16/12): cai morto como sempre, fica caído VOLTA.caido s e levanta (a morte ao contrário, VOLTA.levanta s, jogo.js);
 // de pé: vida cheia, protegido por um instante, e os zumbis da onda que ainda estão vivos saem e entram TODOS de novo pelas passagens,
@@ -168,7 +170,7 @@ function usarNuke() {
     if (T.poder === 'explode') { if (z.incha === null || z.incha === undefined) Object.assign(z, { estado: 'furioso', incha: 0, quadro: 0, t: POD.explode.raiva, correndo: false, acao: null, semDano: true }); continue; }   // o gordão para e explode
     z.dano = 1; z.porta = null; z.esqueleto = T.esqueleto || ZTIPOS.lento.esqueleto; morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
-  onda.fila = onda.fila.filter(f => ZTIPOS[f.tipo].chefe);   // quem ainda não entrou também morre (o chefão não)
+  // Carlos 18/12: só morre quem já entrou no mapa; os que ainda não entraram continuam vindo (onda.fila fica como está)
   matandoTudo = false;
 }
 const ICI = {};

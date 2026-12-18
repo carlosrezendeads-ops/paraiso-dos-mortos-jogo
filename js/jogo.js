@@ -590,9 +590,12 @@ function quadro(t) {
     else if (!M.volta && !M.caido && M.t > CFG.tempoMorre + 1) elMorte.classList.add('aberto');   // caído no multiplayer: fica no chão (juntos.js)
   }
   const giro = esp.ativo && esp.ativo.quem === 'rafael' && FOL['girando-cano'];   // especial do Rafael (especial.js): as 8 poses girando, trocando bem rápido
-  if (giro) { f = 'girando-cano'; raf.quadro = Math.floor(esp.ativo.t / (ESP_CFG.rafael.volta / 8)) % 8; }
+  if (giro) { f = 'girando-cano'; raf.quadro = (8 - Math.floor(esp.ativo.g / (ESP_CFG.rafael.volta / 8)) % 8) % 8; }   // de trás pra frente na folha = sentido horário na tela
+  const duas = esp.ativo && esp.ativo.quem === 'carlos' && FOL['duas-pistolas'];   // rajada do Carlos: duas pistolas, um tiro de cada mão (coluna = a mão que atira)
+  if (duas) { f = 'duas-pistolas'; raf.quadro = esp.ativo.mao2 ? 1 : 0; }
   raf.folha = f;
   if (giro) { raf.linha = 0; raf.espelhar = false; }
+  else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }   // as duas mãos iguais: o lado esquerdo é o espelho
   else if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com arma: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
     f += '-esq'; raf.linha = raf.dir - 1; raf.espelhar = false;
@@ -762,6 +765,8 @@ function desenharRafael(rr, k, alfa, semSombra) {
     ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
   }
+  if (raf.folhaReal === 'girando-cano') for (const [d, a] of [[3, 0.12], [2, 0.22], [1, 0.38]])   // giro (especial.js): as poses de antes, transparentes por cima = rastro do giro
+    { ctx.globalAlpha = alfa * a; ctx.drawImage(imgRafael, ((raf.quadro + d) % 8) * SPR.quadro[0], 0, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
   ctx.globalAlpha = alfa;
   const sx = raf.quadro * SPR.quadro[0], sy = raf.linha * SPR.quadro[1];
   if (raf.espelhar) {

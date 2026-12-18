@@ -25,6 +25,9 @@ baus.push(
   { x: 49.4, y: 10.0, bau: true, aberto: false, loja: 'gp', itens: ['sanduiche', 'kit', 'municao-metralhadora', 'barricada10'] },   // barricada: só no GP (fora as caixas de onda), de 6 a 12 (Carlos 15/12)
   { x: 40.5, y: 34.9, bau: true, aberto: false, loja: 'gp', itens: ['calibre12', 'sanduiche', 'granada1', 'metralhadora'] },
   { x: 16.0, y: 34.2, bau: true, aberto: false, loja: 'gp', itens: ['taco', 'municao-12', 'kit', 'barricada12'] },
+  // Carlos 18/12: mais 2 caixas no GP: uma de kits médicos com coisas sortidas, outra com o lança-chamas (e gás)
+  { x: 31.0, y: 18.5, bau: true, aberto: false, loja: 'gp', itens: ['kit', 'kit', 'kit', ...['sanduiche', 'granada1', 'municao', 'municao-12', 'sanduiche'].sort(() => Math.random() - 0.5).slice(0, 2)] },
+  { x: 16.0, y: 14.0, bau: true, aberto: false, loja: 'gp', itens: ['lanca', 'combustivel'] },
   { x: -37.4, y: -9.0, bau: true, aberto: false, loja: 'farmacia', itens: ['kit', 'sanduiche'] },
   { x: -25.6, y: -16.6, bau: true, aberto: false, loja: 'farmacia', itens: ['kit'] },
   { x: 5.1, y: -12.25, bau: true, grande: true, sorteio: true, aberto: false, loja: 'cacau-show', itens: [] });   // Carlos 16/12: a caixa grande do sorteio, encostada na parede do fundo

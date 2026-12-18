@@ -130,10 +130,10 @@ function explodirGranada(b) {
     if (d > GRA.raio || !linhaLivre(b.x, b.y, z.x, z.y)) continue;   // atrás de parede: não pega
     sangrar(z.x, z.y, dx, dy); sangrar(z.x, z.y, dx, dy);
     const T = ZTIPOS[z.tipo];
-    if (T.chefe) { z.dano += ARMAS.granada.danoChefe / (T.vida * CFG.vida); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) morrerZumbi(z); continue; }
+    if (T.chefe) { z.dano += ARMAS.granada.danoChefe / (T.vida * CFG.vida); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
     // Carlos 11/12: todo zumbi no círculo vira ESQUELETO na hora (nem o Roberto estoura nem o Magrelo joga a cabeça); a bola de fogo cobre a troca
     z.dano = 1; z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; tocarSom('zmorte', 0.5, z);   // Magrelo: esqueleto com crânio (Carlos 17/12)
-    morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
+    creditarMorte(z); morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
   if (!raf.morto && dr <= GRA.raio && linhaLivre(b.x, b.y, raf.x, raf.y)) {   // dentro do círculo: o Rafael também se machuca
     vibrar(1500); sangrar(raf.x, raf.y, raf.x - b.x, raf.y - b.y); perderVida(CFG.vida * GRA.tiraRafael);

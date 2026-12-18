@@ -164,7 +164,9 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
 const VEL_GERAL = 1.15 * 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo, e depois mais 15% em cima disso (o ganho por onda continua por cima); o passo da animação acompanha porque conta por distância
 const ganhoDaOnda = () => { const G = ZCFG.onda.ganho; return 1 + G[Math.min(Math.max(onda.n, 1), G.length) - 1]; };
-const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * ganhoDaOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+// Carlos 18/12: em todas as ondas, todo zumbi +15% de velocidade, menos o Roberto, que fica 15% mais lento (andando e correndo). O chefão não muda (chefao.js)
+const VEL_TIPO = t => t === ZTIPOS.gordo ? 0.85 : 1.15;
+const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
@@ -311,6 +313,7 @@ function atualizarUm(z, dt) {
       if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) (z.acao.muro.balas !== undefined ? baterNaTorre : baterNoMuro)(z.acao.muro, z); }   // batendo na barricada (barricada.js) ou na metralhadora (metralhadora.js)
       else if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha' && !z.porta) { const F = u => { u = Math.min(1, u / dur); return 2 * u - u * u; }, e = (z.acao.exato ? F(z.acao.t) - F(antes) : (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * dt) * ZCFG.empurrao * (z.acao.empurra || 1); z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)   // exato: a metralhadora (recua certinho 1 m)
+      if (z.acao.sobe && !z.acao.some) derrubarNoCaminho(z, dur);   // voando (soco do Léo): leva junto quem estiver no caminho
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
@@ -373,7 +376,35 @@ function zumbiMaisPerto(r) {
 }
 
 // soco do Rafael: pega o alvo mirado (se ainda ao alcance) ou o zumbi mais perto na frente dele (fx, fy = direção no mundo)
+// Carlos 18/12: zumbi voando com o soco do Léo (3º soco ou fúria) bate em quem estiver no caminho e leva junto: o outro voa na mesma direção
+// e cai no MESMO lugar onde o primeiro vai cair (fim). Na fúria o atingido morre; no 3º soco normal leva o dano de um soco.
+// Bateu no Roberto: para e cai ali (o Roberto não voa). Se quem voa é o Roberto, derruba qualquer um, até outro Roberto.
+function derrubarNoCaminho(z, dur) {
+  const A = z.acao, rz = ZTIPOS[z.tipo].raio || ZCFG.raio;
+  if (!A.fim) { const D = ZCFG.empurrao * (A.empurra || 1) * Math.max(0, 1 - A.t / dur); A.fim = [z.x - A.nx * D, z.y - A.ny * D]; }
+  for (const o of zumbis) {
+    if (o === z || !apanhavel(o) || o.porta || (o.acao && o.acao.sobe) || ZTIPOS[o.tipo].chefe) continue;
+    if (Math.hypot(o.x - z.x, o.y - z.y) > rz + (ZTIPOS[o.tipo].raio || ZCFG.raio) + 0.15) continue;
+    const D = (o.x - A.fim[0]) * A.nx + (o.y - A.fim[1]) * A.ny; if (D < 0.3) continue;   // já está depois de onde ele cai
+    if (o.tipo === 'gordo' && z.tipo !== 'gordo') {   // bateu no Roberto: o Roberto nem se mexe e quem voava cai ali (só um Roberto voando derruba outro Roberto)
+      A.t = Math.max(A.t, dur - 0.15); A.empurra = 0; A.fim = [z.x, z.y]; tocarSom('soco', 0.8, o, 0.7); tremor = Math.max(tremor, 0.15); return;
+    }
+    const T = ZTIPOS[o.tipo], resto = Math.max(0.35, dur - A.t);
+    if (!furia()) o.dano += 1 / Math.max(1, Math.ceil(T.golpes.soco / 2));   // fora da fúria: um soco forte
+    const morre = furia() || o.dano > 0.999; if (morre) { o.dano = 0.999; creditarMorte(o); }
+    o.acao = { tipo: 'apanha', empurra: D / ZCFG.empurrao, dura: resto / ZCFG.tempoApanha, sobe: (A.sobe || 0.8) * 0.75, t: 0, nx: A.nx, ny: A.ny, fim: A.fim, morteDepois: morre, limpo: morre && !!T.poder };
+    o.quadro = 0; o.estado = o.estado === 'acordando' || o.estado === 'dormindo' ? 'cacando' : o.estado;
+    pagarGolpe(o, 0); sangrar(o.x, o.y, -A.nx, -A.ny, furia()); tocarSom('soco', 0.7, o, 0.85); tocarSom(morre ? 'zmorte' : 'zdor', 0.5, o);
+  }
+}
+// o golpe que matou enche o especial (especial.js): olha quem estava vivo antes e quem morreu com este golpe
+const vivoPraCarga = z => z.estado !== 'morto' && !usandoPoder(z) && !(z.acao && z.acao.morteDepois) && z.dano <= 0.999;
 function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
+  const antes = golpeDoEspecial(arma) ? null : zumbis.filter(vivoPraCarga), r = golpearUm(fx, fy, mirado, arma);
+  if (antes) for (const z of antes) if (!vivoPraCarga(z)) creditarMorte(z);
+  return r;
+}
+function golpearUm(fx, fy, mirado, arma) {
   let alvo = null, melhor = arma.alcance;
   const livre = z => linhaLivre(raf.x, raf.y, z.x, z.y);   // Carlos 15/12: soco e cano não atravessam parede
   if (mirado && apanhavel(mirado) && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor && livre(mirado)) alvo = mirado;
@@ -383,7 +414,6 @@ function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
     if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35 && livre(z)) { melhor = d; alvo = z; }
   }
   if (!alvo) return false;
-  carregarEspecial(arma);   // acertou: enche a borda do especial (especial.js)
   if (alvo.correndo) { if (arma.som) tocarSom(arma.som, 0.95); explodir(alvo, Math.hypot(alvo.x - raf.x, alvo.y - raf.y)); return true; }   // acertou: estoura na hora
   if (surtando(alvo)) return golpeNoSurto(alvo, arma);
   const nx = raf.x - alvo.x, ny = raf.y - alvo.y, d = Math.hypot(nx, ny) || 1;

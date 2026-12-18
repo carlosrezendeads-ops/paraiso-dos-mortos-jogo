@@ -1,5 +1,6 @@
 // Paraíso dos Mortos — ESPECIAL DE CADA PERSONAGEM (Carlos 18/12, igual ao Brawl Stars).
-// Cada golpe ou tiro que ACERTA um zumbi enche a borda do botão de especial (sentido horário). Cheia: o botão pulsa, treme e solta fogo;
+// Enche MATANDO (Carlos 18/12): 20 zumbis comuns enchem a borda (sentido horário); o Roberto vale 5 (o chefão, 20: assumido).
+// Usando: a borda vai esvaziando como relógio, em sentido anti-horário, até acabar o tempo. Cheia: o botão pulsa, treme e solta fogo;
 // o jogador usa quando quiser (botão próprio, do lado do de atacar; no PC, tecla E). Guardado não se perde; morreu, zera.
 // Léo — FÚRIA (10 s): todo golpe sem arma de fogo vira o 3º soco (joga o zumbi longe) e bate 10x mais forte.
 // Rafael — GIRO DO CANO (10 s): roda sem parar com o cano (dá pra andar girando); todo zumbi em volta leva golpe com +100% de dano.
@@ -9,9 +10,10 @@
 'use strict';
 
 const ESP_CFG = {
-  acertos: 15,   // acertos pra encher
+  acertos: 20,   // zumbis mortos pra encher
+  vale: { gordo: 5, chefao: 20 },   // quanto cada um conta (os outros: 1)
   leo: { dura: 10, dano: 10, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12)
-  rafael: { dura: 10, volta: 0.2, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
+  rafael: { dura: 10, volta: 1, golpeCada: 0.2, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
   carlos: { dura: 10, cada: 1 / 3, headshot: 0.5 },
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a' },
 };
@@ -22,18 +24,20 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  if (personagem === 'rafael' && esp.carga >= ESP_CFG.acertos * 0.5 && FOL['girando-cano'] === undefined) {   // a folha do giro baixa quando a borda passa da metade
-    FOL['girando-cano'] = null; folhaDe('rafael', 'girando-cano').then(f => { FOL['girando-cano'] = f; }, () => { delete FOL['girando-cano']; });
+  const folhaEsp = { rafael: 'girando-cano', carlos: 'duas-pistolas' }[personagem];   // a folha do especial baixa quando a borda passa da metade
+  if (folhaEsp && esp.carga >= ESP_CFG.acertos * 0.5 && FOL[folhaEsp] === undefined) {
+    FOL[folhaEsp] = null; const quem = personagem; folhaDe(quem, folhaEsp).then(f => { if (personagem === quem) FOL[folhaEsp] = f; else delete FOL[folhaEsp]; }, () => { delete FOL[folhaEsp]; });
   }
-  elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
+  if (!esp.ativo) elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
   elEspecial.classList.toggle('cheio', especialCheio() && !esp.ativo);
   elEspecial.classList.toggle('usando', !!esp.ativo);
 }
-// golpearZumbis (zumbis.js) chama a cada acerto
-function carregarEspecial(arma) {
-  if (esp.ativo || golpeDoEspecial(arma) || especialCheio()) return;
-  esp.carga++; mostrarEspecial();
+// zumbi que EU matei (golpe, tiro, granada, fogo): enche a borda. Os mortos pelo próprio especial não enchem
+function creditarMorte(z) {
+  if (z.creditado) return; z.creditado = true;
+  if (esp.ativo || especialCheio()) return;
+  esp.carga = Math.min(ESP_CFG.acertos, esp.carga + (ESP_CFG.vale[z.tipo] || 1)); mostrarEspecial();
   if (especialCheio()) { tocarSom('cura', 0.9, null, 0.7); popups.push({ x: raf.x, y: raf.y, txt: 'ESPECIAL PRONTO!', t: -0.6, cor: ESP_CFG.cor[personagem] }); }
 }
 function zerarEspecial() { terminarEspecial(); esp.carga = 0; mostrarEspecial(); }
@@ -41,7 +45,7 @@ function zerarEspecial() { terminarEspecial(); esp.carga = 0; mostrarEspecial();
 function usarEspecial() {
   if (!especialCheio() || esp.ativo || raf.morto || pausado() || (typeof juntos !== 'undefined' && juntos.estado !== 0)) return;
   const quem = ESP_CFG[personagem] ? personagem : 'rafael';
-  esp.carga = 0; esp.ativo = { quem, t: 0, mao: raf.naMao, prox: 0, volta: 0 };
+  esp.carga = 0; esp.ativo = { quem, t: 0, mao: raf.naMao, prox: 0, volta: 0, g: 0 };
   raf.soco = null; raf.chute = null;
   if (quem === 'leo') raf.naMao = null;                 // fúria: no soco
   if (quem === 'rafael') raf.naMao = 'cano';            // giro: com o cano (o dele ou um "de mentira", sem gastar)
@@ -60,13 +64,14 @@ function terminarEspecial() {
 function atualizarEspecial(dt) {
   const A = esp.ativo; if (!A) return;
   if (raf.morto) return terminarEspecial();
-  A.t += dt;
+  A.t += dt; A.g += dt * ataqueZumbi();   // Carlos 18/12: o ritmo do especial (giro, golpes, tiros) acelera nas ondas igual o ataque normal; os 10 s não mudam
+  elEspecial.style.setProperty('--p', Math.max(0, 1 - A.t / ESP_CFG[A.quem].dura));   // relógio: a cor some em sentido anti-horário
   if (A.quem === 'leo') { if (A.t >= ESP_CFG.leo.dura) terminarEspecial(); return; }
   if (A.quem === 'rafael') {
-    const R = ESP_CFG.rafael, ang = A.t / R.volta * Math.PI * 2;
+    const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
     [raf.dir, raf.espelho] = direcaoDoMundo(Math.cos(ang), Math.sin(ang));
-    raf.soco = { t: ARMAS.cano.tempo * 0.6, arma: ARMAS.cano, mao: Math.floor(A.t / 0.15) % 2, alvo: null, giro: true };   // pose do golpe com o braço esticado, trocando de lado
-    const volta = Math.floor(A.t / R.volta * 3);   // 3 golpes por volta: pega quem estiver em volta
+    raf.soco = { t: ARMAS.cano.tempo * 0.6, arma: ARMAS.cano, mao: Math.floor(A.g / 0.15) % 2, alvo: null, giro: true };   // pose do golpe com o braço esticado, trocando de lado
+    const volta = Math.floor(A.g / R.golpeCada);   // a cada golpeCada s pega quem estiver em volta
     if (volta > A.volta) {
       A.volta = volta; tocarSom('vento', 0.8, null, 1.3);
       for (const z of [...zumbis]) if (apanhavel(z) && Math.hypot(z.x - raf.x, z.y - raf.y) < R.raio && linhaLivre(raf.x, raf.y, z.x, z.y))
@@ -77,12 +82,12 @@ function atualizarEspecial(dt) {
   }
   if (A.quem === 'carlos') {
     const K = ESP_CFG.carlos, P = ARMAS.pistola;
-    if (A.t >= A.prox && !raf.soco) {
-      A.prox = A.t + K.cada;
+    if (A.g >= A.prox && !raf.soco) {
+      A.prox = A.g + K.cada;
       const z = alvoDoTiro(P.alcance);
       if (z) {
-        A.mao2 = !A.mao2; A.clarao2 = A.mao2 ? 0.06 : 0;   // alterna as mãos: um tiro de cada pistola (o da outra mão: desenharEspecial)
-        virarPro(z); raf.soco = { t: 0, arma: P, alvo: z }; if (!A.mao2) clarao = TIRO.clarao; contarTiro(P); tocarSom(P.uso, 1, null, A.mao2 ? 1.06 : 1);
+        A.mao2 = !A.mao2;   // alterna as mãos: um tiro de cada pistola (folha duas-pistolas)
+        virarPro(z); raf.soco = { t: 0, arma: P, alvo: z }; if (!FOL['duas-pistolas']) clarao = TIRO.clarao;   // com a folha das duas pistolas o fogo já está no desenho contarTiro(P); tocarSom(P.uso, 1, null, A.mao2 ? 1.06 : 1);
         fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
         golpearZumbis(0, 0, z, { ...P, doEspecial: true, headshot: K.headshot, critico: 'HEADSHOT!' });
       }
@@ -107,22 +112,20 @@ function desenharEspecial() {
       ctx.fillStyle = '#ffb24a55'; ctx.beginPath(); ctx.arc(fx, fy, 0.1 * m, 0, Math.PI * 2); ctx.fill();
     }
   } else if (A.quem === 'rafael') {
-    const R = ESP_CFG.rafael, ang = A.t / R.volta * Math.PI * 2;
-    for (let k = 0; k < 4; k++) {   // redemoinho (Carlos 18/12: girando de verdade, tipo tornado): faixas curvas em volta do corpo, de baixo até a cabeça
-      const h = 0.25 + k * 0.45, rr = 0.55 + k * 0.08, a0 = ang * 1.3 + k * 1.7;
-      ctx.strokeStyle = `rgba(255,236,200,${0.35 - k * 0.05})`; ctx.lineWidth = (0.09 - k * 0.012) * m; ctx.beginPath();
-      for (let a = 0; a <= 2.6; a += 0.2) { const [px, py] = telaDe(raf.x + Math.cos(a0 + a) * rr, raf.y + Math.sin(a0 + a) * rr, h + a * 0.04); a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-      ctx.stroke();
+    const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
+    // redemoinho transparente girando em sentido horário (na tela), mais rápido que o corpo: faixas curvas do pé até a cabeça
+    const giro = A.g * Math.PI * 2 * 2.5, cy = y - 0.85 * m;
+    const g = ctx.createRadialGradient(x, cy, 0.2 * m, x, cy, 1.1 * m); g.addColorStop(0, '#ffffff00'); g.addColorStop(0.7, '#ffe6c022'); g.addColorStop(1, '#ffe6c000');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, cy, 1.1 * m, 1.0 * m, 0, 0, Math.PI * 2); ctx.fill();
+    for (let k = 0; k < 7; k++) {
+      const h = (0.1 + k * 0.27) * m, rx = (0.55 + k * 0.06) * m, ry = rx * 0.38, a0 = giro + k * 0.9;
+      for (const [cor, lw, ini, fim] of [['255,240,210', 0.07, 0, 2.2], ['255,170,90', 0.04, 3.1, 4.6]]) {
+        ctx.strokeStyle = `rgba(${cor},${0.42 - k * 0.04})`; ctx.lineWidth = lw * m; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.ellipse(x, y - h, rx, ry, 0, a0 + ini, a0 + fim); ctx.stroke();
+      }
     }
-    ctx.strokeStyle = '#ffd08a66'; ctx.lineWidth = 0.06 * m; ctx.beginPath();
-    for (let a = 0; a <= Math.PI * 2 + 0.01; a += 0.2) { const [px, py] = telaDe(raf.x + Math.cos(a) * R.raio * 0.8, raf.y + Math.sin(a) * R.raio * 0.8); a ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
-    ctx.stroke();
+    ctx.strokeStyle = '#ffd08a55'; ctx.lineWidth = 0.05 * m; ctx.beginPath(); ctx.ellipse(x, y, ESP_CFG.rafael.raio * 0.75 * m, ESP_CFG.rafael.raio * 0.75 * m * 0.5, 0, 0, Math.PI * 2); ctx.stroke();   // alcance no chão
   } else {
-    if (A.clarao2 > 0) {   // tiro da outra mão: clarão do lado oposto da boca da arma
-      A.clarao2 -= 1 / 60; const [fx, fy] = frenteDoRafael(), [bx, by] = telaDe(raf.x + fx * 0.55 - fy * 0.35, raf.y + fy * 0.55 + fx * 0.35, raf.agachado ? 0.85 : 1.3);
-      const g2 = ctx.createRadialGradient(bx, by, 0, bx, by, 0.35 * m); g2.addColorStop(0, '#fffbe8'); g2.addColorStop(0.4, '#ffd65aaa'); g2.addColorStop(1, '#ff8a2a00');
-      ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(bx, by, 0.35 * m, 0, Math.PI * 2); ctx.fill();
-    }
     const r = (0.6 + 0.06 * Math.sin(T * 10)) * m, g = ctx.createRadialGradient(x, y - 0.8 * m, 0, x, y - 0.8 * m, r * 1.5);
     g.addColorStop(0, '#ffe08a44'); g.addColorStop(1, '#ffd34a00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 0.8 * m, r * 1.5, 0, Math.PI * 2); ctx.fill();
   }

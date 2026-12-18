@@ -35,7 +35,7 @@
      pulsa, treme, brilha e solta fogo. Usando: a borda fica acesa */
   #btEspecial { width: 78px; height: 78px; right: calc(112px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); border: 0; padding: 5px; overflow: visible;
     background: conic-gradient(var(--cor, #ffd34a) calc(var(--p, 0) * 360deg), #fff2 0); }
-  #btEspecial img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: radial-gradient(#3a3a3a, #111); filter: grayscale(.55) brightness(.75); }
+  #btEspecial img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: radial-gradient(#3a3a3a, #111); filter: saturate(.1) brightness(.8); }   /* vazio/enchendo: quase sem cor (Carlos 18/12) */
   #btEspecial .fogo { position: absolute; inset: -14px; border-radius: 50%; pointer-events: none; opacity: 0; }
   #btEspecial.cheio { animation: espPulsa .55s ease-in-out infinite, espTreme .18s linear infinite; box-shadow: 0 0 18px 4px var(--cor), 0 0 40px 10px color-mix(in srgb, var(--cor) 50%, transparent); }
   #btEspecial.cheio img, #btEspecial.usando img { filter: none; }
