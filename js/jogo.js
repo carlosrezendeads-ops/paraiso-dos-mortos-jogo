@@ -21,6 +21,7 @@ const CFG = {
   passoAgachado: 0.3,    // metros por quadro agachado
   estamina: { max: 100, gastoCorrendo: 12, volta: 8, voltaAndando: 12, voltaAgachado: 20, minimoPraCorrer: 15 },  // por segundo
   limites: [-40, 52, -39, 84],
+  alemDaCerca: 2.5,     // m que o jogador sai pelo vão da cerca pra fora (Carlos 18/12)
   martelada: 0.42,       // s de uma martelada; 3 marteladas = 1 tábua
   tabuasNoInicio: 4,     // a cerca começa pela metade (4 de 8): os zumbis têm o que arrancar
   moedasCritico: 50, moedasFogo: 50,   // Carlos 16/12: crítico/headshot/Insta Kill e morte no fogo pagam um valor único, +50 (no lugar das moedas do golpe)
@@ -114,8 +115,23 @@ function montarSolidos() {
   // entradas dos zumbis: o jogador não passa da linha de entulho (nem pela abertura, onde vai a barricada)
   // ponta norte: onde está a linha de entulho na cena (-22 antes da Bella Casa; -38,5 com ela)
   const norte = (C.barricadas || []).find(b => b.nome === 'avenida-norte'), YN = norte ? norte.a[1] : -22;
-  CFG.limites[2] = YN - 0.5;
-  solidos.push({ caixa: [-40, 52, 82, 90] }, { caixa: [-40, 52, -60, YN] }, { caixa: [-40, -24, 14.6, 23.4] }, { caixa: [6.5, 60, -8.4, 0.4] });
+  CFG.limites[2] = YN - 0.5 - CFG.alemDaCerca; CFG.limites[3] = 84 + CFG.alemDaCerca;
+  // Carlos 18/12: pelo vão da cerca o jogador sai até CFG.alemDaCerca m pra fora (corredor do tamanho do vão) e ali tem um limite.
+  // Cerca com todas as tábuas pregadas fecha o vão (só do lado de dentro: quem ficou fora consegue voltar)
+  const FORA = { 'avenida-sul': [[-40, 52, 82, 90], 'x', 82, 1], 'avenida-norte': [[-40, 52, -60, YN], 'x', YN, -1], ricarte: [[-40, -24, 14.6, 23.4], 'y', -24, -1], 'rua-lateral': [[6.5, 60, -8.4, 0.4], 'y', 6.5, 1] };
+  for (const nome in FORA) {
+    const [cx, eixo, fixo, sinal] = FORA[nome], k = eixo === 'x' ? 0 : 1, ao = k ? [cx[2], cx[3]] : [cx[0], cx[1]], prof = k ? [cx[0], cx[1]] : [cx[2], cx[3]];
+    const caixa = (a0, a1, p0, p1) => k ? [p0, p1, a0, a1] : [a0, a1, p0, p1];
+    const vaos = (C.barricadas || []).filter(b => b.nome === nome).map(b => [Math.min(b.a[k], b.b[k]), Math.max(b.a[k], b.b[k])]).sort((p, q) => p[0] - q[0]);
+    const fundo = sinal > 0 ? [fixo + CFG.alemDaCerca, prof[1]] : [prof[0], fixo - CFG.alemDaCerca];
+    let ini = ao[0];
+    for (const [v0, v1] of vaos) {
+      if (v0 > ini) solidos.push({ caixa: caixa(ini, v0, prof[0], prof[1]) });
+      solidos.push({ caixa: caixa(v0, v1, fundo[0], fundo[1]) });   // o limite no fim do corredor
+      ini = v1;
+    }
+    if (ao[1] > ini) solidos.push({ caixa: caixa(ini, ao[1], prof[0], prof[1]) });
+  }
   // o monte de entulho também é sólido (não sobe em cima): faixa de 1,7 m do lado de dentro da linha,
   // aberta só no vão da cerca, onde ele chega até as tábuas pra pregar
   const FAIXA = { 'avenida-sul': ['x', 82, -1.7, -40, 6.5], 'avenida-norte': ['x', YN, 1.7, -40, 1], ricarte: ['y', -24, 1.7, 14.6, 23.4], 'rua-lateral': ['y', 6.5, -1.7, -8.4, 0.4] };
@@ -198,6 +214,15 @@ function desenharPeca(b, p, img, alfa) {
   ctx.transform(xa[0] * kx, xa[1] * kx, -nr[0] * ky, -nr[1] * ky, s0[0] + nr[0] * p.w / 2, s0[1] + nr[1] * p.w / 2);
   ctx.drawImage(img, 0, 0); ctx.restore();
 }
+// cerca com todas as tábuas: o jogador do lado de dentro não passa (Carlos 18/12; com tábua faltando, passa pelo vão)
+function fecharCercas(p, r) {
+  for (const b of BAR) {
+    if (b.feitas < b.tabuas.length) continue;
+    const dx = p.x - b.a[0], dy = p.y - b.a[1], u = dx * b.U[0] + dy * b.U[1], f = dx * b.n[0] + dy * b.n[1];
+    if (u < -r || u > b.L + r || f < -r || f > r * 0.5) continue;   // longe, ou já do lado de fora (volta pra dentro sem travar)
+    p.x -= b.n[0] * (f + r); p.y -= b.n[1] * (f + r);
+  }
+}
 function desenharBarricada(b, perto) {
   for (const e of b.estacas) desenharPeca(b, e, imgEstaca, 1);
   for (let i = 0; i < b.feitas; i++) {
@@ -209,6 +234,7 @@ function desenharBarricada(b, perto) {
   }
 }
 function resolver(p, r = CFG.raio) {
+  if (p === raf) fecharCercas(p, r);
   let bateu = true;   // não encostou em nada: não precisa repetir
   for (let it = 0; it < 3 && bateu; it++) { bateu = false; for (const s of solidos) {
     if (s.caixa) {
