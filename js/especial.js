@@ -11,7 +11,7 @@
 const ESP_CFG = {
   acertos: 15,   // acertos pra encher
   leo: { dura: 10, dano: 10, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12)
-  rafael: { dura: 10, volta: 0.32, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
+  rafael: { dura: 10, volta: 0.2, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
   carlos: { dura: 10, cada: 1 / 3, headshot: 0.5 },
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a' },
 };
