@@ -296,7 +296,7 @@ function atualizarZumbis(dt) {
 function atualizarUm(z, dt) {
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
-    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto)
+    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto)
     if (usandoPoder(z)) { atualizarPoder(z, dt); return; }
     if (z.estado === 'acordando') {
       const dur = z.emPe ? ZCFG.despertar : ZCFG.levantar; z.t += dt;
@@ -318,7 +318,7 @@ function atualizarUm(z, dt) {
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
       }
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
       return;
     }
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
@@ -430,9 +430,11 @@ function golpearUm(fx, fy, mirado, arma) {
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
   const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
+  if (voa && alvo.tipo === 'menino') { voa.dura /= ESP_CFG.leo.rapido.menino; voa.rapido = ESP_CFG.leo.rapido.menino; }   // Carlos 18/12: o menino (mais leve) voa e cai 40% mais rápido, no 3º soco e na fúria
   if (voa && furia()) {   // FÚRIA do Léo (Carlos 18/12): voa mais longe que o 3º soco, por tipo (especial.js ESP_CFG.leo.longe); o bebê sobe e some
     const k = ESP_CFG.leo.longe[alvo.tipo] ?? ESP_CFG.leo.longe.outro;
     if (k === 'some') Object.assign(voa, { empurra: voa.empurra * 0.3, sobe: 3.2, dura: 1.1, some: true }); else voa.empurra *= k;
+    if (k === 'some') voa.dura /= ESP_CFG.leo.rapido.bebe;   // o bebê sobe bem mais rápido
     voa.limpo = !!ZTIPOS[alvo.tipo].poder;   // Roberto e Magrelo: voam e caem mortos, sem explodir / jogar a cabeça
   }
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
