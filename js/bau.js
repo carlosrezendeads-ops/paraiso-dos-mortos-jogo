@@ -123,18 +123,46 @@ function abrirPainelBau(b) {
   let h = ''; for (let k = 0; k < Q; k++) { const g = grupos.find(g => lugares[g.it] === k); h += g ? `<div class="slot" data-i="${g.i}">${iconeDoItem(g.it) ? `<img src="${iconeDoItem(g.it)}" alt="">` : ''}${armaDaMunicao(g.it) ? `<i class="nome">${MUNICAO[armaDaMunicao(g.it)].nome}</i>` : ''}${g.n > 1 ? `<b class="qtd">${g.n}</b>` : ''}</div>` : '<div class="slot"></div>'; }
   document.getElementById('itensBau').innerHTML = h;
 }
+// Carlos 18/12 (igual ao Minecraft): tocar pega TODOS os repetidos; SEGURAR e arrastar o dedo pra esquerda escolhe quantos pegar (3, 2, 1),
+// o número aparece grande em cima do item; soltou = pega esse tanto. Serve pra deixar lanche pro amigo no multiplayer
+const BAU_ARRASTO = { passo: 26, comeca: 8 };   // px de dedo por item; px até valer como arrasto
+let arrastoBau = null;
+const elQuantos = document.createElement('div'); elQuantos.id = 'quantosBau'; elQuantos.hidden = true; document.body.appendChild(elQuantos);
+const quantosNaCaixa = (B, it) => B.itens.filter(x => x === it).length;
+function mostrarQuantos(A) {
+  const r = A.slot.getBoundingClientRect(); elQuantos.hidden = false;
+  elQuantos.style.left = (r.left + r.width / 2) + 'px'; elQuantos.style.top = (r.top - 8) + 'px';
+  elQuantos.innerHTML = `<b>${A.k}</b><small>de ${A.n}</small><i>← menos · mais →</i>`;
+}
 elPainelBau.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.target.id === 'fecharBau' || e.target === elPainelBau) return abrirPainelBau(null);
-  const sl = e.target.closest('.slot'); if (!sl || !bauAberto) return;
-  // Carlos 16/12: tocar pega TODOS os repetidos de uma vez (3 lanches = os 3 vão pra mochila); para se a mochila encher
-  const B = bauAberto, it = B.itens[+sl.dataset.i]; let pegou = false;
-  for (let i = 0; i < B.itens.length; i++) if (B.itens[i] === it) { if (!pegarItem(B, i)) break; pegou = true; }
-  if (pegou) abrirPainelBau(B);
+  const sl = e.target.closest('.slot'); if (!sl || !bauAberto || sl.dataset.i === undefined) return;
+  const B = bauAberto, it = B.itens[+sl.dataset.i], n = quantosNaCaixa(B, it);
+  arrastoBau = { B, it, n, k: n, x0: e.clientX, slot: sl, moveu: false, id: e.pointerId };
+  try { elPainelBau.setPointerCapture(e.pointerId); } catch (_) {}
+  if (n > 1) mostrarQuantos(arrastoBau);
 });
+elPainelBau.addEventListener('pointermove', e => {
+  const A = arrastoBau; if (!A || e.pointerId !== A.id || A.n < 2) return;
+  const dx = e.clientX - A.x0; if (Math.abs(dx) > BAU_ARRASTO.comeca) A.moveu = true;
+  const k = Math.max(1, Math.min(A.n, A.n + Math.round(dx / BAU_ARRASTO.passo)));
+  if (k !== A.k) { A.k = k; mostrarQuantos(A); tocarSom('vazio', 0.3, null, 1.2 + 0.4 * k / A.n); }
+});
+function soltarArrastoBau(e) {
+  const A = arrastoBau; if (!A || e.pointerId !== A.id) return;
+  arrastoBau = null; elQuantos.hidden = true;
+  if (e.type === 'pointercancel' || bauAberto !== A.B) return;
+  let pegou = 0;
+  for (let i = 0; i < A.B.itens.length && pegou < A.k; i++) if (A.B.itens[i] === A.it) { if (!pegarItem(A.B, i)) break; pegou++; }   // para se a mochila encher
+  if (pegou) abrirPainelBau(A.B);
+}
+elPainelBau.addEventListener('pointerup', soltarArrastoBau);
+elPainelBau.addEventListener('pointercancel', soltarArrastoBau);
 // tira o item i da caixa e dá pro jogador; false = não coube (fica na caixa)
 function pegarItem(b, i) {
   const it = b.itens[i]; if (!it) return false;
+  if (it === 'mapa' && inv.includes('mapa')) { popups.push({ x: raf.x, y: raf.y, txt: 'só 1 mapa por jogador', t: 0, cor: '#ffe28a' }); return false; }   // Carlos 18/12: no multiplayer cada um pega o seu
   if (ESPECIAL[it]) ESPECIAL[it]();
   else if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) { usoArma[it] = usosDe(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); }   // já tem essa arma: a nova só renova a vida útil
   else if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)

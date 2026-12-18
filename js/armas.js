@@ -92,7 +92,7 @@ function linhaLivre(x0, y0, x1, y1) {
   const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / TIRO.passo);
   const dentro = (c, x, y) => x > c[0] && x < c[1] && y > c[2] && y < c[3];
   for (const s of solidos) {
-    const c = s.caixa; if (!c || s.baixo || dentro(c, x0, y0)) continue;
+    const c = s.caixa; if (!c || s.baixo || dentro(c, x0, y0) || dentro(c, x1, y1)) continue;   // Carlos 18/12: zumbi arrancando a tábua fica na área de fora (caixa sólida): dá pra bater e atirar nele
     if (Math.max(x0, x1) < c[0] || Math.min(x0, x1) > c[1] || Math.max(y0, y1) < c[2] || Math.min(y0, y1) > c[3]) continue;
     for (let i = 1; i < n; i++) if (dentro(c, x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false;
   }

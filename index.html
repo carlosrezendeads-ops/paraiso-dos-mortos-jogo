@@ -93,6 +93,8 @@
   .slot .nome { position: absolute; left: 0; right: 0; top: 1px; font: 800 8px/1.05 system-ui, sans-serif; color: #ffe08a; text-align: center; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }   /* munição de pistola / de 12 / de metralhadora */
   .slot .uso { position: absolute; left: 10%; bottom: 2px; height: 3px; border-radius: 2px; background: #5fd35f; box-shadow: 0 0 0 1px #0008; pointer-events: none; }
   .slot .uso.baixo { background: #e8392f; }
+  #quantosBau { position: fixed; z-index: 7; transform: translate(-50%, -100%); background: #000d; border: 2px solid #ffe28a; border-radius: 10px; padding: 4px 12px 5px; text-align: center; color: #fff; pointer-events: none; font-family: system-ui, sans-serif; }   /* segurar e arrastar: quantos pegar (bau.js) */
+  #quantosBau b { display: block; font-size: 30px; line-height: 1; color: #ffe28a; } #quantosBau small { font-size: 12px; color: #ccc; } #quantosBau i { display: block; font-size: 10px; font-style: normal; color: #aaa; white-space: nowrap; }
   .slot .qtd { position: absolute; right: 2px; bottom: 0; font: 800 14px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }   /* quantos iguais (caixa) */
   /* tela da mochila: 16 guardados (2 x 8) + os 8 de uso */
   #painel { position: fixed; inset: 0; background: #0009; display: none; align-items: center; justify-content: center; z-index: 5; }
@@ -371,7 +373,7 @@
   <button id="fecharBau">✕</button>
   <h2>CAIXA</h2>
   <div class="grade" id="itensBau"></div>
-  <div class="sep">Toque num item pra guardar na mochila</div>
+  <div class="sep">Toque num item pra guardar na mochila · segure e arraste pra escolher quantos</div>
 </div></div>
 <div id="painelTorre"><div class="caixa" style="--q: 64px">   <!-- metralhadora: carregar com a munição da mochila (metralhadora.js) -->
   <button id="fecharTorre">✕</button>

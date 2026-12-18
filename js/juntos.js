@@ -32,6 +32,8 @@ function iniciarJuntos(m) {
       n: -1, ultimo: 0, ti: 0, clarao: 0, fg: 0, fa: 0, fogoT: 0 };
     folhasBaseDe(juntos.outros[uid].quem);
   }
+  const nJog = Object.keys(jogs).length;   // Carlos 18/12: um mapa pra cada jogador na caixa (cada um só pega 1, bau.js); igual em todos os aparelhos
+  for (const b of baus) if (b.itens.includes('mapa')) for (let k = 1; k < nJog; k++) b.itens.push('mapa');
   if (juntos.dono) prepararOnda(1);   // de novo, agora com mais zumbis (juntos.mult)
   else { zumbis.length = 0; }         // convidado: os zumbis vêm do anfitrião
   document.body.classList.add('juntos'); document.getElementById('salvarSair').hidden = true;
