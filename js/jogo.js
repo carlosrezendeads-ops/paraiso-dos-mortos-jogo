@@ -848,7 +848,7 @@ async function iniciar() {
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btMochila', 'mochila'); icone('btKit', 'kit'); icone('btReanimar', 'reanimar');
   desenharMochila(); redimensionar(); addEventListener('resize', redimensionar);
   mostrarCarga(100); bt.disabled = false;
-  if (window.__musica) __musica.carregar();   // a música só baixa depois que o JOGAR aparece
+  if (window.__musica) { __musica.menu(); __musica.carregar(); }   // a música só baixa depois que o JOGAR aparece; a do menu começa já (Carlos 18/12)
   requestAnimationFrame(quadro);
   cenarioDepois(); criarZumbis(); carregarBau(); carregarFogo(); carregarQuebradas(); carregarGranada(); carregarBarreira(); carregarTorre(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
   abrirCapa((quem, salvo) => {   // escolheu o personagem e apertou PRÓXIMO, ou CONTINUAR JOGO (salvo)
