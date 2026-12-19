@@ -59,7 +59,8 @@ function atualizarFogo(dt, apertado) {
   for (const z of zumbis) {
     if (!apanhavel(z)) continue;
     const dx = z.x - raf.x, dy = z.y - raf.y, ao = dx * fx + dy * fy, lado = Math.abs(dx * fy - dy * fx);
-    if (ao < 0 || ao > L + ZCFG.raio || lado > LANCA.largura * (0.4 + 0.6 * ao / A.alcance) + ZCFG.raio) { z.calor = Math.max(0, (z.calor || 0) - dt); continue; }
+    const alc = A.alcance * fogo.forca;   // Carlos 19/12: o alcance desenhado para na cerca, mas o fogo pega quem está grudado nela (arrancando tábua), como o tiro
+    if (ao < 0 || ao > (ao <= L + ZCFG.raio ? L + ZCFG.raio : linhaLivre(raf.x, raf.y, z.x, z.y) ? alc + ZCFG.raio : -1) || lado > LANCA.largura * (0.4 + 0.6 * ao / A.alcance) + ZCFG.raio) { z.calor = Math.max(0, (z.calor || 0) - dt); continue; }
     if (ZTIPOS[z.tipo].chefe) { if (fogo.chefe <= 0) queimarChefe(z, A); continue; }
     if (surtando(z)) { queimarZumbi(z); continue; }   // Roberto surtado: pegou o fogo, morre na hora (Carlos 17/12)
     z.calor = (z.calor || 0) + dt;

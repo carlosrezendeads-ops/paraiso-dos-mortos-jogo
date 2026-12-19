@@ -71,13 +71,14 @@ const ZCFG = {
   preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
-  chegada: { longe: 6, fora: 0.5, dentro: 2.1, fila: 0.85, lugares: [0.2, 0.5, 0.8] },   // m; até 3 lado a lado na cerca, os outros esperam atrás
+  chegada: { longe: 3,   // Carlos 19/12: nascem mais perto da cerca (eram 6 m)
+    fora: 0.5, dentro: 2.1, fila: 0.85, lugares: [0.2, 0.5, 0.8] },   // m; até 3 lado a lado na cerca, os outros esperam atrás
   // descanso antes de cada onda (Carlos 09/12): 10 s antes da 1, 2 e 3; depois +5 s por onda até 40 s antes da 9; 1 min antes do chefão (10).
   // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
   // ganho (Carlos 14/12) = quanto mais rápido que no começo andam E atacam, em cada onda (onda 1 = 0, onda 2 = +10%...); da 10 em diante fica o da 9
-  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, ganho: [0, 0.10, 0.20, 0.35, 0.50, 0.70, 0.95, 1.10, 1.30] },
+  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, ganho: [0.25, 0.30, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95] },   // Carlos 19/12: começo menos lento, fim menos absurdo (era 0/10/20/35/50/70/95/110/130%)
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -95,8 +96,8 @@ const ZCFG = {
 // ritmo = s em média entre um e outro; correndo = Robertos já entram correndo e explodem ao levar qualquer golpe, ao encostar no jogador ou na cerca com tábua.
 // chefoes: antes da onda a tela escurece e aparece CHEFÃO; reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
 const ONDAS = [
-  { joao: 2, maria: 1, ritmo: 6 },
-  { joao: 5, maria: 3, ritmo: 4 },
+  { joao: 2, maria: 1, ritmo: 3 },   // Carlos 19/12: ondas 1 e 2 mais rápidas (ritmo era 6 e 4)
+  { joao: 5, maria: 3, ritmo: 2.5 },
   { joao: 8, maria: 5, menino: 3, ritmo: 3.5 },
   { joao: 10, maria: 8, menino: 6, magro: 2, ritmo: 3 },
   { joao: 20, maria: 16, menino: 10, magro: 6, gordo: 2, ladosGordo: true, ritmo: 2.5 },
@@ -168,6 +169,10 @@ const ganhoDaOnda = () => { const G = ZCFG.onda.ganho; return 1 + G[Math.min(Mat
 // Carlos 18/12 PISTOLA: João, Maria, grávida, Magrelo, menino e bebê caem com 3 tiros; Roberto com 5 (Léo e Rafael, 15% de headshot).
 // O Carlos (passivas.js golpe.pistola.tiros): 2 tiros e 25% de headshot.
 const VEL_TIPO = t => t === ZTIPOS.gordo ? 0.85 : 1.15;
+// Carlos 19/12: Roberto CORRENDO bem mais lento, subindo devagar nas últimas ondas e sempre mais devagar que qualquer personagem correndo
+// (Léo, o mais lento, corre 5,7 m/s). m/s por onda; da 10 em diante fica o da 9.
+const ROBERTO_CORRE = [3.4, 3.5, 3.6, 3.8, 4.0, 4.2, 4.4, 4.7, 5.0];
+const velRobertoCorrendo = () => Math.min(ROBERTO_CORRE[Math.min(Math.max(onda.n, 1), ROBERTO_CORRE.length) - 1], CFG.correr * 0.85 * 0.9);
 const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
