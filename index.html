@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<script>window.SOM_MEGA = new Audio('assets/sons/mega.mp3'); SOM_MEGA.preload = 'auto'; SOM_MEGA.volume = .9;</script>   <!-- Carlos 18/12: o som da MEGA começa a baixar antes de tudo, pra tocar junto com a logo -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#111111">
 <link rel="manifest" href="app/manifest.json">
@@ -351,8 +352,8 @@
 </head>
 <body class="na-capa">
 <div id="intro" aria-label="MEGA Games"><div class="logo"><span class="mega"><img src="assets/ui/mega.webp" alt="MEGA"><i class="brilho"></i></span><span class="games">GAMES</span></div></div>
-<script>   // abertura MEGA Games: som junto com o brilho (se o navegador deixar tocar), some depois de 4,5 s
-  setTimeout(() => { const s = new Audio('assets/sons/mega.mp3'); s.volume = .9; s.play().catch(() => {}); }, 750);
+<script>   // abertura MEGA Games: o som toca JUNTO com a logo aparecendo (Carlos 18/12; antes esperava 0,75 s), se o navegador deixar tocar; some depois de 4,5 s
+  SOM_MEGA.play().catch(() => {});
   setTimeout(() => document.getElementById('intro').classList.add('sai'), 4500);
 </script>
 <canvas id="tela"></canvas>
