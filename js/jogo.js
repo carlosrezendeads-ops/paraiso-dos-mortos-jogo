@@ -608,7 +608,7 @@ function quadro(t) {
   if (duas) {   // parado: a pose das duas pistolas; andando: as pernas andam (Carlos 18/12); o fogo (folha -fogo) só logo depois de cada tiro, na mão que atirou
     const anda = raf.andando && FOL['duas-pistolas-andando'], mao = esp.ativo.mao2 ? 1 : 0;
     f = anda ? 'duas-pistolas-andando' : 'duas-pistolas'; raf.quadro = anda ? Math.floor(raf.dist / 0.45) % 4 : mao;
-    raf.fogoDuas = FOL['duas-pistolas-fogo'] && esp.ativo.t - (esp.ativo.tiroT ?? -9) < 0.09 ? mao : null;
+    raf.fogoDuas = FOL['duas-pistolas-fogo'] && esp.ativo.t - (esp.ativo.tiroT ?? -9) < ESP_CFG.carlos.fogo.dura ? mao : null;
   } else raf.fogoDuas = null;
   if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
   raf.folha = f;
@@ -794,9 +794,12 @@ function desenharRafael(rr, k, alfa, semSombra) {
     ctx.restore();
   } else ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
   const FG = raf.fogoDuas != null && FOL['duas-pistolas-fogo'];   // rajada do Carlos: o fogo da arma que atirou, por cima
-  if (FG) { const qx = raf.fogoDuas * FG.spr.quadro[0];
-    if (raf.espelhar) { ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1); ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h); ctx.restore(); }
-    else ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
+  if (FG) {   // Carlos 18/12: no especial o fogo sai MAIOR (1,8x em volta do meio dele), com um brilho somado por cima
+    const qx = raf.fogoDuas * FG.spr.quadro[0], [cx, cy] = (FG.spr.centro_fogo || [])[raf.linha]?.[raf.fogoDuas] || [SPR.pe[0], SPR.pe[1] / 2], E = ESP_CFG.carlos.fogo;
+    ctx.save(); if (raf.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); ctx.translate(-fx, 0); }
+    const px = x + cx * k, py = y + cy * k; ctx.translate(px, py); ctx.scale(E.tamanho, E.tamanho); ctx.translate(-px, -py);
+    ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alfa * 0.6; ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h); ctx.restore(); }
   ctx.globalAlpha = 1;
   if (!semSombra) brilhoVeneno(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h, raf.espelhar, fx);   // envenenado: pisca verde
 }

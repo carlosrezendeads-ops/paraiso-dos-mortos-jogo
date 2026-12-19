@@ -14,7 +14,7 @@ const ESP_CFG = {
   vale: { gordo: 5, chefao: 20 },   // quanto cada um conta (os outros: 1)
   leo: { rapido: { menino: 1.4, bebe: 1.6 }, dura: 10, dano: 10, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12); rapido: menino voa e cai 40% mais rápido, bebê sobe 60% mais rápido
   rafael: { dura: 10, volta: 1, golpeCada: 0.2, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
-  carlos: { dura: 10, cada: 1 / 3, headshot: 0.5 },
+  carlos: { dura: 10, cada: 1 / 3, headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a' },
 };
 const esp = { carga: 0, ativo: null };   // ativo = { quem, t, ... }
