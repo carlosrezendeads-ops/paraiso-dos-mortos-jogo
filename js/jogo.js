@@ -217,7 +217,7 @@ function desenharPeca(b, p, img, alfa) {
 // cerca com todas as tábuas: o jogador do lado de dentro não passa (Carlos 18/12; com tábua faltando, passa pelo vão)
 function fecharCercas(p, r) {
   for (const b of BAR) {
-    if (b.feitas < b.tabuas.length) continue;
+    if (b.feitas < 1) continue;   // Carlos 18/12: com uma tábua que seja, o jogador já não passa (igual o zumbi); só sem nenhuma tábua
     const dx = p.x - b.a[0], dy = p.y - b.a[1], u = dx * b.U[0] + dy * b.U[1], f = dx * b.n[0] + dy * b.n[1];
     if (u < -r || u > b.L + r || f < -r || f > r * 0.5) continue;   // longe, ou já do lado de fora (volta pra dentro sem travar)
     p.x -= b.n[0] * (f + r); p.y -= b.n[1] * (f + r);
@@ -316,14 +316,21 @@ async function botoesDoPersonagem(quem) {
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btEspecial', 'especial'); iconeAtaque = null; mostrarEspecial();
 }
 // mochila: 24 lugares; 0-15 guardados (tela da mochila), 16-23 = barra de baixo (à mão)
-const inv = Array(24).fill(null);   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
+const inv = Array(24).fill(null);
+// Carlos 18/12: arma não junta no mesmo quadradinho: cada uma (cano, taco, pistola, calibre 12, lança-chamas) fica no seu, com a vida útil dela
+// (usoSlot[i]); a munição é por tipo de arma (balas). raf.slotMao = o quadradinho da arma que está na mão.
+const usoSlot = Array(24).fill(0);
+const armaSolta = it => !!(ARMAS[it] && !ARMAS[it].quantidade && (ARMAS[it].usos || ARMAS[it].municao));
+function guardarUso() { const n = raf.naMao, i = raf.slotMao; if (n && i != null && inv[i] === n && ARMAS[n].usos) usoSlot[i] = usoArma[n]; }
+function porNaMao(i) { guardarUso(); const n = inv[i]; raf.naMao = n; raf.slotMao = i; if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usoSlot[i] || usosDe(n); }
+function tirarDaMao() { guardarUso(); raf.naMao = null; raf.slotMao = null; }   // Carlos 14/12: ninguém começa com item (antes vinha um cano); tudo é achado nas caixas
 // pilha (Carlos 14/12): item repetido fica num quadradinho só, com o número no canto (3 lanches = 1 ícone + "3"); quantos de cada, por nome
 const pilha = {};
 const numPilha = it => it && pilha[it] > 1 ? `<b class="qtd">${pilha[it]}</b>` : '';
 const BARRA = 16, elMochila = document.getElementById('mochila'), painel = document.getElementById('painel');
 let selecionado = null;
-const slotHTML = i => `<div class="slot${raf.naMao && inv[i] === raf.naMao ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
-  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + barraUso(inv[i]) + numPilha(inv[i]) + '</div>';
+const slotHTML = i => `<div class="slot${raf.naMao && inv[i] === raf.naMao && (raf.slotMao == null || raf.slotMao === i) ? ' na-mao' : ''}${selecionado === i ? ' sel' : ''}" data-i="${i}">` +
+  (inv[i] && IC[inv[i]] ? `<img src="${IC[inv[i]]}" alt="">` : '') + barraUso(inv[i], i) + numPilha(inv[i]) + '</div>';
 function desenharMochila() {
   let h = ''; for (let i = BARRA; i < 24; i++) h += slotHTML(i); elMochila.innerHTML = h;
   if (painel.classList.contains('aberto')) {
@@ -338,7 +345,7 @@ function atualizarIconeAtaque(perto) {
   if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); btAtacar.classList.toggle('comer', n === 'sanduiche'); }
 }
 elMochila.addEventListener('pointerdown', e => { const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault(); usarItem(+sl.dataset.i); });
-function usarItem(i) { if (ARMAS[inv[i]]) alternarArma(inv[i]); else if (inv[i] === 'mapa') abrirMapaGrande(); }
+function usarItem(i) { if (ARMAS[inv[i]]) alternarArma(inv[i], i); else if (inv[i] === 'mapa') abrirMapaGrande(); }
 function abrirMochila(abrir = !painel.classList.contains('aberto')) { painel.classList.toggle('aberto', abrir); selecionado = null; desenharMochila(); }
 painel.addEventListener('pointerdown', e => {
   e.preventDefault();
@@ -346,14 +353,19 @@ painel.addEventListener('pointerdown', e => {
   const sl = e.target.closest('.slot'); if (!sl) return;
   const i = +sl.dataset.i;
   if (selecionado === null) { if (inv[i]) selecionado = i; }                  // 1º toque: pega o item
-  else { [inv[selecionado], inv[i]] = [inv[i], inv[selecionado]]; selecionado = null;   // 2º toque: troca de lugar
-    if (raf.naMao && inv.indexOf(raf.naMao) < BARRA) raf.naMao = null; }      // arma guardada sai da mão
+  else { const a = selecionado; guardarUso(); [inv[a], inv[i]] = [inv[i], inv[a]]; [usoSlot[a], usoSlot[i]] = [usoSlot[i], usoSlot[a]]; selecionado = null;   // 2º toque: troca de lugar (com a vida útil de cada arma)
+    if (raf.slotMao === a) raf.slotMao = i; else if (raf.slotMao === i) raf.slotMao = a;
+    if (raf.naMao && (raf.slotMao != null ? raf.slotMao : inv.indexOf(raf.naMao)) < BARRA) tirarDaMao(); }      // arma guardada sai da mão
   desenharMochila();
 });
 document.getElementById('btMochila').addEventListener('pointerdown', e => { e.preventDefault(); abrirMochila(); });
 function alternarAgachar() { raf.agachado = !raf.agachado; btAgachar.classList.toggle('ativo', raf.agachado); }
 // arma da barra de baixo: toca = vai pra mão (troca a que estava); toca de novo = guarda (mão vazia: soco)
-function alternarArma(n) { if (raf.soco || esp.ativo) return; if (raf.naMao !== n && inv.indexOf(n) < BARRA) return; raf.naMao = raf.naMao === n ? null : n; desenharMochila(); }
+function alternarArma(n, i = inv.findIndex((x, k) => x === n && k >= BARRA)) {
+  if (raf.soco || esp.ativo || i < BARRA) return;
+  if (raf.naMao === n && (raf.slotMao == null || raf.slotMao === i)) tirarDaMao(); else porNaMao(i);
+  desenharMochila();
+}
 let jogando = false;     // já apertou JOGAR
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
@@ -513,7 +525,8 @@ function quadro(t) {
   } else raf.martelo = null;
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
   atualizarBau(dt); atualizarCeu(dt); atualizarFogo(dt, segurando || teclas.has('Space'));   // lança-chamas (lancachamas.js)
-  raf.andando = m > 0 && (!raf.soco || raf.soco.giro) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
+  if (raf.fimRajada != null && (raf.soco || raf.morto || (raf.fimRajada += dt) >= 1.5)) raf.fimRajada = null;   // fim da rajada: 6 poses em 1,5 s; atacar corta
+  raf.andando = m > 0 && raf.fimRajada == null && (!raf.soco || raf.soco.giro || raf.soco.anda) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
   atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0); atualizarObra();
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
@@ -592,10 +605,16 @@ function quadro(t) {
   const giro = esp.ativo && esp.ativo.quem === 'rafael' && FOL['girando-cano'];   // especial do Rafael (especial.js): as 8 poses girando, trocando bem rápido
   if (giro) { f = 'girando-cano'; raf.quadro = (8 - Math.floor(esp.ativo.g / (ESP_CFG.rafael.volta / 8)) % 8) % 8; }   // de trás pra frente na folha = sentido horário na tela
   const duas = esp.ativo && esp.ativo.quem === 'carlos' && FOL['duas-pistolas'];   // rajada do Carlos: duas pistolas, um tiro de cada mão (coluna = a mão que atira)
-  if (duas) { f = 'duas-pistolas'; raf.quadro = esp.ativo.mao2 ? 1 : 0; }
+  if (duas) {   // parado: a pose das duas pistolas; andando: as pernas andam (Carlos 18/12); o fogo (folha -fogo) só logo depois de cada tiro, na mão que atirou
+    const anda = raf.andando && FOL['duas-pistolas-andando'], mao = esp.ativo.mao2 ? 1 : 0;
+    f = anda ? 'duas-pistolas-andando' : 'duas-pistolas'; raf.quadro = anda ? Math.floor(raf.dist / 0.45) % 4 : mao;
+    raf.fogoDuas = FOL['duas-pistolas-fogo'] && esp.ativo.t - (esp.ativo.tiroT ?? -9) < 0.09 ? mao : null;
+  } else raf.fogoDuas = null;
+  if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
   raf.folha = f;
   if (giro) { raf.linha = 0; raf.espelhar = false; }
-  else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }   // as duas mãos iguais: o lado esquerdo é o espelho
+  else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
+  else if (f === 'fim-rajada') { raf.linha = 0; raf.espelhar = raf.espelho; }   // as duas mãos iguais: o lado esquerdo é o espelho
   else if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com arma: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
     f += '-esq'; raf.linha = raf.dir - 1; raf.espelhar = false;
@@ -774,6 +793,10 @@ function desenharRafael(rr, k, alfa, semSombra) {
     ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h);
     ctx.restore();
   } else ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
+  const FG = raf.fogoDuas != null && FOL['duas-pistolas-fogo'];   // rajada do Carlos: o fogo da arma que atirou, por cima
+  if (FG) { const qx = raf.fogoDuas * FG.spr.quadro[0];
+    if (raf.espelhar) { ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1); ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h); ctx.restore(); }
+    else ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
   ctx.globalAlpha = 1;
   if (!semSombra) brilhoVeneno(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h, raf.espelhar, fx);   // envenenado: pisca verde
 }

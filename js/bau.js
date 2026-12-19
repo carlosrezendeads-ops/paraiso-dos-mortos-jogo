@@ -167,15 +167,13 @@ function pegarItem(b, i) {
   const it = b.itens[i]; if (!it) return false;
   if (it === 'mapa' && inv.includes('mapa')) { popups.push({ x: raf.x, y: raf.y, txt: 'só 1 mapa por jogador', t: 0, cor: '#ffe28a' }); return false; }   // Carlos 18/12: no multiplayer cada um pega o seu
   if (ESPECIAL[it]) ESPECIAL[it]();
-  else if (PRESENTE[personagem] === it && quantasTem(it) === 1) { pilha[it] = 2; novaArma(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} reserva!`, t: 0, cor: '#7dff8a' }); }   // Carlos 18/12: guarda um 2º (cano do Rafael, pistola do Carlos)
-  else if (ARMAS[it] && ARMAS[it].usos && inv.includes(it)) { usoArma[it] = usosDe(it); popups.push({ x: raf.x, y: raf.y, txt: `${it} novo!`, t: 0, cor: '#7dff8a' }); }   // já tem essa arma: a nova só renova a vida útil
-  else if (inv.includes(it)) {   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
+  else if (inv.includes(it) && !armaSolta(it)) {   // Carlos 18/12: arma não junta (cada uma no seu quadradinho)   // já tem: acumula no mesmo quadradinho (granada e pistola só somam as delas: granadas/balas)
     if (!ARMAS[it] || (!ARMAS[it].quantidade && !ARMAS[it].municao)) pilha[it] = (pilha[it] || 1) + 1;
     novaArma(it);
   } else {
     const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]);   // primeiro a barra de baixo, depois a mochila
     if (livre === undefined) { popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' }); return false; }
-    inv[livre] = it; novaArma(it); mostrarMapa();
+    inv[livre] = it; usoSlot[livre] = ARMAS[it] && ARMAS[it].usos ? usosDe(it) : 0; novaArma(it); mostrarMapa();
   }
   b.itens[i] = null; tocarSom('pegar', 0.8); desenharMochila();
   if (!b.sorteio) avisarMundo({ t: 'bi', id: b.id, i });   // some da caixa pra todos (a roleta é de cada um)

@@ -24,9 +24,9 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhaEsp = { rafael: 'girando-cano', carlos: 'duas-pistolas' }[personagem];   // a folha do especial baixa quando a borda passa da metade
-  if (folhaEsp && esp.carga >= ESP_CFG.acertos * 0.5 && FOL[folhaEsp] === undefined) {
-    FOL[folhaEsp] = null; const quem = personagem; folhaDe(quem, folhaEsp).then(f => { if (personagem === quem) FOL[folhaEsp] = f; else delete FOL[folhaEsp]; }, () => { delete FOL[folhaEsp]; });
+  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
+    FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) FOL[fe] = f; else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }
   if (!esp.ativo) elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
@@ -45,7 +45,7 @@ function zerarEspecial() { terminarEspecial(); esp.carga = 0; mostrarEspecial();
 function usarEspecial() {
   if (!especialCheio() || esp.ativo || raf.morto || pausado() || (typeof juntos !== 'undefined' && juntos.estado !== 0)) return;
   const quem = ESP_CFG[personagem] ? personagem : 'rafael';
-  esp.carga = 0; esp.ativo = { quem, t: 0, mao: raf.naMao, prox: 0, volta: 0, g: 0 };
+  esp.carga = 0; guardarUso(); esp.ativo = { quem, t: 0, mao: raf.naMao, slot: raf.slotMao, prox: 0, volta: 0, g: 0 }; raf.slotMao = null;
   raf.soco = null; raf.chute = null;
   if (quem === 'leo') raf.naMao = null;                 // fúria: no soco
   if (quem === 'rafael') raf.naMao = 'cano';            // giro: com o cano (o dele ou um "de mentira", sem gastar)
@@ -57,7 +57,8 @@ function usarEspecial() {
 }
 function terminarEspecial() {
   const A = esp.ativo; if (!A) return;
-  esp.ativo = null; raf.naMao = A.mao && inv.includes(A.mao) ? A.mao : null; if (A.quem === 'rafael') raf.soco = null; desenharMochila(); mostrarEspecial();
+  esp.ativo = null; raf.naMao = null; if (A.quem === 'carlos') { if (raf.soco && raf.soco.anda) raf.soco = null; if (FOL['fim-rajada'] && !raf.morto) raf.fimRajada = 0; }   // Carlos 18/12: sopra as armas, gira e guarda no coldre (1,5 s)
+  if (A.mao && A.slot != null && inv[A.slot] === A.mao) porNaMao(A.slot); else raf.slotMao = null; if (A.quem === 'rafael') raf.soco = null; desenharMochila(); mostrarEspecial();
 }
 
 // a cada quadro (jogo.js), depois do movimento
@@ -86,8 +87,9 @@ function atualizarEspecial(dt) {
       A.prox = A.g + K.cada;
       const z = alvoDoTiro(P.alcance);
       if (z) {
-        A.mao2 = !A.mao2;   // alterna as mãos: um tiro de cada pistola (folha duas-pistolas)
-        virarPro(z); raf.soco = { t: 0, arma: P, alvo: z }; if (!FOL['duas-pistolas']) clarao = TIRO.clarao;   // com a folha das duas pistolas o fogo já está no desenho contarTiro(P); tocarSom(P.uso, 1, null, A.mao2 ? 1.06 : 1);
+        A.mao2 = !A.mao2; A.tiroT = A.t;   // alterna as mãos: um tiro de cada pistola (folha duas-pistolas)
+        virarPro(z); raf.soco = { t: 0, arma: P, alvo: z, anda: true };   // anda: atira andando (Carlos 18/12) if (!FOL['duas-pistolas']) clarao = TIRO.clarao;
+        contarTiro(P); tocarSom(P.uso, 1, null, A.mao2 ? 1.06 : 1);
         fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
         golpearZumbis(0, 0, z, { ...P, doEspecial: true, headshot: K.headshot, critico: 'HEADSHOT!' });
       }

@@ -1,0 +1,28 @@
+{
+ "fonte": "imagens/2026-12-18-sprite-carlos-duas-pistolas-andando-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.0,
+  1.0,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "quadro": [
+  330,
+  310
+ ],
+ "colunas": 4,
+ "linhas": 5,
+ "pe": [
+  120,
+  300
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ]
+}

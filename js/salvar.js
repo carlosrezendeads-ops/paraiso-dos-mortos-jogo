@@ -36,7 +36,7 @@ addEventListener('pagehide', salvarAoSair);   // fechou a aba ou o app
 // o jogo do zero (tirado antes de começar): é o que vale depois que ele morre; cercas: recomecar() já arruma
 const ZERO = {
   versao: SALVO.versao, onda: 1, cronometro: 0, moedas: 0, vida: CFG.vida, pos: INICIO, naMao: null,
-  inv: [...inv], pilha: {}, usoArma: { ...usoArma }, balas: {}, lancas: 0, granadas: 0, barreiras: 0, muros: [], metralhadoras: 0, torres: [], kits: 0, cercas: null,
+  inv: [...inv], usoSlot: [...usoSlot], pilha: {}, usoArma: { ...usoArma }, balas: {}, lancas: 0, granadas: 0, barreiras: 0, muros: [], metralhadoras: 0, torres: [], kits: 0, cercas: null,
   baus: baus.map(b => ({ aberto: false, itens: [...b.itens] })), quebradas: [], mortosDoMapa: [], abertas: [],
 };
 function fotoDoJogo() {
@@ -44,7 +44,7 @@ function fotoDoJogo() {
   return {
     versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas,
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
+    inv: [...inv], usoSlot: [...usoSlot], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
@@ -72,7 +72,7 @@ const nomeDoSalvo = s => { const d = new Date(s.quando), dd = n => String(n).pad
 function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro; sorteLanca.saiu = s.lancas || 0;
-  inv.splice(0, inv.length, ...s.inv); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); for (const k in balas) balas[k] = (s.balas || {})[k] || 0; if (typeof s.municao === 'number') balas.pistola = s.municao;   // jogo salvo antes da munição separada (16/12): ia tudo pra pistola granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
+  inv.splice(0, inv.length, ...s.inv); usoSlot.fill(0); if (s.usoSlot) s.usoSlot.forEach((u, k) => { usoSlot[k] = u || 0; }); else inv.forEach((it, k) => { if (it && ARMAS[it] && ARMAS[it].usos) usoSlot[k] = usoArma[it] || usosDe(it); }); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); for (const k in balas) balas[k] = (s.balas || {})[k] || 0; if (typeof s.municao === 'number') balas.pistola = s.municao;   // jogo salvo antes da munição separada (16/12): ia tudo pra pistola granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens], roda: null, fecha: 0 }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)

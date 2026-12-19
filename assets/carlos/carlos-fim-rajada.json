@@ -1,0 +1,20 @@
+{
+ "fonte": "imagens/2026-12-18-sprite-carlos-fim-rajada-v1.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.0
+ ],
+ "quadro": [
+  330,
+  310
+ ],
+ "colunas": 6,
+ "linhas": 1,
+ "pe": [
+  120,
+  300
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ]
+}

@@ -14,28 +14,27 @@ const carregarQuebradas = () => Promise.all(Object.keys(usoArma).map(async n => 
   try { const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}-quebrado.json`, 'json'), carregar(`assets/objetos/${n}-quebrado.${EXT_DESENHO}`)]); FOLQ[n] = { spr, img }; } catch (e) {}
 }));
 const novaArma = n => {   // achou uma arma: vem inteira (e a pistola, com as balas dela)
-  if (ARMAS[n] && ARMAS[n].usos) usoArma[n] = usosDe(n);
+  if (ARMAS[n] && ARMAS[n].usos && !armaSolta(n)) usoArma[n] = usosDe(n);   // arma solta: a vida útil vai no quadradinho dela (pegarItem)
   if (ARMAS[n] && ARMAS[n].chama) { balas[n] = ARMAS[n].municao; mostrarMunicao(); desenharMochila(); popups.push({ x: raf.x, y: raf.y, txt: 'gás cheio!', t: -0.4, cor: '#7dff6a' }); }   // lança-chamas: pegar outro só enche o tanque (30 s)
   else if (ARMAS[n] && ARMAS[n].municao) { balas[n] += quantosAoPegar(ARMAS[n].municao); mostrarMunicao(); }
   if (ARMAS[n] && ARMAS[n].quantidade) { if (ARMAS[n].torre) metralhadoras += ARMAS[n].quantidade; else if (ARMAS[n].barreira) barreiras += ARMAS[n].quantidade; else granadas += quantosAoPegar(ARMAS[n].quantidade); mostrarMunicao(); }   // granada (granada.js), barricada (barricada.js)
 };
 
 // barrinha do quadradinho (HTML), só pra arma que gasta
-function barraUso(item) {
+function barraUso(item, i) {
   if (!item || !ARMAS[item] || !ARMAS[item].usos && !ARMAS[item].chama) return '';
-  const p = ARMAS[item].chama ? Math.min(1, Math.max(0, balas[item]) / ARMAS[item].municao) : Math.min(1, Math.max(0, usoArma[item]) / usosDe(item));   // lança-chamas: o gás (Carlos 16/12)
+  const p = ARMAS[item].chama ? Math.min(1, Math.max(0, balas[item]) / ARMAS[item].municao) : Math.min(1, Math.max(0, i != null && !(raf.slotMao === i && raf.naMao === item) ? usoSlot[i] : usoArma[item]) / usosDe(item));   // lança-chamas: o gás (Carlos 16/12)
   return `<i class="uso${p <= USO.vermelho ? ' baixo' : ''}" style="width:${(p * 80).toFixed(1)}%"></i>`;
 }
 // um golpe com a arma n: gasta 1; se acabou, marca o golpe pra quebrar a arma quando terminar
 function gastarArma(n, golpe) {
   if (!ARMAS[n] || !ARMAS[n].usos) return;
-  usoArma[n]--; desenharMochila();
+  usoArma[n]--; if (raf.slotMao != null && inv[raf.slotMao] === n) usoSlot[raf.slotMao] = usoArma[n]; desenharMochila();
   if (usoArma[n] <= 0) golpe.quebra = n;
 }
 function quebrarArma(n) {
-  if (pilha[n] > 1) { pilha[n]--; usoArma[n] = usosDe(n); popups.push({ x: raf.x, y: raf.y, txt: `o ${n} quebrou! pegou o reserva`, t: -0.4, cor: '#ffe28a' }); tocarSom(ARMAS[n].som, 1, null, 0.7); desenharMochila(); return; }   // Carlos 18/12: tinha reserva
-  const i = inv.indexOf(n); if (i >= 0) inv[i] = null;
-  if (raf.naMao === n) raf.naMao = null;
+  const i = raf.naMao === n && raf.slotMao != null && inv[raf.slotMao] === n ? raf.slotMao : inv.indexOf(n); if (i >= 0) { inv[i] = null; usoSlot[i] = 0; }
+  if (raf.naMao === n) { raf.naMao = null; raf.slotMao = null; }
   quebradas.push({ x: raf.x, y: raf.y, arma: n, quebrada: true, ang: Math.random() < 0.5 });
   popups.push({ x: raf.x, y: raf.y, txt: `o ${n} quebrou!`, t: -0.4, cor: '#ff8a6a' });
   tocarSom(ARMAS[n].som, 1, null, 0.7); desenharMochila();
