@@ -10,8 +10,8 @@
 'use strict';
 
 const ESP_CFG = {
-  acertos: 20,   // zumbis mortos pra encher
-  vale: { gordo: 5, chefao: 20 },   // quanto cada um conta (os outros: 1)
+  acertos: 15,   // zumbis mortos pra encher (Carlos 18/12: 15, padrão pra todos os personagens)
+  vale: { gordo: 3 },   // Roberto vale 3; todos os outros (até o chefão) valem 1
   leo: { rapido: { menino: 1.4, bebe: 1.6 }, dura: 10, dano: 10, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12); rapido: menino voa e cai 40% mais rápido, bebê sobe 60% mais rápido
   rafael: { dura: 10, volta: 1, golpeCada: 0.2, raio: 2.4, dano: 2 },   // s por volta; dano = +100%
   carlos: { dura: 10, cada: 1 / 3, headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
@@ -76,7 +76,7 @@ function atualizarEspecial(dt) {
     if (volta > A.volta) {
       A.volta = volta; tocarSom('vento', 0.8, null, 1.3);
       for (const z of [...zumbis]) if (apanhavel(z) && Math.hypot(z.x - raf.x, z.y - raf.y) < R.raio && linhaLivre(raf.x, raf.y, z.x, z.y))
-        golpearZumbis(0, 0, z, { ...ARMAS.cano, alcance: R.raio, doEspecial: true, mult: R.dano, nome: 'cano' });
+        { golpearZumbis(0, 0, z, { ...ARMAS.cano, alcance: R.raio, doEspecial: true, mult: R.dano, nome: 'cano', voa3: true }); tocarSom('soco', 1, z, 0.9); tocarSom(z.dano > 0.999 ? 'zmorte' : 'zdor', 1, z); }   // Carlos 18/12: o zumbi apanhando, bem audível
     }
     if (A.t >= R.dura) terminarEspecial();
     return;
@@ -91,7 +91,7 @@ function atualizarEspecial(dt) {
         virarPro(z); raf.soco = { t: 0, arma: P, alvo: z, anda: true };   // anda: atira andando (Carlos 18/12) if (!FOL['duas-pistolas']) clarao = TIRO.clarao;
         contarTiro(P); tocarSom(P.uso, 1, null, A.mao2 ? 1.06 : 1);
         fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
-        golpearZumbis(0, 0, z, { ...P, doEspecial: true, headshot: K.headshot, critico: 'HEADSHOT!' });
+        golpearZumbis(0, 0, z, { ...P, doEspecial: true, headshot: K.headshot, critico: 'HEADSHOT!', recuo1m: 1 });
       }
     }
     if (A.t >= K.dura) terminarEspecial();

@@ -431,7 +431,8 @@ function golpearUm(fx, fy, mirado, arma) {
     if (c.alvo !== alvo || agora - c.t > CB.janela) c.n = 0;
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
-  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : null;
+  const L3 = PASSIVAS.leo.combo;   // Carlos 18/12: o giro do Rafael joga o zumbi longe igual o 3º soco do Léo (e quem estiver no caminho voa junto: derrubarNoCaminho)
+  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : arma.voa3 && !ZTIPOS[alvo.tipo].chefe ? { empurra: L3.recuo / ZCFG.empurrao, dura: L3.dura, sobe: L3.sobe, limpo: !!ZTIPOS[alvo.tipo].poder } : null;
   if (voa && alvo.tipo === 'menino') { voa.dura /= ESP_CFG.leo.rapido.menino; voa.rapido = ESP_CFG.leo.rapido.menino; }   // Carlos 18/12: o menino (mais leve) voa e cai 40% mais rápido, no 3º soco e na fúria
   if (voa && furia()) {   // FÚRIA do Léo (Carlos 18/12): voa mais longe que o 3º soco, por tipo (especial.js ESP_CFG.leo.longe); o bebê sobe e some
     const k = ESP_CFG.leo.longe[alvo.tipo] ?? ESP_CFG.leo.longe.outro;
@@ -453,6 +454,9 @@ function golpearUm(fx, fy, mirado, arma) {
   if (alvo.dano > 0.999 && (critico && R.recuo || voa) && (!ZTIPOS[alvo.tipo].poder || voa && voa.limpo) && !T.chefe) {   // soco crítico / 3º soco do Léo: recua bem longe e SÓ DEPOIS morre
     alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', empurra: R.recuo, ...voa, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
   }
+  if (alvo.dano > 0.999 && arma.recuo1m && !ZTIPOS[alvo.tipo].poder && !T.chefe) {   // rajada do Carlos: recua 1 m já caindo e morre
+    alvo.dano = 0.999; alvo.acao = { tipo: 'apanha', ...recuo1m(arma), tiro: true, morteDepois: true, t: 0, nx: nx / d, ny: ny / d }; alvo.quadro = 0; return true;
+  }
   if (alvo.dano > 0.999) {
     if (limpo) morrerLimpo(alvo);   // Carlos 13/12: crítico ou Insta Kill no Roberto: cai morto, NÃO explode (pose caindo); 17/12: o Magrelo idem, com a cabeça
     else if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo);
@@ -460,10 +464,12 @@ function golpearUm(fx, fy, mirado, arma) {
   }
   if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
-  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, ...voa, tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
+  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, ...voa, ...recuo1m(arma), tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
 }
 
+// Carlos 18/12: cada tiro da rajada do Carlos empurra o zumbi 1 m certinho (igual a metralhadora), rápido
+const recuo1m = arma => arma.recuo1m ? { empurra: arma.recuo1m / ZCFG.empurrao, dura: TORRE.recuoDura / ZCFG.tempoApanha, exato: true } : {};
 // distância mínima entre o Rafael e o zumbi: de pé chega colado; deitado/levantando ocupa mais espaço
 const deitado = z => !z.emPe && (z.estado === 'dormindo' || z.estado === 'acordando');
 const distMinima = z => deitado(z) ? CFG.raio + ZCFG.raio : ZTIPOS[z.tipo].colado || ZCFG.colado;
