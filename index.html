@@ -4,12 +4,14 @@
 <meta charset="utf-8">
 <script>window.SOM_MEGA = new Audio('assets/sons/mega.mp3'); SOM_MEGA.preload = 'auto'; SOM_MEGA.volume = .9;</script>
 <script>   // Carlos 18/12: som padrão de TODOS os botões (menu, opções, extras, caixa...). Fora: os de luta (correr, soco, agachar, especial), que se aperta toda hora
-  window.SOM_BOTAO = new Audio('assets/sons/botao.mp3'); SOM_BOTAO.preload = 'auto';
+  window.SOM_BOTAO = new Audio('assets/sons/botao.mp3'); SOM_BOTAO.preload = 'auto'; window.SOM_PROXIMO = new Audio('assets/sons/botao-proximo.mp3'); SOM_PROXIMO.preload = 'auto';   // botões PRÓXIMO (Carlos 18/12)
   const SEM_SOM_BOTAO = new Set(['correr', 'atacar', 'agachar', 'btEspecial']);
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('button, .retrato, [role=button]'); if (!b || b.disabled || SEM_SOM_BOTAO.has(b.id)) return;
-    const c = typeof sonsCfg === 'object' ? sonsCfg : { ativa: true, volume: 80 }; if (!c.ativa) return;
-    const s = SOM_BOTAO.cloneNode(); s.volume = Math.min(1, c.volume / 100); s.play().catch(() => {});
+    const c = typeof sonsCfg === 'object' ? sonsCfg : { ativa: true }; if (!c.ativa) return;
+    const txt = b.id === 'proximo' ? b.textContent.trim() : '';
+    if (txt === 'JOGAR' || txt === 'COMEÇAR PARTIDA') return;   // o último, que começa a partida, tem os sons próprios (menu.js comecar)
+    const s = (txt === 'PRÓXIMO' ? SOM_PROXIMO : SOM_BOTAO).cloneNode(); s.volume = 1; s.play().catch(() => {});   // Carlos 18/12: os dois no volume máximo
   }, true);
 </script>   <!-- Carlos 18/12: o som da MEGA começa a baixar antes de tudo, pra tocar junto com a logo -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
