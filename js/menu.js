@@ -20,8 +20,8 @@
   // Toca da capa até a partida começar; no volume padrão do menu (70) fica em 40%. Se o navegador não deixar tocar sozinho, começa no 1º toque.
   const MENU = { url: 'assets/musica/menu.mp3', volume: 0.4, padrao: 70 }; let menuA = null, somComecar = null;
   function tocarMenu() {
-    if (musica.tocando) return;
-    if (!menuA) { menuA = new Audio(MENU.url); menuA.loop = true; menuA.preload = 'auto'; somComecar = new Audio('assets/sons/comecar.mp3'); somComecar.preload = 'auto'; }
+    if (musica.tocando || musica.saindo) return;
+    if (!menuA) { menuA = new Audio(MENU.url); menuA.loop = true; menuA.preload = 'auto'; somComecar = ['comecar', 'comecar-impacto'].map(n => { const a = new Audio(`assets/sons/${n}.mp3`); a.preload = 'auto'; return a; }); }   // o grito e o impacto, juntos
     menuA.volume = Math.min(1, MENU.volume * cfg.musica.volume / MENU.padrao);
     if (!cfg.musica.ativa) { menuA.pause(); return; }
     menuA.play().catch(() => addEventListener('pointerdown', tocarMenu, { once: true, capture: true }));
@@ -42,7 +42,7 @@
     const a = musica.faixas[musica.atual]; a.currentTime = 0; a.volume = 0; aplicarMusica();
   }
   function aplicarMusica() {
-    if (menuA && !musica.tocando) tocarMenu();
+    if (menuA && !musica.tocando && !musica.saindo) tocarMenu();
     const a = musica.faixas[musica.atual]; if (!a) return;
     if (cfg.musica.ativa && musica.tocando) a.play().catch(() => {}); else a.pause();
   }
@@ -53,10 +53,13 @@
     if (isFinite(d)) f = Math.min(f, Math.max(0, (d - t) / FADE));
     a.volume = Math.max(0, Math.min(1, f * cfg.musica.volume / 100));
   }, 50);
-  window.__musica = { carregar: carregarMusica, tocar() {   // a partida começou (qualquer modo): a música do menu para e toca o grito de começar (Carlos 18/12, a 80%)
-      musica.tocando = true; if (menuA) menuA.pause();
-      if (somComecar && sonsCfg.ativa) { somComecar.volume = 0.8; somComecar.currentTime = 0; somComecar.play().catch(() => {}); }
-      aplicarMusica(); }, menu: tocarMenu, get cfg() { return cfg.musica; }, get estado() { const a = musica.faixas[musica.atual]; return a && { faixa: musica.atual, t: a.currentTime, dur: a.duration, vol: a.volume, pausada: a.paused, carregadas: musica.faixas.length }; } };
+  window.__musica = { carregar: carregarMusica, comecar() {   // apertou pra começar a partida (qualquer modo, Carlos 18/12): a música do menu some num fade bem curtinho (0,3 s),
+      musica.saindo = true;   // tocam o grito e o impacto juntos (80%) e a tela de carregamento fica sem música
+      if (menuA && !menuA.paused) { const v0 = menuA.volume, t0 = performance.now(), f = setInterval(() => { const u = (performance.now() - t0) / 300; if (u >= 1) { menuA.pause(); clearInterval(f); } else menuA.volume = v0 * (1 - u); }, 20); }
+      if (somComecar && sonsCfg.ativa) for (const s of somComecar) { s.volume = 0.8; s.currentTime = 0; s.play().catch(() => {}); }
+    },
+    tocar() { musica.tocando = true; if (menuA) menuA.pause(); aplicarMusica(); },   // a partida já está na tela: entra a música do jogo
+    menu: tocarMenu, get cfg() { return cfg.musica; }, get estado() { const a = musica.faixas[musica.atual]; return a && { faixa: musica.atual, t: a.currentTime, dur: a.duration, vol: a.volume, pausada: a.paused, carregadas: musica.faixas.length }; } };
 
   // ---------- posição e tamanho dos botões ----------
   function aplicarBotao(id, b) {

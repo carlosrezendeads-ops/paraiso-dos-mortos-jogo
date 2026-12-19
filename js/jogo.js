@@ -852,7 +852,7 @@ async function iniciar() {
   requestAnimationFrame(quadro);
   cenarioDepois(); criarZumbis(); carregarBau(); carregarFogo(); carregarQuebradas(); carregarGranada(); carregarBarreira(); carregarTorre(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
   abrirCapa((quem, salvo) => {   // escolheu o personagem e apertou PRÓXIMO, ou CONTINUAR JOGO (salvo)
-    ligarSons(); if (window.__musica) __musica.tocar();   // o som e a tela cheia só são liberados dentro do toque
+    ligarSons(); if (window.__musica) __musica.comecar();   // o som e a tela cheia só são liberados dentro do toque
     atualizarPresenca({ estado: 'jogando', quem });   // multiplayer (rede.js): na lista de online aparece "jogando"
     if (ehToque) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
@@ -860,7 +860,7 @@ async function iniciar() {
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');
-    }).then(() => { document.body.classList.remove('entrando'); jogando = true; });
+    }).then(() => { document.body.classList.remove('entrando'); jogando = true; if (window.__musica) __musica.tocar(); });   // a música do jogo só depois do carregamento (Carlos 18/12)
   });
 }
 window.__jogo = { raf, BAR, zumbis, fazerBarulho, golpearZumbis, get C() { return C; }, get moedas() { return moedas; } };
