@@ -177,7 +177,7 @@ function pegarItem(b, i) {
     if (livre === undefined) { popups.push({ x: raf.x, y: raf.y, txt: 'mochila cheia', t: 0, cor: '#ff8a5a' }); return false; }
     inv[livre] = it; novaArma(it); mostrarMapa();
   }
-  b.itens[i] = null; tocarSom('cura', 0.5, null, 1.4); desenharMochila();
+  b.itens[i] = null; tocarSom('pegar', 0.8); desenharMochila();
   if (!b.sorteio) avisarMundo({ t: 'bi', id: b.id, i });   // some da caixa pra todos (a roleta é de cada um)
   return true;
 }
