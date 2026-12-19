@@ -52,7 +52,7 @@ function usarEspecial() {
   if (quem === 'carlos') raf.naMao = 'pistola';         // rajada: com a pistola
   desenharMochila();
   tremor = Math.max(tremor, 0.35); tocarSom(quem === 'carlos' ? 'tiro' : 'grito', 1, null, quem === 'leo' ? 0.8 : 1);
-  popups.push({ x: raf.x, y: raf.y, txt: { leo: 'FÚRIA!', rafael: 'GIRO DO CANO!', carlos: 'RAJADA!' }[quem], t: -0.8, cor: ESP_CFG.cor[quem] });
+  popups.push({ x: raf.x, y: raf.y, txt: { leo: 'FÚRIA!', rafael: 'TORNADO DO CANO!', carlos: 'VELHO OESTE!' }[quem], t: -0.8, cor: ESP_CFG.cor[quem] });
   mostrarEspecial();
 }
 function terminarEspecial() {

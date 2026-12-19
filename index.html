@@ -265,6 +265,8 @@
   .barraF { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--osso2); margin-top: 4px; }
   .barraF span { width: 82px; } .barraF em { font-style: normal; width: 22px; text-align: right; color: var(--osso); }
   .barraF div { flex: 1; height: 8px; border-radius: 5px; background: #ffffff14; overflow: hidden; } .barraF i { display: block; height: 100%; background: linear-gradient(90deg, var(--sangue), #c4443a); }
+  #fEsp { display: flex; gap: 8px; align-items: flex-start; } #fEsp img { width: clamp(34px, 11vh, 54px); flex: none; border-radius: 50%; filter: drop-shadow(0 0 6px #ff7a1a99); }
+  #fEsp strong { display: block; color: #ffb43a; font-size: clamp(13px, 4vh, 19px); letter-spacing: 2px; text-shadow: 0 2px 0 var(--sangue); } #fEsp p { margin: 1px 0 0; font-size: clamp(10px, 2.7vh, 12.5px); line-height: 1.22; color: var(--osso); }
   #ficha h4 { margin: 8px 0 3px; font-size: 10px; letter-spacing: 2px; color: var(--toxico); }
   #ficha ul { margin: 0; padding-left: 15px; font-size: clamp(10.5px, 2.9vh, 13px); line-height: 1.22; color: var(--osso); } #ficha li { margin-bottom: 3px; } #ficha li::marker { color: var(--sangue2); }
   #inicio button.grande { font-size: 20px; font-weight: 800; letter-spacing: 2px; padding: 10px 0; width: 250px; border: 1.5px solid #c4443a88; border-radius: 10px;
@@ -451,7 +453,7 @@
         <button class="retrato" data-quem="leo"><img alt="">LÉO</button>
       </div>
       <div id="giro" hidden><canvas></canvas><small>◀ arraste para girar ▶</small></div>
-      <div id="ficha" hidden><b id="fNome"></b><div id="fBarras"></div><h4>HABILIDADES</h4><ul id="fLista"></ul></div>
+      <div id="ficha" hidden><b id="fNome"></b><div id="fBarras"></div><h4>PASSIVA</h4><ul id="fLista"></ul><h4>ESPECIAL</h4><div id="fEsp"></div></div>
       <div id="pgModo" hidden>
         <div id="cartoes">
           <button class="modo sel" data-modo="1"><img data-ui="modo-1" alt=""><b>1 JOGADOR</b></button>

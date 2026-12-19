@@ -11,13 +11,16 @@ const PASSIVAS = {
   // velocidade = corrida, 0,75% a cada ponto acima de 65 (a mesma conta que já dava o Carlos 85 = +15% e o Léo 45 = -15%);
   // resistência = cansa menos correndo, na proporção da barra antiga 70 (68 -> 70/68 = cansa mais; 80 -> 70/80)
   rafael: { forca: 75, velocidade: 74, resistencia: 68,   // barras da tela de escolha (0 a 100)
-    lista: ['Cano: 30% de chance de CRÍTICO (mata o zumbi comum com 1 golpe)', 'O cano dura 2x mais (300 golpes em vez de 150)', '+10% de munição ao pegar nas caixas', 'Golpes 15% mais fortes', 'Corre 7% mais rápido e cansa 3% mais'],
+    lista: ['Mestre do cano: 30% de chance de CRÍTICO (mata zumbi comum com 1 golpe)', 'Golpes 15% mais fortes e o cano dura o dobro'],   // Carlos 18/12: só o mais importante
+    especial: { nome: 'TORNADO DO CANO', texto: 'Segura o cano feito taco de beisebol e gira até ficar tonto. Por 10 s, zumbi que chega perto leva cano em dobro e sai voando… e ainda leva o vizinho junto de carona.' },
     golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 1.03 },   // resistência 68 (Carlos 16/12): 70/68
   carlos: { forca: 73, velocidade: 88, resistencia: 80,
-    lista: ['Corre 17% mais rápido e cansa 12% menos', 'Faz menos barulho: atrai menos zumbis ao correr e atirar', 'Pistola: mata zumbi comum com 2 tiros (os outros, 3) e 25% de headshot', 'Calibre 12 e outras armas de fogo: 30% de chance de matar com 1 tiro só', 'Cano: 15% de chance de crítico', 'Golpes 33% mais fortes'],
+    lista: ['Pistola: zumbi comum cai com 2 tiros (os outros precisam de 3) e 25% de headshot', 'Outras armas de fogo: 30% de chance de matar com 1 tiro só'],
+    especial: { nome: 'VELHO OESTE', texto: 'Saca as duas pistolas e vira o caubói do Paraíso. Por 10 s atira em todo zumbi por perto, uma mão de cada vez, sem gastar bala e com 50% de headshot. No fim sopra o cano e guarda no coldre, porque estilo também mata.' },
     golpe: { cano: { chance: 0.15 }, taco: { chance: 0.10 }, tiro: { chance: 0.30, mata: true }, pistola: { chance: 0.25, mata: true, tiros: { gordo: 4, outro: 2 } } }, corrida: 1.17, cansaco: 0.875, bracos: 1.33, barulho: 0.7 },
   leo: { forca: 95, velocidade: 45, resistencia: 50,
-    lista: ['Soco forte: 3 socos matam um zumbi comum', 'Soco crítico (30%): mata com 1 soco só', 'Soco empurra o zumbi 2,4x mais longe; no crítico, 5x mais longe e ele cai morto depois de recuar', '3º soco seguido: dano dobrado e joga o zumbi pro alto, 4 m pra trás (30% de chance de matar o Roberto sem ele explodir)', '+20% de vida: aguenta mais pancada', 'Corre 15% mais devagar e cansa 5% mais rápido', 'Cano: +25% de dano e 15% de crítico'],
+    lista: ['Soco forte: 3 socos matam um zumbi comum e 30% de chance de matar com 1 só', '3º soco seguido: o zumbi sai voando 4 m pra trás'],
+    especial: { nome: 'FÚRIA', texto: 'Os olhos pegam fogo e o Léo esquece que arma existe. Por 10 s, todo soco vira o 3º soco, 10x mais forte: zumbi vira bola de boliche e o bebê vira foguete.' },
     golpe: { pistola: { chance: 0.15, mata: true }, soco: { chance: 0.30, mata: true, forca: 2, recuoCritico: 5 }, cano: { chance: 0.15, forca: 1.25 }, taco: { chance: 0.10, forca: 1.25 } }, vida: 1.2, recuoSoco: 2.4, corrida: 0.85,
     // Carlos 14/12: recuo do soco +20% (2 -> 2,4); 3º soco seguido no mesmo zumbi (até 'janela' s entre um e outro): 'dano' x o normal e voa 'recuo' m pra trás
     combo: { socos: 3, janela: 1.3, dano: 2, recuo: 4, dura: 2, sobe: 0.8, robertoLimpo: 0.3 }, cansaco: 1.045 },   // Carlos 16/12: +10% de resistência (cansava 1,15; agora 1,15 / 1,1)
