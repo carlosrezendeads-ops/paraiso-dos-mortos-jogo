@@ -880,7 +880,8 @@ async function iniciar() {
   abrirCapa((quem, salvo) => {   // escolheu o personagem e apertou PRÓXIMO, ou CONTINUAR JOGO (salvo)
     ligarSons(); if (window.__musica) __musica.comecar();   // o som e a tela cheia só são liberados dentro do toque
     atualizarPresenca({ estado: 'jogando', quem });   // multiplayer (rede.js): na lista de online aparece "jogando"
-    if (ehToque) document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation.lock('landscape')).catch(() => {});
+    if (ehToque) try { const el = document.documentElement, tc = el.requestFullscreen || el.webkitRequestFullscreen;   // iPhone não tem tela cheia (Carlos 21/12: travava aqui)
+      const r = tc && tc.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(Promise.all([trocarPersonagem(quem).catch(() => {}), botoesDoPersonagem(quem)]), () => {   // com a tela preta: monta o jogo por trás
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
