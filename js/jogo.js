@@ -547,7 +547,7 @@ function quadro(t) {
     escolherDirecao(e.x, e.y);
     raf.correndo = corre && !!FOL.correndo;
     const passo = raf.correndo ? CFG.passoCorrida : raf.agachado ? CFG.passoAgachado : CFG.passo;
-    raf.dist += andou; raf.quadro = 1 + (Math.floor(raf.dist / passo) % 4);
+    raf.dist += andou; raf.quadro = raf.passoQ = 1 + (Math.floor(raf.dist / passo) % 4);   // passoQ: o passo, mesmo se o tiro trocar o quadro (Lucca andando atirando)
     if (andou < v * dt * 0.15) raf.quadro = 0;   // empurrando parede: fica parado
   } else raf.quadro = 0;
   if (!raf.andando || raf.quadro === 0) raf.correndo = false;
@@ -615,6 +615,7 @@ function quadro(t) {
     f = anda ? 'duas-pistolas-andando' : 'duas-pistolas'; raf.quadro = anda ? Math.floor(raf.dist / 0.45) % 4 : mao;
     raf.fogoDuas = FOL['duas-pistolas-fogo'] && esp.ativo.t - (esp.ativo.tiroT ?? -9) < ESP_CFG.carlos.fogo.dura ? mao : null;
   } else raf.fogoDuas = null;
+  if (sobrecarga() && raf.andando && !raf.agachado && FOL['andando-laser']) { f = 'andando-laser'; raf.quadro = raf.passoQ || 1; }   // Carlos 22/12: no especial o Lucca ANDA atirando (braço esticado, as pernas andam; o propulsor gira até o zumbi)
   if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
   if (luccaTravado() && FOL['acionando-drone']) { f = 'acionando-drone'; raf.quadro = Math.floor(lucca.fim.t * 6) % 5; }   // Carlos 22/12: fim da sobrecarga, apertando os botões do antebraço (lucca.js)
   raf.folha = f;
@@ -739,7 +740,7 @@ function desenhar(px, py) {
       else { g.lado = za ? -1 : 1; g.pos = za ? Math.min(g.pos, i) : Math.max(g.pos, i); }
     }
   }
-  const desenharZ = g => { if (g.fogo) return desenharPedacoFogo(g.fogo); if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
+  const desenharZ = g => { if (g.fogo) return desenharPedacoFogo(g.fogo); if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.outro) propulsorDoAmigo(g.f, g.r, ke); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
   for (let i = 0; i <= C.objetos.length; i++) {
     if (noComodo && i === noComodo.idx) {   // estacionamento (fora da loja), chão e paredes do fundo; paredes da frente a 15%
       if (noComodo.resto) desenharParte(noComodo.resto); desenharParte(noComodo.casca);

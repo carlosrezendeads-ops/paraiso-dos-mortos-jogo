@@ -27,7 +27,7 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
     FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) FOL[fe] = f; else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }

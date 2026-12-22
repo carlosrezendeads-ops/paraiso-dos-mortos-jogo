@@ -69,7 +69,7 @@ function receberJogadores(ps) {
       n: p.n, ultimo: performance.now(), d: p.d || 0, ep: p.ep || 0, ag: p.ag || 0, mao: p.m || null, fg: (p.fg || 0) / 100, fa: (p.fa || 0) / 100 });
     if (o.x === null || Math.hypot(o.tx - o.x, o.ty - o.y) > 4) { o.x = o.tx; o.y = o.ty; }
     if ((p.ti || 0) !== o.ti) { const novo = o.ti !== undefined && o.vistoTiro; o.ti = p.ti || 0; o.vistoTiro = true; if (novo) tiroDoAmigo(o, p.tw); }
-    torresDoAmigo(o, p.tr || {});
+    torresDoAmigo(o, p.tr || {}); luccaDoAmigo(o, p.lz || null, p.dr || null);
     if (voltou) { anunciar(`${o.nick} VOLTOU`); if (juntos.dono && uid === juntos.original) devolverDono(); }
     if (antes === 0 && o.s === 1) anunciar(`${o.nick} CAIU!`);
     if (antes === 1 && o.s === 0) popups.push({ x: o.x, y: o.y, txt: 'REANIMADO!', t: 0, cor: '#7dff8a' });
@@ -84,7 +84,7 @@ const outrosVivos = () => Object.values(juntos.outros).filter(o => o.visto && !o
 function enviarMeuEstado() {
   const tr = {}; for (const t of torres) if (!t.de && t.id) tr[t.id] = [t.balas, t.vida];   // minhas metralhadoras: balas e vida (os outros têm uma cópia)
   rede.f.set(R(caminhoSala('p/' + juntos.eu)), { x: cm(raf.x), y: cm(raf.y), f: raf.folhaReal || 'andando', q: raf.quadro, l: raf.linha, e: raf.espelhar ? 1 : 0, v: Math.round(raf.vida), s: juntos.estado, c: cm(juntos.caidoT),
-    n: ++juntos.nP, d: raf.dir || 0, ep: raf.espelho ? 1 : 0, ag: raf.agachado ? 1 : 0, m: raf.naMao || '', ti: juntos.tiros, tw: juntos.armaTiro, fg: pct(fogo.forca), fa: cm(fogo.alcance || 0), tr }).catch(() => {});
+    n: ++juntos.nP, d: raf.dir || 0, ep: raf.espelho ? 1 : 0, ag: raf.agachado ? 1 : 0, m: raf.naMao || '', ti: juntos.tiros, tw: juntos.armaTiro, fg: pct(fogo.forca), fa: cm(fogo.alcance || 0), tr, lz: tirosParaRede(), dr: droneParaRede() }).catch(() => {});   // lz/dr: laser e drone do Lucca (lucca.js)
 }
 // desenhos dos amigos: as folhas do personagem dele (o meu mesmo personagem usa as minhas)
 const JFOL = {};
@@ -274,6 +274,7 @@ function receberMundo(r) {
   } else if (r.t === 'T') {   // metralhadora de um amigo: aqui é uma cópia (quem atira de verdade é o aparelho dele)
     if (!torres.some(t => t.id === r.id)) { const t = novaTorre({ id: r.id, de: r.de, x: r.x, y: r.y, balas: r.balas, ang: r.ang }); tocarSom('chute', 0.8, t, 0.6); }
   } else if (r.t === 'tb') { const t = torres.find(t => t.id === r.id && !t.de); if (t) baterNaTorre(t, null, r.n); }   // zumbi do anfitrião bateu na minha
+  else if (r.t === 'SX') sentexDoAmigo(r);   // fim do especial de um amigo Lucca: as 5 sentex (lucca.js)
   else if (r.t === 'G') {   // granada de um amigo: voa e explode aqui também (só o desenho e o som; quem mata é ele)
     const c = r.c, [x, y, z] = noCaminho(c, 0), [fimX, fimY] = noCaminho(c, c.tempo);
     bombas.push({ c, x, y, z, fimX, fimY, t: 0, pedaco: 0, caiu: false, parou: false, espera: 0, gira: 0, lado: r.lado, copia: true });
@@ -311,7 +312,7 @@ function claroesDosAmigos() {   // depois do meu (armas.js desenharClarao)
   if (!juntos.ativo) return;
   for (const o of Object.values(juntos.outros)) {
     if (!(o.clarao > 0) || o.saiu) continue;
-    comoOutro(o, () => { const meu = clarao; clarao = o.clarao; fogoDaBoca(); o.clarao = clarao; clarao = meu; });
+    comoOutro(o, () => { const meu = clarao; clarao = o.clarao; fogoDaBoca(o.quem === 'lucca' ? o.prop || null : undefined); o.clarao = clarao; clarao = meu; });
   }
 }
 // lança-chamas dos amigos: os pedaços do jato deles, cada um com o seu desenho (lancachamas.js)

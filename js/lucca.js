@@ -15,7 +15,8 @@ const LUCCA = {
           largura: 0.07, estoura: 0.22, faiscas: 7 },   // estoura = s da explosãozinha azul onde o laser bateu   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
   sentex: { n: 5, tempo: 2, voo: 0.35, longe: 3, raio: 3.6, tamanho: 0.2, depois: 0.35 },   // 5 em 2 s; longe = m do Lucca até cada uma; raio = m que cada explosão pega
 };
-const lucca = { laser: true, drone: null, raios: [], sangue: [], sentex: [], fim: null, img: null, propulsor: null, mira: null, miraT: 0, tiroT: 0 };
+const lucca = { laser: true, drone: null, raios: [], sangue: [], sentex: [], fim: null, img: null, propulsor: null, mira: null, miraT: 0, tiroT: 0,
+  nTiro: 0, saidos: [], sentexAmigos: [] };   // saidos = meus tiros recentes (os amigos desenham: juntos.js); sentexAmigos = as sentex de um Lucca amigo (só desenho e som)
 const ehLucca = () => personagem === 'lucca';
 const laserLigado = () => ehLucca() && lucca.laser;
 const luccaTravado = () => !!lucca.fim;
@@ -31,9 +32,14 @@ btLaser.addEventListener('pointerdown', e => {
 });
 // começo de partida (jogo.js trocarPersonagem / recomecar): chavinha ligada, drone ao lado, nada pendente
 function prepararLucca() {
-  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.sentex.length = 0; lucca.fim = null; mostrarChave();
-  if (ehLucca() && !lucca.img) carregar(`assets/lucca/drone.${EXT_DESENHO}`).then(im => { lucca.img = im; }).catch(() => {});
-  if (ehLucca() && !lucca.propulsor) Promise.all([carregar(`assets/lucca/lucca-propulsor.${EXT_DESENHO}`), buscar('assets/lucca/lucca-propulsor.json', 'json')]).then(([img, spr]) => { lucca.propulsor = { img, spr }; }).catch(() => {});
+  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.sentex.length = 0; lucca.sentexAmigos.length = 0; lucca.saidos.length = 0; lucca.fim = null; mostrarChave();
+  if (ehLucca()) pecasDoLucca();
+}
+let pecasPedidas = false;
+function pecasDoLucca() {   // drone e propulsor: pra mim ou pra um amigo que joga de Lucca (juntos.js)
+  if (pecasPedidas) return; pecasPedidas = true;
+  carregar(`assets/lucca/drone.${EXT_DESENHO}`).then(im => { lucca.img = im; }).catch(() => {});
+  Promise.all([carregar(`assets/lucca/lucca-propulsor.${EXT_DESENHO}`), buscar('assets/lucca/lucca-propulsor.json', 'json')]).then(([img, spr]) => { lucca.propulsor = { img, spr }; }).catch(() => { pecasPedidas = false; });
 }
 
 // risco azul do tiro (do braço ou do drone) até o zumbi, ou até o alcance na frente
@@ -54,6 +60,43 @@ function luccaRaio(x0, y0, z0, alvo, forte = false, doDrone = false, aoChegar = 
   // depois, o feixe não vai junto: o ponto de saída fica preso no chão do mapa (r.preso), não nele. Fica preso no 1º desenho depois do tiro.
   if (!doDrone) { lucca.mira = alvo; lucca.miraT = performance.now() / 1000; lucca.tiroT = lucca.miraT; r.braco = true; r.h = raf.agachado ? 0.8 : 1.1; }
   lucca.raios.push(r);
+  if (typeof juntos !== 'undefined' && juntos.ativo) lucca.saidos.push({ n: ++lucca.nTiro, t: performance.now(), d: [cm(x0), cm(y0), cm(z0), cm(x1), cm(y1), cm(r.h || z1), (forte ? 1 : 0) + (doDrone ? 2 : 0)] });
+}
+// MULTIPLAYER (juntos.js): meus tiros dos últimos 0,6 s vão junto com a minha posição (10x por segundo); o amigo desenha os que ainda não viu
+function tirosParaRede() {
+  const agora = performance.now(); while (lucca.saidos.length && agora - lucca.saidos[0].t > 600) lucca.saidos.shift();
+  return lucca.saidos.length ? lucca.saidos.map(s => [s.n, ...s.d]) : null;
+}
+const droneParaRede = () => ehLucca() && lucca.drone && !raf.morto ? [cm(lucca.drone.x), cm(lucca.drone.y), lucca.drone.olha] : null;
+function luccaDoAmigo(o, lz, dr) {   // chegou notícia de um amigo Lucca: tiros novos viram raios aqui (só desenho e som; quem acerta é ele)
+  if (o.quem !== 'lucca') return;
+  pecasDoLucca();
+  if (dr) { if (!o.drone) o.drone = { x: dr[0] / 100, y: dr[1] / 100, t: 0 }; Object.assign(o.drone, { tx: dr[0] / 100, ty: dr[1] / 100, olha: dr[2] || 1 }); } else o.drone = null;
+  if (!lz) return;
+  const maior = Math.max(...lz.map(s => s[0])); if (o.lzN === undefined || maior < o.lzN) o.lzN = maior - lz.length;   // primeira notícia, ou ele recomeçou
+  for (const [n, x0, y0, z0, x1, y1, h, fl] of lz) {
+    if (n <= o.lzN) continue;
+    const r = { x0: x0 / 100, y0: y0 / 100, z0: z0 / 100, x1: x1 / 100, y1: y1 / 100, z1: h / 100, h: h / 100, t: 0, forte: !!(fl & 1), alvo: null, cor: LASER_COR[fl & 1 ? 'laranja' : 'azul'], aoChegar: null, anda: 0, chegouT: null, copia: true };
+    r.dist = Math.max(0.1, Math.hypot(r.x1 - r.x0, r.y1 - r.y0));
+    if (!(fl & 2)) { r.braco = true; r.de = o; o.mira = { x: r.x1, y: r.y1 }; o.miraT = o.tiroT = performance.now() / 1000; }
+    lucca.raios.push(r);
+    if (Math.hypot(r.x0 - raf.x, r.y0 - raf.y) < 18) somLaser(r.forte);
+  }
+  o.lzN = maior;
+}
+// sentex de um amigo Lucca (recado 'SX', juntos.js): caem em volta dele e explodem juntas (só o desenho e o som)
+function sentexDoAmigo(r) {
+  const S = LUCCA.sentex;
+  for (const [x, y, sai] of r.s) lucca.sentexAmigos.push({ x: x / 100, y: y / 100, sai: sai / 100, t: -1, x0: r.dx / 100, y0: r.dy / 100, espera: 0 });
+}
+function atualizarSentexAmigos(dt) {
+  const S = LUCCA.sentex, L = lucca.sentexAmigos; if (!L.length) return;
+  for (const s of L) {
+    s.espera += dt;
+    if (s.t < 0 && s.espera >= s.sai) { s.t = 0; tocarSom('vento', 0.5, s, 1.6); }
+    else if (s.t >= 0) { const antes = s.t; s.t += dt; if (antes < S.voo && s.t >= S.voo) tocarSom('chute', 0.4, s, 1.8); }
+  }
+  if (L[0].espera >= S.tempo + S.depois) { for (const s of L) explodirGranada({ x: s.x, y: s.y, copia: true }, { raio: S.raio }); L.length = 0; }
 }
 // zumbi morto pelo ESPECIAL (Carlos 22/12): quando o laser chega, ele vira na hora uma SILHUETA DE SANGUE brilhando e explode em sangue pra todo lado
 // (não sobra corpo). Até o laser chegar, continua em pé do jeito que estava (f0 = o desenho dele antes do tiro). espera = s até o laser chegar.
@@ -79,6 +122,9 @@ function atualizarLucca(dt) {
   for (let i = lucca.sangue.length - 1; i >= 0; i--) { const s = lucca.sangue[i]; s.t += dt;
     if (s.t >= 0 && !s.chao) { s.chao = true; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.random(); sangrar(s.x, s.y, Math.cos(a), Math.sin(a), true); } }   // sangue no chão em volta
     if (s.t > SANGUE.dura) lucca.sangue.splice(i, 1); }
+  atualizarSentexAmigos(dt);
+  if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou
+    const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
   if (!ehLucca() || !jogando) return;
   atualizarDrone(dt); atualizarSentex(dt);
   if (lucca.drone && !raf.morto) zumbidoDrone(LUCCA.drone.zumbido);
@@ -102,9 +148,10 @@ function atualizarDrone(dt) {
   luccaRaio(d.x, d.y, D.altura, alvo, false, true, () => { if (alvo.estado !== 'morto') golpearZumbis(0, 0, alvo, { ...ARMAS.laser, alcance: 99, drone: true }); }); somLaser();
 }
 
-// ESPECIAL (especial.js): tiros 3x mais rápidos, sozinho no zumbi mais perto (dá pra andar 2x mais rápido atirando)
+// ESPECIAL (especial.js): tiros 3x mais rápidos, sozinho no zumbi mais perto; dá pra andar 1,6x mais rápido ATIRANDO (folha andando-laser, Carlos 22/12)
 function luccaEspecial(A, dt) {
   const K = ESP_CFG.lucca, L = ARMAS.laser, cada = L.tempo / K.ritmo;
+  const m = lucca.mira; if (raf.andando && m && m.estado !== 'morto' && performance.now() / 1000 - lucca.miraT < 0.5) virarPro(m);   // andando atirando: o corpo fica virado pro zumbi (as pernas andam)
   if (A.g >= A.prox) {
     const z = alvoDoTiro(L.alcance);
     if (z) {
@@ -134,6 +181,7 @@ function comecarSentex() {
     lucca.sentex.push({ x: raf.x + Math.cos(a) * r, y: raf.y + Math.sin(a) * r, sai: i * S.tempo / S.n, t: -1, x0: 0, y0: 0 });
   }
   raf.soco = null; raf.chute = null; popups.push({ x: raf.x, y: raf.y, txt: 'SENTEX!', t: -0.6, cor: '#5ae8ff' });
+  const d = lucca.drone || raf; avisarMundo({ t: 'SX', dx: cm(d.x), dy: cm(d.y), s: lucca.sentex.map(s => [cm(s.x), cm(s.y), cm(s.sai)]) });   // os amigos veem elas caírem e explodirem
 }
 function atualizarSentex(dt) {
   const F = lucca.fim; if (!F) return;
@@ -155,23 +203,37 @@ function atualizarSentex(dt) {
 // preso no ENCAIXE do antebraço (medido em cada quadro das folhas atirando-laser*: 'encaixe' no .json, então vai junto com o braço)
 // e girado até o zumbi, em qualquer ângulo. Encurta quando aponta pra câmera ou pra longe dela (perspectiva).
 let PERSP_MAX = 0;
+// folhas com o braço esticado e o encaixe medido: atirando-laser* (parado) e andando-laser* (andando atirando no especial)
+const folhaDoLaser = n => !!n && (n.startsWith('atirando-laser') || n.startsWith('andando-laser'));
 function propulsorDoLucca() {
-  const L = lucca.propulsor, S = FOL[raf.folha] && FOL[raf.folha].spr, T = raf.tela;
-  if (!ehLucca() || !L || !S || !S.encaixe || !T || !raf.folha.startsWith('atirando-laser')) return null;
-  const E = S.encaixe[raf.linha], [ex, ey] = E[raf.quadro] || E[0], mx = T.fx + (ex - S.pe[0]) * T.k * (T.esp ? -1 : 1), my = T.fy + (ey - S.pe[1]) * T.k;   // encaixe na tela
-  const agora = performance.now() / 1000, z = lucca.mira && agora - lucca.miraT < 0.8 ? lucca.mira : null, h = raf.agachado ? 0.8 : 1.1;   // continua mirando nele até o laser chegar, mesmo se o tiro já matou
+  const nf = raf.folhaReal || raf.folha; if (!ehLucca() || !FOL[nf]) return null;   // folhaReal: com o -esq (a folha que está desenhada de verdade)
+  return propulsorCom({ S: FOL[nf].spr, nome: nf, linha: raf.linha, quadro: raf.quadro, T: raf.tela, x: raf.x, y: raf.y, agachado: raf.agachado, mira: lucca.mira, miraT: lucca.miraT, tiroT: lucca.tiroT, frente: frenteDoRafael });
+}
+// o mesmo propulsor num amigo que joga de Lucca (jogo.js, logo depois de desenhar a figura dele); guarda a ponta pro raio dele sair dali
+function propulsorDoAmigo(f, r, k) {
+  const o = f.outro; if (!o || o.quem !== 'lucca' || f.quadro !== o.q) return;
+  const B = propulsorCom({ S: f.spr, nome: o.f, linha: f.linha, quadro: f.quadro, T: { fx: r[0] + f.spr.pe[0] * k, fy: r[1] + f.spr.pe[1] * k, k, esp: f.espelhar }, x: o.x, y: o.y, agachado: !!o.ag, mira: o.mira, miraT: o.miraT || 0, tiroT: o.tiroT || 0, frente: () => comoOutro(o, frenteDoRafael) });
+  o.prop = B ? { ...B, x: o.x, y: o.y } : null; if (B) pintarPropulsor(B, 1);
+}
+function propulsorCom(P) {
+  const L = lucca.propulsor, S = P.S, T = P.T;
+  if (!L || !S || !S.encaixe || !T || !folhaDoLaser(P.nome)) return null;
+  const E = S.encaixe[P.linha], [ex, ey] = E[P.quadro] || E[0], mx = T.fx + (ex - S.pe[0]) * T.k * (T.esp ? -1 : 1), my = T.fy + (ey - S.pe[1]) * T.k;   // encaixe na tela
+  const agora = performance.now() / 1000, z = P.mira && agora - P.miraT < 0.8 ? P.mira : null, h = P.agachado ? 0.8 : 1.1;   // continua mirando nele até o laser chegar, mesmo se o tiro já matou
   let wx, wy, tx, ty;
-  if (z) { wx = z.x - raf.x; wy = z.y - raf.y; [tx, ty] = telaDe(z.x, z.y, h); }   // mira no peito do zumbi
-  else { [wx, wy] = frenteDoRafael(); [tx, ty] = telaDe(raf.x + wx * 10, raf.y + wy * 10, h); }
+  if (z) { wx = z.x - P.x; wy = z.y - P.y; [tx, ty] = telaDe(z.x, z.y, h); }   // mira no peito do zumbi
+  else { [wx, wy] = P.frente(); [tx, ty] = telaDe(P.x + wx * 10, P.y + wy * 10, h); }
   if (!PERSP_MAX) for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180; PERSP_MAX = Math.max(PERSP_MAX, Math.hypot(Math.cos(a) * EX[0] + Math.sin(a) * EY[0], Math.cos(a) * EX[1] + Math.sin(a) * EY[1])); }
   const wd = Math.hypot(wx, wy) || 1, enc = Math.max(0.45, Math.hypot((wx * EX[0] + wy * EY[0]) / wd, (wx * EX[1] + wy * EY[1]) / wd) / PERSP_MAX);
   const a = Math.atan2(ty - my, tx - mx), vira = Math.cos(a) < 0, esc = T.k * L.spr.comprimento_px / (L.spr.ponta[0] - L.spr.pivo[0]);   // apontando pra esquerda: desvira (a parte de cima fica em cima)
-  const recuo = Math.max(0, 1 - (agora - lucca.tiroT) / 0.08) * 0.25 * (L.spr.ponta[0] - L.spr.pivo[0]);   // coice do tiro (px da peça)
+  const recuo = Math.max(0, 1 - (agora - P.tiroT) / 0.08) * 0.25 * (L.spr.ponta[0] - L.spr.pivo[0]);   // coice do tiro (px da peça)
   const d = (L.spr.ponta[0] - L.spr.pivo[0] - recuo) * esc * enc;
   return { mx, my, a, enc, vira, esc, recuo, ponta: [mx + d * Math.cos(a), my + d * Math.sin(a)] };
 }
 function desenharPropulsor(alfa) {   // jogo.js desenharRafael: por cima do corpo
-  const B = propulsorDoLucca(); if (!B) return;
+  const B = propulsorDoLucca(); if (B) pintarPropulsor(B, alfa);
+}
+function pintarPropulsor(B, alfa) {
   const L = lucca.propulsor;
   ctx.save(); ctx.globalAlpha = alfa; ctx.translate(B.mx, B.my); ctx.rotate(B.a); ctx.scale(B.esc * B.enc, B.esc * (B.vira ? -1 : 1)); ctx.translate(-B.recuo, 0);
   ctx.drawImage(L.img, -L.spr.pivo[0], -L.spr.pivo[1]); ctx.restore();
@@ -226,9 +288,9 @@ function desenharLucca() {
   for (const r of lucca.raios) {
     const R = LUCCA.raio, frente = Math.min(r.dist, r.anda), tras = Math.max(0, frente - R.rastro * (r.forte ? 1.4 : 1)), chegou = r.chegouT !== null, pos = chegou ? r.t - r.chegouT : 0;   // o raio andando: da cauda até a ponta
     if (r.braco && !r.preso) {   // prende a saída na ponta do propulsor (do jeito que está desenhado agora), presa ao mapa
-      const B = propulsorDoLucca(), [px, py] = telaDe(raf.x, raf.y);
-      if (B) r.preso = { x: raf.x, y: raf.y, ox: B.ponta[0] - px, oy: B.ponta[1] - py };
-      else if (r.t > 0.05) { const [qx, qy] = telaDe(r.x0, r.y0, r.z0); r.preso = { x: raf.x, y: raf.y, ox: qx - px, oy: qy - py }; }   // sem a pose do tiro (andando no especial): da mão
+      const quem = r.de || raf, B = r.de ? r.de.prop : propulsorDoLucca(), [px, py] = telaDe(B && r.de ? B.x : quem.x, B && r.de ? B.y : quem.y);
+      if (B) r.preso = { x: r.de ? B.x : raf.x, y: r.de ? B.y : raf.y, ox: B.ponta[0] - px, oy: B.ponta[1] - py };
+      else if (r.t > 0.05) { const [qx, qy] = telaDe(r.x0, r.y0, r.z0); r.preso = { x: quem.x, y: quem.y, ox: qx - px, oy: qy - py }; }   // sem a pose do tiro (andando no especial): da mão
       else continue;
     }
     const [ax, ay] = r.preso ? (([px, py]) => [px + r.preso.ox, py + r.preso.oy])(telaDe(r.preso.x, r.preso.y)) : telaDe(r.x0, r.y0, r.z0);
@@ -244,9 +306,9 @@ function desenharLucca() {
     ctx.globalAlpha = a; ctx.fillStyle = r.cor.miolo; ctx.beginPath(); ctx.arc(x1, y1, w * 0.9, 0, Math.PI * 2); ctx.fill();   // a ponta do raio
   }
   ctx.restore(); ctx.globalAlpha = 1;
-  if (!ehLucca() || !jogando) return;
+  if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone && !o.saiu && o.s === 0) desenharDrone(o.drone);   // drone do amigo Lucca
   const S = LUCCA.sentex;
-  for (const s of lucca.sentex) {
+  for (const s of [...lucca.sentexAmigos, ...(ehLucca() && jogando ? lucca.sentex : [])]) {
     if (s.t < 0) continue;
     const u = Math.min(1, s.t / S.voo), x = s.x0 + (s.x - s.x0) * u, y = s.y0 + (s.y - s.y0) * u, z = (1 - u) * LUCCA.drone.altura + Math.sin(u * Math.PI) * 0.8;
     const [sx, sy] = telaDe(x, y), [px, py] = telaDe(x, y, z), r = S.tamanho * ppm;
@@ -256,9 +318,10 @@ function desenharLucca() {
     ctx.fillStyle = pisca ? '#ff3a2a' : '#5ae8ff'; ctx.beginPath(); ctx.arc(px, py - r * 0.15, r * 0.3, 0, Math.PI * 2); ctx.fill();
     if (u >= 1) { ctx.strokeStyle = pisca ? '#ff3b2a88' : '#ff3b2a33'; ctx.lineWidth = 0.05 * ppm; caminhoDoCirculo(s.x, s.y, S.raio); ctx.stroke(); }   // o alcance no chão
   }
-  if (raf.morto) return;
-  const d = lucca.drone; if (!d) return;
-  const D = LUCCA.drone, [sx, sy] = telaDe(d.x, d.y), [x, y] = telaDe(d.x, d.y, D.altura + Math.sin(d.t * 3) * D.balanca), h = D.tamanho * ppm;
+  if (ehLucca() && jogando && !raf.morto && lucca.drone) desenharDrone(lucca.drone);
+}
+function desenharDrone(d) {
+  const ppm = C.px_por_metro, D = LUCCA.drone, [sx, sy] = telaDe(d.x, d.y), [x, y] = telaDe(d.x, d.y, D.altura + Math.sin(d.t * 3) * D.balanca), h = D.tamanho * ppm;
   ctx.globalAlpha = 0.25; ctx.fillStyle = '#000'; ctx.beginPath(); ctx.ellipse(sx, sy, h * 0.45, h * 0.2, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;   // sombra no chão
   if (lucca.img) {
     const w = h * lucca.img.width / lucca.img.height;

@@ -186,14 +186,17 @@ function desenharClarao() {
   ctx.globalAlpha = 1;
   fogoDaBoca(); claroesDosAmigos();   // o meu e o dos amigos (juntos.js)
 }
-function fogoDaBoca() {
+function fogoDaBoca(prop) {   // prop = propulsor do Lucca de um amigo (juntos.js); o meu vem de propulsorDoLucca
   const dt = 1 / 60, ppm = C.px_por_metro;
   if (clarao <= 0) return;
-  const A = armaNaMao(), grande = !!A.leque, [bx, by, bz] = bocaDaArma(A), [fx, fy] = frenteDoRafael(), [x, y] = telaDe(bx, by, bz);
+  const A = armaNaMao(), grande = !!A.leque, [bx, by, bz] = bocaDaArma(A), [fx, fy] = frenteDoRafael(); let [x, y] = telaDe(bx, by, bz);
   const azul = !!A.laser, kz = azul ? (esp.ativo && esp.ativo.quem === 'lucca' ? ESP_CFG.lucca.fogo : 1) : 1;   // laser do Lucca: fogo azul; no especial maior e mais comprido (Carlos 22/12)
   if (!azul && clarao >= TIRO.clarao * (grande ? 1.6 : 1) - dt / 2) for (let i = 0; i < (grande ? 5 : 2); i++) fumacasTiro.push({ x: bx, y: by, z: bz, vx: fx * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), vy: fy * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), t: 0, vida: sorteio(0.5, 0.9) });
   clarao -= dt;
-  const [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x), L = (grande ? 0.95 : 0.5) * kz * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * kz * ppm;
+  let [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x);
+  const B = azul && (prop !== undefined ? prop : propulsorDoLucca());   // Carlos 22/12: o clarão do laser nasce COLADO na ponta do propulsor, na linha dele (o raio sai daí)
+  if (B) { [x, y] = B.ponta; ang = B.a; }
+  const L = (grande ? 0.95 : 0.5) * kz * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * kz * ppm;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
   if (azul && kz > 1) { g.addColorStop(0, '#fff6e0'); g.addColorStop(0.25, '#ffa030ee'); g.addColorStop(0.6, '#ff5a0a99'); g.addColorStop(1, '#ff300000'); }   // especial do Lucca: fogo laranja (Carlos 22/12)
