@@ -389,7 +389,7 @@ function atacar() {
 function investir(dt) {
   const S = raf.soco, z = S.alvo, dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy), falta = d - distGolpe(z);
   if (falta <= 0.03) { S.indo = false; return; }
-  const v = Math.min((raf.agachado ? ZCFG.investidaAgachado : ZCFG.investida) * dt, 0.25, falta);   // 0,25 m por quadro no máximo: não atravessa parede
+  const v = Math.min((raf.agachado ? ZCFG.investidaAgachado : ZCFG.investida) * (furia() ? ESP_CFG.leo.vel : 1) * dt, 0.25, falta);   // 0,25 m por quadro no máximo: não atravessa parede
   const ax = raf.x, ay = raf.y;
   raf.x += dx / d * v; raf.y += dy / d * v; resolver(raf); empurrarRafael();
   raf.dist += Math.hypot(raf.x - ax, raf.y - ay);
@@ -535,7 +535,7 @@ function quadro(t) {
     let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
-    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : 1);   // Tornado (especial.js): mais rápido girando
+    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : 1);   // Tornado e Fúria (especial.js): mais rápido
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
     const andou = Math.hypot(raf.x - ax, raf.y - ay);
@@ -567,7 +567,7 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) investir(dt);
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
-    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi(); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
+    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
     if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
     else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const [fx, fy] = frenteDoRafael(); golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);
