@@ -136,7 +136,7 @@ function explosaoNosAmigos(z, raio, tira, exceto) {
   for (const o of outrosVivos()) if (o !== juntos.alvo && o.uid !== exceto && Math.hypot(o.x - z.x, o.y - z.y) <= raio) enviarRecado(o.uid, { t: 'a', x: cm(z.x), y: cm(z.y), tipo: z.tipo, tira, forte: 1 });
   if (juntos.alvo && juntos.estado === 0 && Math.hypot(juntos.salvo.x - z.x, juntos.salvo.y - z.y) <= raio) juntos.minhaExplosao = { z, tira };
 }
-const TIPOS_Z = Object.keys(ZTIPOS), ESTADOS_Z = ['dormindo', 'acordando', 'cacando', 'parado', 'chegando', 'arrancando', 'entrando', 'furioso', 'jogando', 'morto'];
+const TIPOS_Z = Object.keys(ZTIPOS), ESTADOS_Z = ['dormindo', 'acordando', 'cacando', 'parado', 'chegando', 'arrancando', 'entrando', 'furioso', 'jogando', 'morto', 'saindo'];
 let NOMES_FOLHA = null, IMG_NOME = new Map();
 function nomesDasFolhas() {   // mesma lista nos dois lados: todas as folhas de zumbi que existem no jogo
   if (!NOMES_FOLHA) NOMES_FOLHA = [...new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima]).filter(Boolean))].sort();
@@ -153,7 +153,7 @@ function enviarZumbis(comFila) {
   nomesDasFolhas();
   const lista = [];
   for (const z of zumbis) { if (!z.id) { z.id = ++juntos.proxId; juntos.porId.set(z.id, z); } lista.push(codificarZumbi(z)); }
-  const est = { z: lista, n: onda.n, c: onda.comecou ? 1 : 0, t: Math.ceil(Math.max(0, onda.t)), b: BAR.map(b => b.feitas) };
+  const est = { z: lista, n: onda.n, c: onda.comecou ? 1 : 0, p: onda.parte2 ? 1 : 0, t: Math.ceil(Math.max(0, onda.t)), b: BAR.map(b => b.feitas) };
   if (comFila || ++juntos.nZ % JUNTOS.filaCada === 0) est.f = onda.fila.map(f => [TIPOS_Z.indexOf(f.tipo), Math.round(Math.max(0, f.t - onda.tempo) * 10), BAR.indexOf(f.b), f.correndo ? 1 : 0, Math.round((f.dano || 0) * 100)]);   // quem ainda vai chegar (pra quem assumir)
   return rede.f.set(R(caminhoSala('est')), est).catch(() => {});
 }
@@ -172,6 +172,7 @@ function aplicarEstado(est) {
     z.fig = a[10] >= 0 ? { nome: N[a[10]], quadro: a[11], linha: a[12], espelhar: !!a[13], escala: a[14] / 100, alfa: a[15] / 100, pisca: a[16] / 100, sobe: a[17] / 100, corpo: a[18] >= 0 ? { nome: N[a[18]], alfa: a[19] / 100 } : null, golpe: a[20] ? a[20] / 100 : 0 } : null;
   }
   for (let i = zumbis.length - 1; i >= 0; i--) { const z = zumbis[i]; if (!vistos.has(z.id) && !(z.local > agora)) { zumbis.splice(i, 1); juntos.porId.delete(z.id); } }
+  onda.parte2 = !!est.p;   // onda 9: já está na 2ª parte (se eu assumir, não solta as grávidas de novo)
   if (est.n !== onda.n) { onda.n = est.n; sortearKits(onda.n, 20); }
   const comecou = !!est.c; if (comecou && !onda.comecou) { if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); }
   onda.comecou = comecou; onda.t = est.t;
@@ -362,12 +363,7 @@ function trocarDono(novo) {
 function virarDono() {
   const est = juntos.ultimoEst || {};
   for (const z of zumbis) {
-    z.local = 0; z.fig = null; z.tx = undefined; z.acao = null; z.quadro = 0; z.ultimo = null; z.nasceu = 1.5; z.dist = z.dist || 0;
-    if (z.estado === 'morto') { z.t = 99; continue; }
-    z.t = 0;
-    if (z.estado === 'jogando' || (z.estado === 'furioso' && !z.correndo)) Object.assign(z, { estado: 'cacando', incha: null, pisca: 0 });
-    else if (z.estado === 'furioso') Object.assign(z, { t: POD.explode.raiva, incha: null });
-    if (z.estado === 'arrancando' || z.estado === 'entrando') z.estado = 'parado';
+    retomarZumbi(z);
     juntos.proxId = Math.max(juntos.proxId, z.id || 0);
   }
   if (est.n) {

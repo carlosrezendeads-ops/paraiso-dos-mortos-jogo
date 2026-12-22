@@ -72,9 +72,9 @@ function atualizarBau(dt) {
   else if (C2.bau && antes < BAU.chute * BAU.abreEm && C2.t >= BAU.chute * BAU.abreEm) {   // a bota bateu: a tampa abre
     C2.bau.aberto = true; tocarSom('chute', 1); tremor = Math.max(tremor, 0.15);
     if (C2.bau.sorteio) { moedas -= SORTEIO.preco; elMoedas.textContent = moedas; C2.bau.itens = []; C2.bau.roda = { t: 0, prox: SORTEIO.sobe, k: Math.floor(Math.random() * SORTEIO.itens.length), trocou: 0 }; }
-    else { avisarMundo({ t: 'ba', id: C2.bau.id }); presenteNaCaixa(C2.bau); popups.push({ x: C2.bau.x, y: C2.bau.y, txt: 'toque na caixa', t: -0.6, cor: '#ffe28a' }); }   // abriu pra todos; a arma do personagem (passivas.js)   // abriu pra todos
+    else { avisarMundo({ t: 'ba', id: C2.bau.id }); presenteNaCaixa(C2.bau); C2.mostrar = true; }   // abriu pra todos; a arma do personagem (passivas.js); Carlos 21/12: chutou, já mostra o que tem dentro (fecha no X)
   }
-  if (C2.t >= BAU.chute) raf.chute = null;
+  if (C2.t >= BAU.chute) { raf.chute = null; if (C2.mostrar && !raf.morto) abrirPainelBau(C2.bau); }
 }
 // chute num zumbi baixinho (bebê, Carlos 14/12): a mesma pose de chutar a caixa
 function chutarZumbi(z) {

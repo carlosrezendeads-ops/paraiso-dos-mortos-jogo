@@ -1,0 +1,15 @@
+{
+ "fonte": "imagens/2026-12-21-sprite-zumbi-esqueleto-arrastando-morrendo-v1.png",
+ "altura_parado": 272,
+ "escala_usada": 0.6031042128603105,
+ "quadro": [
+  181,
+  196
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  90.5,
+  193.58758314855876
+ ]
+}

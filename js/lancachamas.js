@@ -9,7 +9,9 @@
 const LANCA = {
   gasta: 1,            // gás por segundo de fogo: o tanque (ARMAS.lanca.municao) dá 30 s de fogo sem parar; soltou o botão, para de gastar (Carlos 16/12)
   largura: 0.75,       // m: meio-largura do jato que pega zumbi (no fim; no começo é mais fino)
-  queima: { gordo: 1.5, outro: 0.5 },   // s de fogo até morrer: Roberto 1,5 s, os outros meio segundo (Carlos 16/12)
+  queima: { gordo: 1.0, outro: 0.3 },   // s de fogo até morrer (Carlos 21/12: mais rápido; era Roberto 1,5 s e os outros 0,5 s)
+  cone: 0.924,         // Carlos 21/12: só tem 8 poses; o jato vira até 22,5° (cos 22,5° = 0,924) pro zumbi mais perto entre uma direção e outra
+  abre: 0.45,          // Carlos 21/12: o jato pega também quem está entre uma direção e outra (8 poses: cada uma cobre 45°, ±22,5° = tan 0,41)
   sorte: 0.15, maximo: 2,   // roleta da Cacau Show: caiu no lança-chamas, só vale com essa sorte (~2% por giro), e no máximo 2 por jogo (Carlos: muita sorte, 1 ou 2 no jogo)
   chefe: 0.25,         // s entre um dano e outro no chefão
   acende: 0.06, apaga: 0.05,   // s do jato crescendo e sumindo (Carlos: as trocas têm que ser muito rápidas)
@@ -42,7 +44,7 @@ function atualizarFogo(dt, apertado) {
   fogo.ligado = quer && balas.lanca > 0;
   fogo.forca = Math.max(0, Math.min(1, fogo.forca + (fogo.ligado ? dt / LANCA.acende : -dt / LANCA.apaga)));
   somFogo(Math.max(fogo.forca, fogoDosAmigos()));   // ronco do fogo (sons.js), o meu ou o de um amigo perto
-  if (!fogo.forca) return;
+  if (!fogo.forca) { fogo.mira = null; return; }
   fogo.t += dt;
   if (fogo.ligado) {
     const antes = Math.ceil(100 * balas.lanca / A.municao); balas.lanca = Math.max(0, balas.lanca - LANCA.gasta * dt);
@@ -51,7 +53,9 @@ function atualizarFogo(dt, apertado) {
     raf.guarda = CFG.guarda;
   }
   // até onde vai: o alcance, ou até a primeira parede
-  const [fx, fy] = frenteDoRafael(); let L = A.alcance * fogo.forca;
+  const [mx, my] = miraDoFogo(), k = fogo.mira ? Math.min(1, dt * 15) : 1, ax = fogo.mira ? fogo.mira[0] + (mx - fogo.mira[0]) * k : mx, ay = fogo.mira ? fogo.mira[1] + (my - fogo.mira[1]) * k : my, am = Math.hypot(ax, ay) || 1;
+  fogo.mira = [ax / am, ay / am];   // vira suave (não pula de um zumbi pro outro)
+  const [fx, fy] = fogo.mira; let L = A.alcance * fogo.forca;
   if (!linhaLivre(raf.x, raf.y, raf.x + fx * L, raf.y + fy * L)) { let a = 0, b = L; for (let i = 0; i < 6; i++) { const m = (a + b) / 2; if (linhaLivre(raf.x, raf.y, raf.x + fx * m, raf.y + fy * m)) a = m; else b = m; } L = a; }
   fogo.alcance = L;
   if (!fogo.ligado) return;
@@ -60,7 +64,7 @@ function atualizarFogo(dt, apertado) {
     if (!apanhavel(z)) continue;
     const dx = z.x - raf.x, dy = z.y - raf.y, ao = dx * fx + dy * fy, lado = Math.abs(dx * fy - dy * fx);
     const alc = A.alcance * fogo.forca;   // Carlos 19/12: o alcance desenhado para na cerca, mas o fogo pega quem está grudado nela (arrancando tábua), como o tiro
-    if (ao < 0 || ao > (ao <= L + ZCFG.raio ? L + ZCFG.raio : linhaLivre(raf.x, raf.y, z.x, z.y) ? alc + ZCFG.raio : -1) || lado > LANCA.largura * (0.4 + 0.6 * ao / A.alcance) + ZCFG.raio) { z.calor = Math.max(0, (z.calor || 0) - dt); continue; }
+    if (ao < 0 || ao > (ao <= L + ZCFG.raio ? L + ZCFG.raio : linhaLivre(raf.x, raf.y, z.x, z.y) ? alc + ZCFG.raio : -1) || lado > Math.max(LANCA.largura * (0.4 + 0.6 * ao / A.alcance), ao * LANCA.abre) + ZCFG.raio) { z.calor = Math.max(0, (z.calor || 0) - dt); continue; }
     if (ZTIPOS[z.tipo].chefe) { if (fogo.chefe <= 0) queimarChefe(z, A); continue; }
     if (surtando(z)) { queimarZumbi(z); continue; }   // Roberto surtado: pegou o fogo, morre na hora (Carlos 17/12)
     z.calor = (z.calor || 0) + dt;
@@ -86,12 +90,24 @@ function quadroQueimado(t) {
   const k = M.tempos.findIndex(x => t < x); return k < 0 ? 7 : 2 + k;
 }
 
+// pra onde o jato vai: a frente da pose (8 direções) ou, se tiver zumbi a até 22,5° dela, direto nele (Carlos 21/12: entre uma direção e outra não acertava)
+function miraDoFogo() {
+  const [fx, fy] = frenteDoRafael(); let melhor = null, dm = ARMAS.lanca.alcance + ZCFG.raio;
+  for (const z of zumbis) {
+    if (!apanhavel(z)) continue;
+    const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy);
+    if (d < 0.05 || d > dm || (dx * fx + dy * fy) / d < LANCA.cone || !linhaLivre(raf.x, raf.y, z.x, z.y)) continue;
+    melhor = [dx / d, dy / d]; dm = d;
+  }
+  return melhor || [fx, fy];
+}
+
 // o jato (Carlos 16/12): nasce um pouco À FRENTE do bico (LANCA.adiante) e vai em pedaços de LANCA.pedaco m, cada um na fila de desenho
 // (jogo.js) com a profundidade do seu ponto: prédio, poste ou zumbi na frente cobre o fogo, e o fogo cobre o que está atrás dele.
 // Somado por cima (o preto da imagem some). Na boca, o estouro de fogo pintado (fogo-boca), no 1º pedaço.
 function pedacosDoFogo() {
   fogo.geo = null; fogo.sobGP = fogo.sobPosto = false; if (!FOGO || !fogo.forca || fogo.alcance < 0.2) return [];
-  const A = ARMAS.lanca, S = FOGO.spr, [fx, fy] = frenteDoRafael(), [bx, by, bz] = bocaDaArma(A), costas = raf.dir >= 3;   // de costas: o bico fica atrás do corpo
+  const A = ARMAS.lanca, S = FOGO.spr, [fx, fy] = fogo.mira || frenteDoRafael(), [bx, by, bz] = bocaDaArma(A), costas = raf.dir >= 3;   // de costas: o bico fica atrás do corpo
   const ini = (costas ? 0.55 : 0) + LANCA.adiante, cheio = Math.max(ini + 0.5, A.alcance * fogo.forca), fim = Math.min(cheio, fogo.alcance);
   if (fim <= ini + 0.05) return [];
   const [ox, oy] = LANCA.bico[`${Math.round(fx)},${Math.round(fy)}`] || [0, 0];

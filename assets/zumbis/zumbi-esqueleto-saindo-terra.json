@@ -1,0 +1,15 @@
+{
+ "fonte": "imagens/2026-12-21-sprite-zumbi-esqueleto-saindo-terra-v1.png",
+ "altura_parado": 272,
+ "escala_usada": 0.6031042128603105,
+ "quadro": [
+  179,
+  277
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  89.5,
+  274.58758314855874
+ ]
+}
