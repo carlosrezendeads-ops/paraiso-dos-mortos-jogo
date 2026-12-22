@@ -1,7 +1,7 @@
 // Paraíso dos Mortos — LUCCA, o menino ciborgue (Carlos 22/12).
 // LASER no braço robô (ARMAS.laser, zumbis.js): não gasta munição, mata igual a pistola do Carlos e acerta de longe.
 // CHAVINHA (#btLaser): ligada = sem arma na mão ele atira o laser; desligada = soca. Toda partida começa ligada.
-// DRONE: segue o Lucca com um leve atraso e NÃO atira (Carlos 22/12, equilíbrio): só solta as 5 sentex no fim do especial.
+// DRONE: segue o Lucca com um leve atraso e, a cada 2 s, atira sozinho no zumbi mais perto; no especial NÃO atira (Carlos 22/12) e no fim solta as 5 sentex.
 // ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 10 s com o laser 3x mais rápido, 70% de chance de matar na hora,
 // fogo azul maior e mais comprido, zumbi atingido explode em sangue e o Lucca anda 2x mais rápido.
 // No fim, o Lucca fica TRAVADO e o drone joga 5 SENTEX em volta dele, uma por vez, todas no chão em 2 s; aí explodem juntas
@@ -10,7 +10,7 @@
 'use strict';
 
 const LUCCA = {
-  drone: { atira: false, zumbido: 0.035, cada: 2, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
+  drone: { zumbido: 0.035, cada: 2, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
   raio: { vel: 32, rastro: 0.5, some: 0.05,   // Carlos 22/12: uma BARRA de luz de ~50 cm que viaja até o zumbi (igual o tiro do drone)
           largura: 0.07, estoura: 0.22, faiscas: 7 },   // estoura = s da explosãozinha azul onde o laser bateu   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
   sentex: { n: 5, tempo: 2, voo: 0.35, longe: 3, raio: 3.6, tamanho: 0.2, depois: 0.35 },   // 5 em 2 s; longe = m do Lucca até cada uma; raio = m que cada explosão pega
@@ -88,7 +88,8 @@ function atualizarDrone(dt) {
   const alvoX = raf.x - fx * D.atras + fy * D.lado, alvoY = raf.y - fy * D.atras - fx * D.lado;   // atrás e de lado
   const d = lucca.drone || (lucca.drone = { x: alvoX, y: alvoY, prox: D.cada, t: 0, olha: 1 });
   const k = 1 - Math.exp(-D.segue * dt); d.x += (alvoX - d.x) * k; d.y += (alvoY - d.y) * k; d.t += dt;
-  if (!D.atira || raf.morto || lucca.fim || pausado()) return;   // atira = false: o drone só acompanha
+  if (raf.morto || lucca.fim || pausado()) return;
+  if (sobrecarga()) { d.prox = Math.max(d.prox, 0.5); return; }   // especial: o drone espera (volta a atirar logo depois)
   if ((d.prox -= dt) > 0) return;
   let alvo = null, melhor = D.alcance;   // o zumbi mais perto do Lucca que o drone enxerga
   for (const z of zumbis) {
@@ -97,7 +98,7 @@ function atualizarDrone(dt) {
     if (dz < melhor && linhaLivre(d.x, d.y, z.x, z.y)) { melhor = dz; alvo = z; }
   }
   if (!alvo) { d.prox = 0.25; return; }   // ninguém perto: olha de novo logo
-  d.prox = D.cada / (sobrecarga() ? 2 : 1); d.olha = alvo.x - d.x >= 0 ? 1 : -1;
+  d.prox = D.cada; d.olha = alvo.x - d.x >= 0 ? 1 : -1;
   luccaRaio(d.x, d.y, D.altura, alvo, false, true, () => { if (alvo.estado !== 'morto') golpearZumbis(0, 0, alvo, { ...ARMAS.laser, alcance: 99, drone: true }); }); somLaser();
 }
 

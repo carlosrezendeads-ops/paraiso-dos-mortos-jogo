@@ -17,7 +17,7 @@ const ESP_CFG = {
   rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
   carlos: { dura: 10, cada: 1 / 3 / 1.2,   // s entre tiros (Carlos 21/12: +20%, 3,6 tiros/s)
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
-  lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 2, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 2x, fogo 2x maior; no fim as 5 sentex
+  lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 1.6, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 1,6x (era 2x: rápido demais), fogo 2x maior; no fim as 5 sentex
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#ff9a2a' },
 };
 const esp = { carga: 0, ativo: null };   // ativo = { quem, t, ... }

@@ -27,7 +27,7 @@ const PASSIVAS = {
   // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser mata igual a pistola do Carlos;
   // velocidade 76 = corre 0,75% por ponto acima de 65; resistência 80 = cansa como o Carlos
   lucca: { forca: 46, velocidade: 76, resistencia: 80,
-    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e guarda as bombas pro fim do especial'],
+    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho a cada 2 segundos'],
     especial: { nome: 'SOBRECARGA', texto: 'O braço robô esquenta e o laser dispara 3 vezes mais rápido: zumbi atingido vira chuva de sangue. No fim, o drone solta 5 bombas em volta do Lucca e manda tudo pelos ares.' },
     golpe: { laser: { chance: 0.25, mata: true, tiros: { gordo: 4, outro: 2 } } }, bracos: 1.2, corrida: 1.08, cansaco: 0.875 },
 };
