@@ -11,8 +11,8 @@ const PASSIVAS = {
   // velocidade = corrida, 0,75% a cada ponto acima de 65 (a mesma conta que já dava o Carlos 85 = +15% e o Léo 45 = -15%);
   // resistência = cansa menos correndo, na proporção da barra antiga 70 (68 -> 70/68 = cansa mais; 80 -> 70/80)
   rafael: { forca: 75, velocidade: 74, resistencia: 68,   // barras da tela de escolha (0 a 100)
-    lista: ['Mestre do cano: bate mais forte e às vezes derruba o zumbi de uma vez só', 'O cano dele aguenta o dobro de pancada'],   // Carlos 18/12: só o mais importante
-    especial: { nome: 'TORNADO', texto: 'Segura o cano feito taco de beisebol e sai girando igual pião desgovernado. Zumbi que chega perto sai voando… e ainda leva o vizinho de carona.' },
+    lista: ['Braço pesado: com barra de ferro ou taco, bate mais forte e às vezes derruba o zumbi de uma vez só', 'Barra de ferro e taco duram o dobro na mão dele'],   // Carlos 18/12: só o mais importante; 21/12: sem duplo sentido
+    especial: { nome: 'TORNADO', texto: 'Vira um furacão de ferro e roda sem parar no meio da zumbizada. Quem chegar perto sai voando longe e ainda derruba os outros pelo caminho.' },
     golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 1.03 },   // resistência 68 (Carlos 16/12): 70/68
   carlos: { forca: 73, velocidade: 88, resistencia: 80,
     lista: ['Bom de mira: a pistola dele derruba zumbi bem mais rápido', 'De vez em quando acerta aquele tiro certeiro que resolve na hora'],

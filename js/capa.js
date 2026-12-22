@@ -48,7 +48,7 @@ function abrirCapa(aoJogar) {
     const P = PASSIVAS[quem]; $('fNome').textContent = NOMES[quem];
     $('fBarras').innerHTML = [['FORÇA', 'forca'], ['VELOCIDADE', 'velocidade'], ['RESISTÊNCIA', 'resistencia']].map(([n, k]) => `<div class="barraF"><span>${n}</span><div><i style="width:${P[k]}%"></i></div><em>${P[k]}</em></div>`).join('');
     $('fLista').innerHTML = P.lista.map(t => `<li>${t}</li>`).join('');
-    const E = P.especial; $('fEsp').innerHTML = E ? `<img src="assets/ui/especial-${quem}.png" alt=""><div><strong>${E.nome}</strong><p>${E.texto}</p></div>` : '';   // Carlos 18/12: o especial, com o ícone
+    const E = P.especial; $('fEsp').innerHTML = E ? `<img src="assets/ui/especial-${quem}.${EXT_DESENHO}" alt=""><div><strong>${E.nome}</strong><p>${E.texto}</p></div>` : '';   // Carlos 18/12: o especial, com o ícone
   };
   const escolher = quem => {
     capa.quem = quem; capa.pose = 0; capa.vel = 0; arteDoGiro(quem);
