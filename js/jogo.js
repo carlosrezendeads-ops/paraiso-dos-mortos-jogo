@@ -535,7 +535,7 @@ function quadro(t) {
     let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
-    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m);
+    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : 1);   // Tornado (especial.js): mais rápido girando
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
     const andou = Math.hypot(raf.x - ax, raf.y - ay);
