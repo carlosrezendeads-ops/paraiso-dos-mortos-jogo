@@ -11,7 +11,7 @@ const CFG = {
   passo: 0.42,           // metros por quadro da animação (andando)
   passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)
   // Carlos 14/12: os jogáveis pareciam pequenos perto do João e da Maria (que são curvados): Carlos e Léo do tamanho deles em pé, o Rafael um pouco mais alto
-  tamanho: { rafael: 1.1, carlos: 1.06, leo: 1.06 },
+  tamanho: { rafael: 1.1, carlos: 1.06, leo: 1.06, lucca: 0.91 },   // Carlos 22/12: o Lucca tem 1,50 m (o Carlos 1,75): 1,06 x 1,50 / 1,75
   escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
   agachado: 1.5,         // m/s andando agachado
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
@@ -52,13 +52,22 @@ const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([busca
 // escolhido = quem o jogador escolheu (já na hora da escolha): folha do Rafael que chega atrasada não entra no lugar da do Carlos/Léo (Carlos 14/12: o Léo aparecia com poses do Rafael)
 let escolhido = 'rafael';
 const carregarRafaelDepois = () => Promise.all([...FOLHAS_DEPOIS, ...FOLHAS_TACO].map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
+// folhas que só um personagem tem (Carlos 22/12, Lucca): o braço robô é de um lado só, então os lados esquerdos são desenhados de verdade (-esq), e o laser
+const FOLHAS_DE = { lucca: ['andando-esq', 'agachado-esq', 'atirando-laser', 'atirando-laser-esq', 'atirando-laser-agachado', 'atirando-laser-agachado-esq', 'acionando-drone', 'acionando-drone-esq', 'soco-esq', 'soco-agachado-esq'] };
+// o Lucca ainda só tem essas desenhadas; as outras (com as armas) vêm do Carlos até ficarem prontas (etapa 2), sem pedir as que não existem
+const SO_ESSAS = { lucca: new Set(['andando', 'correndo', 'agachado', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo', 'comendo', 'chutando',
+  'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq', ...FOLHAS_DE.lucca]) };
+const deQuem = (quem, n) => SO_ESSAS[quem] && !SO_ESSAS[quem].has(n) ? 'carlos' : quem;
 const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
 async function trocarPersonagem(quem) {
   escolhido = quem; if (quem === personagem) return;
-  const nomes = [...FOLHAS, ...FOLHAS_DEPOIS], novas = await Promise.all(nomes.map(n => folhaTeimosa(quem, n)));
+  const nomes = [...FOLHAS, ...FOLHAS_DEPOIS, ...(FOLHAS_DE[quem] || [])];
+  // folha que esse personagem ainda não tem (Lucca: as das armas ainda vão ser desenhadas): fica a do Carlos no lugar, pra não travar a entrada
+  const novas = await Promise.all(nomes.map(n => folhaTeimosa(deQuem(quem, n), n).catch(e => { if (n === 'andando' || (FOLHAS_DE[quem] || []).includes(n)) throw e; return folhaTeimosa('carlos', n); })));
   if (escolhido !== quem) return;
-  personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); SPR = SPR_ANDA = FOL.andando.spr;
-  FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(quem, n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
+  for (const l of Object.values(FOLHAS_DE)) for (const n of l) delete FOL[n];   // as próprias do personagem anterior saem
+  personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); prepararLucca(); SPR = SPR_ANDA = FOL.andando.spr;
+  FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(deQuem(quem, n), n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
   document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
   document.getElementById('nomePersonagem').textContent = NOMES[quem];
 }
@@ -375,7 +384,7 @@ function atacar() {
   const bf = bauPerto(); if (bf && !bf.aberto && !zumbiMaisPerto(1.5)) return chutarBau();   // perto de caixa fechada e sem zumbi em cima: o soco vira chute na caixa (Carlos 16/12; bau.js)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
-  if (raf.soco || raf.chute || raf.comendo) return;
+  if (raf.soco || raf.chute || raf.comendo || luccaTravado()) return;   // Lucca travado enquanto as sentex caem (lucca.js)
   if (armaNaMao().chama) return;   // lança-chamas: o fogo sai enquanto segura (lancachamas.js)
   if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
   if (armaNaMao().barreira) return colocarObra();   // barricada: coloca a fantasma verde (barricada.js)
@@ -432,7 +441,7 @@ function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
-  reiniciarCeu(); continuarJogo(ZERO); zerarEspecial();   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
+  reiniciarCeu(); continuarJogo(ZERO); zerarEspecial(); prepararLucca();   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); if (juntos.ativo) { sairDosJuntos(); return location.reload(); } recomecar(); });   // multiplayer: volta pro menu
@@ -526,7 +535,7 @@ function quadro(t) {
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
   atualizarBau(dt); atualizarCeu(dt); atualizarFogo(dt, segurando || teclas.has('Space'));   // lança-chamas (lancachamas.js)
   if (raf.fimRajada != null && (raf.soco || raf.morto || (raf.fimRajada += dt) >= 1.5)) raf.fimRajada = null;   // fim da rajada: 6 poses em 1,5 s; atacar corta
-  raf.andando = m > 0 && raf.fimRajada == null && (!raf.soco || raf.soco.giro || raf.soco.anda) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
+  raf.andando = m > 0 && raf.fimRajada == null && !luccaTravado() && (!raf.soco || raf.soco.giro || raf.soco.anda) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
   atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0); atualizarObra();
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
@@ -535,7 +544,7 @@ function quadro(t) {
     let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
-    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : 1);   // Tornado e Fúria (especial.js): mais rápido
+    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : esp.ativo && esp.ativo.quem === 'lucca' ? ESP_CFG.lucca.vel : 1);   // Tornado, Fúria e Sobrecarga (especial.js): mais rápido
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
     const andou = Math.hypot(raf.x - ax, raf.y - ay);
@@ -551,7 +560,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -611,6 +620,7 @@ function quadro(t) {
     raf.fogoDuas = FOL['duas-pistolas-fogo'] && esp.ativo.t - (esp.ativo.tiroT ?? -9) < ESP_CFG.carlos.fogo.dura ? mao : null;
   } else raf.fogoDuas = null;
   if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
+  if (luccaTravado() && FOL['acionando-drone']) { f = 'acionando-drone'; raf.quadro = Math.floor(lucca.fim.t * 6) % 5; }   // Carlos 22/12: fim da sobrecarga, apertando os botões do antebraço (lucca.js)
   raf.folha = f;
   if (giro) { raf.linha = 0; raf.espelhar = false; }
   else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
@@ -760,6 +770,7 @@ function desenhar(px, py) {
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
+  desenharLucca();         // laser, drone e sentex do Lucca (lucca.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
   for (const b of baus) if (b.sorteio && noComodo && noComodo.nome === b.loja) desenharRoleta(b);   // roleta da caixa grande (bau.js)
@@ -780,6 +791,7 @@ function desenhar(px, py) {
 
 function desenharRafael(rr, k, alfa, semSombra) {
   const [x, y, w, h] = rr, fx = x + SPR.pe[0] * k, fy = y + SPR.pe[1] * k;
+  if (!semSombra) raf.tela = { fx, fy, k, esp: raf.espelhar };   // onde ele está na tela (o laser do Lucca sai da ponta do braço desenhado: lucca.js)
   if (!semSombra && !(raf.morto && raf.quadro > 2)) {
     ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();

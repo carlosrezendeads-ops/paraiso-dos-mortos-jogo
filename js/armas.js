@@ -83,7 +83,7 @@ const coiceAgora = () => { if (coiceT <= 0) return 0; coiceT -= 1 / 60; const A 
 const elMunicao = document.getElementById('municao');
 function mostrarMunicao() {
   const A = armaNaMao(), gr = A.granada || A.barreira || A.torre, n = A.granada ? granadas : A.barreira ? barreiras : A.torre ? metralhadoras : Math.ceil(balas[A.nome] || 0), ic = IC[A.granada ? 'granada' : A.barreira ? 'barricada' : A.torre ? 'metralhadora' : (MUNICAO[A.nome] || MUNICAO.pistola).item];   // granada/barricada na mão: quantas sobram
-  elMunicao.hidden = !A.tiro && !gr || !!A.chama;   // lança-chamas: o gás é a barrinha do quadradinho (Carlos 16/12)
+  elMunicao.hidden = !A.tiro && !gr || !!A.chama || !!A.infinito;   // laser: sem contador   // lança-chamas: o gás é a barrinha do quadradinho (Carlos 16/12)
   elMunicao.querySelector('span').textContent = n; elMunicao.classList.toggle('acabou', n <= 0);
   const im = elMunicao.querySelector('img'); if (ic && im.src !== ic) im.src = ic;
 }
@@ -109,12 +109,14 @@ function alvoDoTiro(alcance) {
   return alvo;
 }
 function atirar(A) {
-  const z = balas[A.nome] > 0 ? alvoDoTiro(A.alcance) : null; virarPro(z);
+  const tem = A.infinito || balas[A.nome] > 0;   // laser do Lucca: não gasta
+  const z = tem ? alvoDoTiro(A.alcance) : null; virarPro(z);
   raf.soco = { t: 0, arma: A, alvo: z };
-  if (balas[A.nome] <= 0) return semMunicao(A);
-  balas[A.nome]--; mostrarMunicao(); clarao = TIRO.clarao; contarTiro(A);
+  if (!tem) return semMunicao(A);
+  if (!A.infinito) { balas[A.nome]--; mostrarMunicao(); } clarao = TIRO.clarao; contarTiro(A);
   if (A.coice) coiceT = A.tempo * 0.5;
-  tocarSom(A.uso, A.coice ? 1 : 1, null, A.coice ? 0.75 : 1); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
+  if (A.laser) { const [bx, by, bz] = bocaDaArma(A); luccaRaio(bx, by, bz, z); }   // o risco azul (lucca.js)
+  tocarSom(A.uso, A.volume || 1, null, A.tom || (A.coice ? 0.75 : 1)); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z) golpearZumbis(0, 0, z, A);
 }
 function semMunicao(A) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: `sem ${MUNICAO[A.nome].nome}`, t: -0.4, cor: '#ff8a6a' }); }
@@ -188,19 +190,21 @@ function fogoDaBoca() {
   const dt = 1 / 60, ppm = C.px_por_metro;
   if (clarao <= 0) return;
   const A = armaNaMao(), grande = !!A.leque, [bx, by, bz] = bocaDaArma(A), [fx, fy] = frenteDoRafael(), [x, y] = telaDe(bx, by, bz);
-  if (clarao >= TIRO.clarao * (grande ? 1.6 : 1) - dt / 2) for (let i = 0; i < (grande ? 5 : 2); i++) fumacasTiro.push({ x: bx, y: by, z: bz, vx: fx * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), vy: fy * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), t: 0, vida: sorteio(0.5, 0.9) });
+  const azul = !!A.laser, kz = azul ? (esp.ativo && esp.ativo.quem === 'lucca' ? ESP_CFG.lucca.fogo : 1) : 1;   // laser do Lucca: fogo azul; no especial maior e mais comprido (Carlos 22/12)
+  if (!azul && clarao >= TIRO.clarao * (grande ? 1.6 : 1) - dt / 2) for (let i = 0; i < (grande ? 5 : 2); i++) fumacasTiro.push({ x: bx, y: by, z: bz, vx: fx * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), vy: fy * sorteio(0.3, 1.2) + sorteio(-0.3, 0.3), t: 0, vida: sorteio(0.5, 0.9) });
   clarao -= dt;
-  const [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x), L = (grande ? 0.95 : 0.5) * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * ppm;
+  const [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x), L = (grande ? 0.95 : 0.5) * kz * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * kz * ppm;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
-  g.addColorStop(0, '#fffbe8'); g.addColorStop(0.25, '#ffd65aee'); g.addColorStop(0.6, '#ff8a2a99'); g.addColorStop(1, '#ff4a1000');
+  if (azul) { g.addColorStop(0, '#f2ffff'); g.addColorStop(0.25, '#5ae8ffee'); g.addColorStop(0.6, '#1a8cff99'); g.addColorStop(1, '#0040ff00'); }
+  else { g.addColorStop(0, '#fffbe8'); g.addColorStop(0.25, '#ffd65aee'); g.addColorStop(0.6, '#ff8a2a99'); g.addColorStop(1, '#ff4a1000'); }
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-0.05 * L, 0);
   ctx.quadraticCurveTo(0.3 * L, -W, L, -W * 0.25 * sorteio(0.5, 1.4)); ctx.lineTo(L * sorteio(0.8, 1), 0); ctx.lineTo(L, W * 0.25 * sorteio(0.5, 1.4)); ctx.quadraticCurveTo(0.3 * L, W, -0.05 * L, 0); ctx.fill();
   for (let i = 0; i < (grande ? 6 : 4); i++) {   // raios curtos pros lados
-    const a = sorteio(-1.1, 1.1), r = L * sorteio(0.25, 0.55); ctx.strokeStyle = '#ffd98acc'; ctx.lineWidth = 0.03 * ppm;
+    const a = sorteio(-1.1, 1.1), r = L * sorteio(0.25, 0.55); ctx.strokeStyle = azul ? '#9af4ffcc' : '#ffd98acc'; ctx.lineWidth = 0.03 * ppm;
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); ctx.stroke();
   }
-  const m = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.9); m.addColorStop(0, '#ffffff'); m.addColorStop(1, '#fff3c000');
+  const m = ctx.createRadialGradient(0, 0, 0, 0, 0, W * 0.9); m.addColorStop(0, '#ffffff'); m.addColorStop(1, azul ? '#c0f8ff00' : '#fff3c000');
   ctx.fillStyle = m; ctx.beginPath(); ctx.arc(0, 0, W * 0.9, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }

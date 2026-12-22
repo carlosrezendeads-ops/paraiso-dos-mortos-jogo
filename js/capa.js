@@ -6,8 +6,8 @@
 // giro liso tirado de vídeo, muitos quadros em grade (ferramentas/giro_video.py; Carlos 15/12: o de 8 poses parecia amador).
 'use strict';
 const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, arte: 5000, preto: 1500, clarear: 3000 };
-const ALTURA_CAPA = { rafael: 1, carlos: 0.94, leo: 0.94 };   // Carlos 17/12: o Rafael um pouco maior que o Carlos e o Léo no giro
-const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO' };
+const ALTURA_CAPA = { rafael: 1, carlos: 0.94, leo: 0.94, lucca: 0.81 };   // Carlos 22/12: o Lucca (1,50 m) bem menor   // Carlos 17/12: o Rafael um pouco maior que o Carlos e o Léo no giro
+const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO', lucca: 'LUCCA' };
 const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM', online: 'JOGADORES ONLINE', sala: 'SALA MULTIPLAYER' };
 const capa = { artes: {}, previas: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
 capa.capaNaTela = new Promise(ok => { capa.abriu = () => { capa.aberta = true; ok(); }; });

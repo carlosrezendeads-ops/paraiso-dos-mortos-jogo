@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-agachado.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.031,
+  1.059,
+  1.059,
+  0.985,
+  0.975
+ ],
+ "quadro": [
+  207,
+  220
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  112.64705882352942,
+  216.94117647058823
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

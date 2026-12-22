@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-arremessando-esq.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.824,
+  0.824,
+  0.81
+ ],
+ "quadro": [
+  242,
+  284
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  128.5212121212121,
+  281.41818181818184
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

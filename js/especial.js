@@ -17,7 +17,8 @@ const ESP_CFG = {
   rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
   carlos: { dura: 10, cada: 1 / 3 / 1.2,   // s entre tiros (Carlos 21/12: +20%, 3,6 tiros/s)
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
-  cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a' },
+  lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 2, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 2x, fogo 2x maior; no fim as 5 sentex
+  cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#5ae8ff' },
 };
 const esp = { carga: 0, ativo: null };   // ativo = { quem, t, ... }
 const elEspecial = document.getElementById('btEspecial');
@@ -52,9 +53,10 @@ function usarEspecial() {
   if (quem === 'leo') raf.naMao = null;                 // fúria: no soco
   if (quem === 'rafael') raf.naMao = 'cano';            // giro: com o cano (o dele ou um "de mentira", sem gastar)
   if (quem === 'carlos') raf.naMao = 'pistola';         // rajada: com a pistola
+  if (quem === 'lucca') { raf.naMao = null; lucca.laser = true; mostrarChave(); }   // sobrecarga: com o laser
   desenharMochila();
-  tremor = Math.max(tremor, 0.35); tocarSom(quem === 'carlos' ? 'tiro' : 'grito', 1, null, quem === 'leo' ? 0.8 : 1);
-  popups.push({ x: raf.x, y: raf.y, txt: { leo: 'FÚRIA!', rafael: 'TORNADO!', carlos: 'VELHO OESTE!' }[quem], t: -0.8, cor: ESP_CFG.cor[quem] });
+  tremor = Math.max(tremor, 0.35); tocarSom(quem === 'carlos' || quem === 'lucca' ? 'tiro' : 'grito', 1, null, quem === 'leo' ? 0.8 : quem === 'lucca' ? 1.6 : 1);
+  popups.push({ x: raf.x, y: raf.y, txt: { leo: 'FÚRIA!', rafael: 'TORNADO!', carlos: 'VELHO OESTE!', lucca: 'SOBRECARGA!' }[quem], t: -0.8, cor: ESP_CFG.cor[quem] });
   mostrarEspecial();
 }
 function terminarEspecial() {
@@ -70,6 +72,7 @@ function atualizarEspecial(dt) {
   A.t += dt; A.g += dt * ataqueZumbi();   // Carlos 18/12: o ritmo do especial (giro, golpes, tiros) acelera nas ondas igual o ataque normal; os 10 s não mudam
   elEspecial.style.setProperty('--p', Math.max(0, 1 - A.t / ESP_CFG[A.quem].dura));   // relógio: a cor some em sentido anti-horário
   if (A.quem === 'leo') { if (A.t >= ESP_CFG.leo.dura) terminarEspecial(); return; }
+  if (A.quem === 'lucca') return luccaEspecial(A, dt);
   if (A.quem === 'rafael') {
     const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
     [raf.dir, raf.espelho] = direcaoDoMundo(Math.cos(ang), Math.sin(ang));
@@ -130,8 +133,8 @@ function desenharEspecial() {
     }
     ctx.strokeStyle = '#ffd08a55'; ctx.lineWidth = 0.05 * m; ctx.beginPath(); ctx.ellipse(x, y, ESP_CFG.rafael.raio * 0.75 * m, ESP_CFG.rafael.raio * 0.75 * m * 0.5, 0, 0, Math.PI * 2); ctx.stroke();   // alcance no chão
   } else {
-    const r = (0.6 + 0.06 * Math.sin(T * 10)) * m, g = ctx.createRadialGradient(x, y - 0.8 * m, 0, x, y - 0.8 * m, r * 1.5);
-    g.addColorStop(0, '#ffe08a44'); g.addColorStop(1, '#ffd34a00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 0.8 * m, r * 1.5, 0, Math.PI * 2); ctx.fill();
+    const r = (0.6 + 0.06 * Math.sin(T * 10)) * m, g = ctx.createRadialGradient(x, y - 0.8 * m, 0, x, y - 0.8 * m, r * 1.5), az = A.quem === 'lucca';   // Lucca: brilho azul
+    g.addColorStop(0, az ? '#5ae8ff55' : '#ffe08a44'); g.addColorStop(1, az ? '#1a8cff00' : '#ffd34a00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 0.8 * m, r * 1.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }

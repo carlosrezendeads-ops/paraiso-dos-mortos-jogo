@@ -54,10 +54,12 @@ const ARMAS = {
 // CHUTE (Carlos 14/12): golpe de todos os personagens no zumbi baixinho (bebê); mesma pose de chutar a caixa; conta como soco no dano
 ARMAS.barricada = { barreira: true, quantidade: 6, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
 ARMAS.metralhadora = { torre: true, quantidade: 1, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: metralhadora automática que se coloca no chão (metralhadora.js)
+// LASER do Lucca (Carlos 22/12, lucca.js): não gasta munição; mata igual a pistola do Carlos (passivas.js golpe.laser) e acerta de mais longe. boca = o bico no pulso do braço robô (ele é menor)
+ARMAS.laser = { tiro: true, laser: true, infinito: true, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 18, perto: 0, uso: 'tiro', tom: 1.9, volume: 0.5, golpesComo: 'pistola', boca: { frente: 0.5, altura: 1.1, agachado: 0.72 }, folha: 'atirando-laser' };
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino']) ZTIPOS[t].queima = `zumbi-${t}-queimando`;   // morte queimada (lancachamas.js)
-const armaNaMao = () => ARMAS[raf.naMao] || ARMAS.soco;
+const armaNaMao = () => ARMAS[raf.naMao] || (typeof laserLigado === 'function' && laserLigado() ? ARMAS.laser : ARMAS.soco);   // Lucca com a chavinha ligada: mão vazia = laser (lucca.js)
 const ZCFG = {
   raio: 0.32,           // m, colisão
   levantar: 2.0,        // s do chão até ficar de pé

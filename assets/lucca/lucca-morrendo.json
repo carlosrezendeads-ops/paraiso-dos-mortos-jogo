@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-morrendo.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.424,
+  1.629,
+  1.679,
+  1.722,
+  1.755
+ ],
+ "quadro": [
+  399,
+  284
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  198.44444444444443,
+  279.26451612903224
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

@@ -1,0 +1,99 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-atirando-laser-esq-v3.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.133,
+  1.106,
+  1.075
+ ],
+ "quadro": [
+  236,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  147.13833992094862,
+  277.22529644268775
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ],
+ "ponta": [
+  [
+   [
+    42,
+    64
+   ],
+   [
+    35,
+    63
+   ],
+   [
+    48,
+    64
+   ],
+   [
+    31,
+    64
+   ],
+   [
+    34,
+    64
+   ]
+  ],
+  [
+   [
+    17,
+    66
+   ],
+   [
+    19,
+    64
+   ],
+   [
+    30,
+    65
+   ],
+   [
+    19,
+    65
+   ],
+   [
+    19,
+    66
+   ]
+  ],
+  [
+   [
+    11,
+    59
+   ],
+   [
+    11,
+    57
+   ],
+   [
+    22,
+    56
+   ],
+   [
+    10,
+    58
+   ],
+   [
+    12,
+    58
+   ]
+  ]
+ ]
+}

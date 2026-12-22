@@ -45,6 +45,10 @@
   #atacar.golpe { background: #c33a; }
   /* ESPECIAL (Carlos 18/12, especial.js): foto do personagem; a borda enche em sentido horário com os acertos. Cheio = o maior destaque da tela:
      pulsa, treme, brilha e solta fogo. Usando: a borda fica acesa */
+  /* Lucca (Carlos 22/12): chavinha do laser em cima do botão de atacar; ligada = azul acesa, desligada = cinza (soco) */
+  #btLaser { width: 54px; height: 30px; right: calc(28px + env(safe-area-inset-right)); bottom: calc(196px + env(safe-area-inset-bottom)); padding: 3px; border-radius: 15px; border: 2px solid #ffffff55; background: #222c; }
+  #btLaser i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #888; transition: transform .15s, background .15s; }
+  #btLaser.ligado { background: #0b3a55cc; border-color: #5ae8ff; box-shadow: 0 0 10px #5ae8ff88; } #btLaser.ligado i { transform: translateX(24px); background: #5ae8ff; box-shadow: 0 0 8px #5ae8ff; }
   #btEspecial { width: 78px; height: 78px; right: calc(112px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); border: 0; padding: 5px; overflow: visible;
     background: conic-gradient(var(--cor, #ffd34a) calc(var(--p, 0) * 360deg), #fff2 0); }
   #btEspecial img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: radial-gradient(#3a3a3a, #111); filter: saturate(.1) brightness(.8); }   /* vazio/enchendo: quase sem cor (Carlos 18/12) */
@@ -251,7 +255,8 @@
   #capa[data-pg=personagem] #meio { display: block; }
   #capa[data-pg=personagem] #giro { position: absolute; left: 13%; width: 45%; top: calc(4px + env(safe-area-inset-top)); bottom: calc(6px + env(safe-area-inset-bottom)); }
   #capa[data-pg=personagem] #retratos { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: calc(60px + env(safe-area-inset-top)); bottom: calc(10px + env(safe-area-inset-bottom));
-    flex-direction: column; justify-content: center; gap: 2.2vh; }
+    flex-direction: column; justify-content: center; gap: 1.6vh; }
+  #capa[data-pg=personagem] .retrato img { width: clamp(36px, 12.5vh, 72px); }   /* Carlos 22/12: 4 personagens na coluna (entrou o Lucca) */
   #capa[data-pg=personagem] h1 { position: absolute; right: calc(60px + env(safe-area-inset-right)); width: 40%; top: calc(12px + env(safe-area-inset-top)); padding: 0; font-size: clamp(15px, 4.6vh, 26px); text-align: left; }
   #capa[data-pg=personagem] #ficha { position: absolute; right: calc(2% + env(safe-area-inset-right)); width: 40%; top: calc(54px + env(safe-area-inset-top)); bottom: calc(74px + env(safe-area-inset-bottom)); }
   #capa[data-pg=personagem] #proximo { position: absolute; right: calc(2% + env(safe-area-inset-right)); width: 40%; bottom: calc(14px + env(safe-area-inset-bottom)); }
@@ -419,6 +424,7 @@
 <button id="atacar" class="bt"><img alt=""></button>
 <div id="municao" hidden><img alt="Munição"><span>0</span></div>
 <button id="agachar" class="bt"><img alt=""></button>
+<button id="btLaser" class="bt ligado" hidden aria-label="Laser"><i></i></button>   <!-- Lucca: chavinha laser/soco (lucca.js) -->
 <button id="btEspecial" class="bt"><img alt=""><i class="fogo"></i></button>   <!-- especial do personagem (especial.js): a borda enche com os acertos -->
 <div id="mochila"></div>
 <button id="btMochila" class="bt"><img alt=""></button>
@@ -451,6 +457,7 @@
         <button class="retrato" data-quem="carlos"><img alt="">CARLOS</button>
         <button class="retrato" data-quem="rafael"><img alt="">RAFAEL</button>
         <button class="retrato" data-quem="leo"><img alt="">LÉO</button>
+        <button class="retrato" data-quem="lucca"><img alt="">LUCCA</button>
       </div>
       <div id="giro" hidden><canvas></canvas><small>◀ arraste para girar ▶</small></div>
       <div id="ficha" hidden><b id="fNome"></b><div id="fBarras"></div><h4>PASSIVA</h4><ul id="fLista"></ul><h4>ESPECIAL</h4><div id="fEsp"></div></div>
@@ -514,6 +521,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/suprimentos.js"></script>
 <script src="js/escudo.js"></script>
 <script src="js/especial.js"></script>
+<script src="js/lucca.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>
 <script src="js/conta.js"></script>
