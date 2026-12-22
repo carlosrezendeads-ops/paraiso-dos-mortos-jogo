@@ -812,6 +812,7 @@ function desenharRafael(rr, k, alfa, semSombra) {
     const px = x + cx * k, py = y + cy * k; ctx.translate(px, py); ctx.scale(E.tamanho, E.tamanho); ctx.translate(-px, -py);
     ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
     ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = alfa * 0.6; ctx.drawImage(FG.img, qx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h); ctx.restore(); }
+  if (!semSombra) desenharPropulsor(alfa);   // Lucca atirando: o propulsor gira no encaixe do antebraço até o zumbi (lucca.js)
   ctx.globalAlpha = 1;
   if (!semSombra) brilhoVeneno(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h, raf.espelhar, fx);   // envenenado: pisca verde
 }

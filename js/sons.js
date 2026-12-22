@@ -137,3 +137,26 @@ function atualizarSons(dt, forca) {   // forca = quanto o direcional está empur
     if (tocarSom('zgemido', 0.5, z)) ultimoGemido = 0;
   }
 }
+
+// SONS DO LUCCA (Carlos 22/12), feitos na hora pelo navegador (não baixam nada): o "piu" do laser e o zumbido do drone
+function somLaser(forte = false) {
+  if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
+  const t = actx.currentTime, d = forte ? 0.16 : 0.12, o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
+  o.type = 'sawtooth'; o2.type = 'square'; const a = (forte ? 1500 : 2200) * (0.95 + Math.random() * 0.1);
+  o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(a * 0.18, t + d);
+  o2.frequency.setValueAtTime(a * 0.5, t); o2.frequency.exponentialRampToValueAtTime(a * 0.09, t + d);
+  f.type = 'lowpass'; f.frequency.value = 5200; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(forte ? 0.16 : 0.12, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(f); o2.connect(f); f.connect(g); g.connect(saida); o.start(t); o2.start(t); o.stop(t + d + 0.02); o2.stop(t + d + 0.02);
+}
+let zumbido = null;   // drone: zumbido baixinho de hélice; chamado a cada quadro, e se parar de ser chamado (pausa, outro personagem) cala sozinho
+function zumbidoDrone(vol) {
+  if (!actx || actx.state !== 'running') return;
+  if (!zumbido) {
+    const o = actx.createOscillator(), o2 = actx.createOscillator(), lfo = actx.createOscillator(), lg = actx.createGain(), f = actx.createBiquadFilter(), g = actx.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 118; o2.type = 'sawtooth'; o2.frequency.value = 123; lfo.frequency.value = 7; lg.gain.value = 4; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.7; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g); g.connect(saida); o.start(); o2.start(); lfo.start();
+    zumbido = { g, para: () => { try { o.stop(); o2.stop(); lfo.stop(); } catch (e) {} } };
+  }
+  const g = zumbido.g.gain, t = actx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(sonsCfg.ativa ? vol : 0, t + 0.06); g.setTargetAtTime(0, t + 0.3, 0.08);
+}

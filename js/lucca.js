@@ -1,7 +1,7 @@
 // Paraíso dos Mortos — LUCCA, o menino ciborgue (Carlos 22/12).
 // LASER no braço robô (ARMAS.laser, zumbis.js): não gasta munição, mata igual a pistola do Carlos e acerta de longe.
 // CHAVINHA (#btLaser): ligada = sem arma na mão ele atira o laser; desligada = soca. Toda partida começa ligada.
-// DRONE: segue o Lucca com um leve atraso e, a cada 2 s, atira sozinho no zumbi mais perto (não se controla).
+// DRONE: segue o Lucca com um leve atraso e NÃO atira (Carlos 22/12, equilíbrio): só solta as 5 sentex no fim do especial.
 // ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 10 s com o laser 3x mais rápido, 70% de chance de matar na hora,
 // fogo azul maior e mais comprido, zumbi atingido explode em sangue e o Lucca anda 2x mais rápido.
 // No fim, o Lucca fica TRAVADO e o drone joga 5 SENTEX em volta dele, uma por vez, todas no chão em 2 s; aí explodem juntas
@@ -10,11 +10,12 @@
 'use strict';
 
 const LUCCA = {
-  drone: { cada: 2, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
-  raio: { vel: 60, rastro: 2.2, some: 0.06, largura: 0.07 },   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
+  drone: { atira: false, zumbido: 0.035, cada: 2, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
+  raio: { vel: 32, rastro: 0.5, some: 0.05,   // Carlos 22/12: uma BARRA de luz de ~50 cm que viaja até o zumbi (igual o tiro do drone)
+          largura: 0.07, estoura: 0.22, faiscas: 7 },   // estoura = s da explosãozinha azul onde o laser bateu   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
   sentex: { n: 5, tempo: 2, voo: 0.35, longe: 3, raio: 3.6, tamanho: 0.2, depois: 0.35 },   // 5 em 2 s; longe = m do Lucca até cada uma; raio = m que cada explosão pega
 };
-const lucca = { laser: true, drone: null, raios: [], sentex: [], fim: null, img: null };
+const lucca = { laser: true, drone: null, raios: [], sangue: [], sentex: [], fim: null, img: null, propulsor: null, mira: null, miraT: 0, tiroT: 0 };
 const ehLucca = () => personagem === 'lucca';
 const laserLigado = () => ehLucca() && lucca.laser;
 const luccaTravado = () => !!lucca.fim;
@@ -30,42 +31,64 @@ btLaser.addEventListener('pointerdown', e => {
 });
 // começo de partida (jogo.js trocarPersonagem / recomecar): chavinha ligada, drone ao lado, nada pendente
 function prepararLucca() {
-  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sentex.length = 0; lucca.fim = null; mostrarChave();
+  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.sentex.length = 0; lucca.fim = null; mostrarChave();
   if (ehLucca() && !lucca.img) carregar(`assets/lucca/drone.${EXT_DESENHO}`).then(im => { lucca.img = im; }).catch(() => {});
+  if (ehLucca() && !lucca.propulsor) Promise.all([carregar(`assets/lucca/lucca-propulsor.${EXT_DESENHO}`), buscar('assets/lucca/lucca-propulsor.json', 'json')]).then(([img, spr]) => { lucca.propulsor = { img, spr }; }).catch(() => {});
 }
 
 // risco azul do tiro (do braço ou do drone) até o zumbi, ou até o alcance na frente
-function luccaRaio(x0, y0, z0, alvo, forte = false, doDrone = false) {
+// Carlos 22/12: laser azul no normal; no especial (SOBRECARGA) tudo LARANJA: feixe, explosãozinha, fogo da saída e o brilho (drone também)
+const LASER_COR = {
+  azul:    { brilho: '#1a8cff', meio: '#5ae8ff', miolo: '#eaffff', anel: '#9af4ff', c0: '235,255,255', c1: '90,232,255', c2: '20,120,255' },
+  laranja: { brilho: '#ff5a0a', meio: '#ffa030', miolo: '#fff2d8', anel: '#ffc070', c0: '255,248,225', c1: '255,160,48', c2: '255,70,0' },
+};
+const sobrecarga = () => !!(esp.ativo && esp.ativo.quem === 'lucca');
+// SEGUE O ZUMBI (Carlos 22/12): a barra vai até onde o zumbi ESTÁ (se ele andar, ela corrige) e o golpe só acontece quando ela chega (aoChegar)
+function luccaRaio(x0, y0, z0, alvo, forte = false, doDrone = false, aoChegar = null) {
   const alcance = ARMAS.laser.alcance;
   let x1, y1, z1 = 1;
   if (alvo) { x1 = alvo.x; y1 = alvo.y; }
   else { const [fx, fy] = frenteDoRafael(); x1 = x0 + fx * alcance; y1 = y0 + fy * alcance; z1 = z0; }
-  const dist = Math.hypot(x1 - x0, y1 - y0) || 0.1, r = { x0, y0, z0, x1, y1, z1, t: 0, forte, dist, dura: dist / LUCCA.raio.vel + LUCCA.raio.some };
-  // Carlos 22/12: o laser sai da PONTA DO PROPULSOR desenhado no braço (medida em cada folha do laser: 'ponta' no .json), na linha do braço
-  const S = !doDrone && FOL[raf.folha] && FOL[raf.folha].spr, P = S && S.ponta && S.ponta[raf.linha], T = raf.tela;
-  if (P && T) { const [px, py] = P[1] || P[0]; r.sx = (px - S.pe[0]) * T.k * (T.esp ? -1 : 1); r.sy = (py - S.pe[1]) * T.k; }
+  const dist = Math.hypot(x1 - x0, y1 - y0) || 0.1, r = { x0, y0, z0, x1, y1, z1, t: 0, forte, dist, alvo, cor: LASER_COR[sobrecarga() ? 'laranja' : 'azul'], aoChegar, anda: 0, chegouT: null };
+  // REGRA do Carlos (22/12): o feixe NASCE na ponta do propulsor no instante do tiro e daí vai sozinho, reto, até o zumbi. Se o Lucca andar
+  // depois, o feixe não vai junto: o ponto de saída fica preso no chão do mapa (r.preso), não nele. Fica preso no 1º desenho depois do tiro.
+  if (!doDrone) { lucca.mira = alvo; lucca.miraT = performance.now() / 1000; lucca.tiroT = lucca.miraT; r.braco = true; r.h = raf.agachado ? 0.8 : 1.1; }
   lucca.raios.push(r);
 }
-// zumbi morto pelo especial: explode em sangue (sangue pra todo lado, que fica no chão, e o corpo vira ossos na hora)
-function explodirEmSangue(z) {
-  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.random(); sangrar(z.x, z.y, Math.cos(a), Math.sin(a), true); }
-  const T = ZTIPOS[z.tipo]; if (T.chefe || z.estado !== 'morto') return;
-  z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; z.t = Math.max(z.t, ZCFG.esqueleto + ZCFG.viraEsqueleto);
-  lucca.raios.push({ estouro: true, x: z.x, y: z.y, t: 0 });
+// zumbi morto pelo ESPECIAL (Carlos 22/12): quando o laser chega, ele vira na hora uma SILHUETA DE SANGUE brilhando e explode em sangue pra todo lado
+// (não sobra corpo). Até o laser chegar, continua em pé do jeito que estava (f0 = o desenho dele antes do tiro). espera = s até o laser chegar.
+const SANGUE = { silhueta: 0.14, dura: 0.7, gotas: 34, vel: [2.5, 6.5], peso: 9 };
+function explodirEmSangue(z, f0, espera) {
+  if (ZTIPOS[z.tipo].chefe || z.estado !== 'morto' || !f0) return;
+  z.desintegrado = true;   // figuraZumbi não desenha mais ele (zumbis.js)
+  const gotas = []; for (let i = 0; i < SANGUE.gotas; i++) { const a = Math.random() * Math.PI * 2, v = SANGUE.vel[0] + Math.random() * (SANGUE.vel[1] - SANGUE.vel[0]); gotas.push({ dx: Math.cos(a) * v, dy: Math.sin(a) * v * 0.8 - 2.2, h: 0.3 + Math.random() * 1.1, r: 0.025 + Math.random() * 0.05 }); }
+  lucca.sangue.push({ f: f0, x: z.x, y: z.y, t: -espera, gotas, chao: false });
 }
 
 // a cada quadro (jogo.js), depois do movimento
 function atualizarLucca(dt) {
-  for (let i = lucca.raios.length - 1; i >= 0; i--) if ((lucca.raios[i].t += dt) > (lucca.raios[i].estouro ? 0.3 : lucca.raios[i].dura)) lucca.raios.splice(i, 1);
+  for (let i = lucca.raios.length - 1; i >= 0; i--) {
+    const r = lucca.raios[i]; r.t += dt;
+    if (r.chegouT === null) {
+      if (r.alvo) { r.x1 = r.alvo.x; r.y1 = r.alvo.y; }   // o zumbi andou: a barra vai pra onde ele está agora
+      r.dist = Math.max(0.1, Math.hypot(r.x1 - r.x0, r.y1 - r.y0)); r.anda += LUCCA.raio.vel * dt;
+      if (r.anda >= r.dist) { r.chegouT = r.t; if (r.aoChegar) r.aoChegar(); }   // chegou: aí sim o golpe
+    }
+    if (r.chegouT !== null && r.t - r.chegouT > LUCCA.raio.some + LUCCA.raio.estoura || r.t > 4) lucca.raios.splice(i, 1);
+  }
+  for (let i = lucca.sangue.length - 1; i >= 0; i--) { const s = lucca.sangue[i]; s.t += dt;
+    if (s.t >= 0 && !s.chao) { s.chao = true; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.random(); sangrar(s.x, s.y, Math.cos(a), Math.sin(a), true); } }   // sangue no chão em volta
+    if (s.t > SANGUE.dura) lucca.sangue.splice(i, 1); }
   if (!ehLucca() || !jogando) return;
   atualizarDrone(dt); atualizarSentex(dt);
+  if (lucca.drone && !raf.morto) zumbidoDrone(LUCCA.drone.zumbido);
 }
 function atualizarDrone(dt) {
   const D = LUCCA.drone, [fx, fy] = frenteDoRafael();
   const alvoX = raf.x - fx * D.atras + fy * D.lado, alvoY = raf.y - fy * D.atras - fx * D.lado;   // atrás e de lado
   const d = lucca.drone || (lucca.drone = { x: alvoX, y: alvoY, prox: D.cada, t: 0, olha: 1 });
   const k = 1 - Math.exp(-D.segue * dt); d.x += (alvoX - d.x) * k; d.y += (alvoY - d.y) * k; d.t += dt;
-  if (raf.morto || lucca.fim || pausado()) return;
+  if (!D.atira || raf.morto || lucca.fim || pausado()) return;   // atira = false: o drone só acompanha
   if ((d.prox -= dt) > 0) return;
   let alvo = null, melhor = D.alcance;   // o zumbi mais perto do Lucca que o drone enxerga
   for (const z of zumbis) {
@@ -74,9 +97,8 @@ function atualizarDrone(dt) {
     if (dz < melhor && linhaLivre(d.x, d.y, z.x, z.y)) { melhor = dz; alvo = z; }
   }
   if (!alvo) { d.prox = 0.25; return; }   // ninguém perto: olha de novo logo
-  d.prox = D.cada; d.olha = alvo.x - d.x >= 0 ? 1 : -1;
-  luccaRaio(d.x, d.y, D.altura, alvo, false, true); tocarSom('tiro', 0.35, d, 2.1);
-  golpearZumbis(0, 0, alvo, { ...ARMAS.laser, alcance: 99, drone: true });
+  d.prox = D.cada / (sobrecarga() ? 2 : 1); d.olha = alvo.x - d.x >= 0 ? 1 : -1;
+  luccaRaio(d.x, d.y, D.altura, alvo, false, true, () => { if (alvo.estado !== 'morto') golpearZumbis(0, 0, alvo, { ...ARMAS.laser, alcance: 99, drone: true }); }); somLaser();
 }
 
 // ESPECIAL (especial.js): tiros 3x mais rápidos, sozinho no zumbi mais perto (dá pra andar 2x mais rápido atirando)
@@ -87,10 +109,13 @@ function luccaEspecial(A, dt) {
     if (z) {
       A.prox = A.g + cada; virarPro(z); A.tiroT = A.t;
       if (!raf.andando) raf.soco = { t: 0, arma: { ...L, tempo: cada }, alvo: z, anda: true };   // parado: a pose do tiro (andando, as pernas andam)
-      clarao = TIRO.clarao; const [bx, by, bz] = bocaDaArma(L); luccaRaio(bx, by, bz, z, true);
-      contarTiro(L); tocarSom('tiro', 0.5, null, 1.7 + Math.random() * 0.2); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
-      golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: K.mata, critico: 'HEADSHOT!' });
-      if (z.estado === 'morto' || z.dano > 0.999) explodirEmSangue(z);
+      clarao = TIRO.clarao; const [bx, by, bz] = bocaDaArma(L);
+      luccaRaio(bx, by, bz, z, true, false, () => {   // quando a barra chega: golpe; se morreu, vira sangue
+        if (z.estado === 'morto') return; const f0 = figuraZumbi(z);
+        golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: K.mata, critico: 'HEADSHOT!' });
+        if (z.estado === 'morto') explodirEmSangue(z, f0, 0);
+      });
+      contarTiro(L); somLaser(true); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
     }
   }
   if (A.t >= K.dura) { terminarEspecial(); comecarSentex(); }
@@ -124,26 +149,98 @@ function atualizarSentex(dt) {
   if (raf.morto) { lucca.sentex.length = 0; lucca.fim = null; }
 }
 
+// PROPULSOR GIRANDO (Carlos 22/12): o laser tem que sair na linha do propulsor e chegar no zumbi, esteja onde estiver. O braço fica como está nas
+// poses (8 direções); só o propulsor é peça separada (lucca-propulsor.png, deitado apontando pra direita: 'pivo' = onde gira, 'ponta' = bico),
+// preso no ENCAIXE do antebraço (medido em cada quadro das folhas atirando-laser*: 'encaixe' no .json, então vai junto com o braço)
+// e girado até o zumbi, em qualquer ângulo. Encurta quando aponta pra câmera ou pra longe dela (perspectiva).
+let PERSP_MAX = 0;
+function propulsorDoLucca() {
+  const L = lucca.propulsor, S = FOL[raf.folha] && FOL[raf.folha].spr, T = raf.tela;
+  if (!ehLucca() || !L || !S || !S.encaixe || !T || !raf.folha.startsWith('atirando-laser')) return null;
+  const E = S.encaixe[raf.linha], [ex, ey] = E[raf.quadro] || E[0], mx = T.fx + (ex - S.pe[0]) * T.k * (T.esp ? -1 : 1), my = T.fy + (ey - S.pe[1]) * T.k;   // encaixe na tela
+  const agora = performance.now() / 1000, z = lucca.mira && agora - lucca.miraT < 0.8 ? lucca.mira : null, h = raf.agachado ? 0.8 : 1.1;   // continua mirando nele até o laser chegar, mesmo se o tiro já matou
+  let wx, wy, tx, ty;
+  if (z) { wx = z.x - raf.x; wy = z.y - raf.y; [tx, ty] = telaDe(z.x, z.y, h); }   // mira no peito do zumbi
+  else { [wx, wy] = frenteDoRafael(); [tx, ty] = telaDe(raf.x + wx * 10, raf.y + wy * 10, h); }
+  if (!PERSP_MAX) for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180; PERSP_MAX = Math.max(PERSP_MAX, Math.hypot(Math.cos(a) * EX[0] + Math.sin(a) * EY[0], Math.cos(a) * EX[1] + Math.sin(a) * EY[1])); }
+  const wd = Math.hypot(wx, wy) || 1, enc = Math.max(0.45, Math.hypot((wx * EX[0] + wy * EY[0]) / wd, (wx * EX[1] + wy * EY[1]) / wd) / PERSP_MAX);
+  const a = Math.atan2(ty - my, tx - mx), vira = Math.cos(a) < 0, esc = T.k * L.spr.comprimento_px / (L.spr.ponta[0] - L.spr.pivo[0]);   // apontando pra esquerda: desvira (a parte de cima fica em cima)
+  const recuo = Math.max(0, 1 - (agora - lucca.tiroT) / 0.08) * 0.25 * (L.spr.ponta[0] - L.spr.pivo[0]);   // coice do tiro (px da peça)
+  const d = (L.spr.ponta[0] - L.spr.pivo[0] - recuo) * esc * enc;
+  return { mx, my, a, enc, vira, esc, recuo, ponta: [mx + d * Math.cos(a), my + d * Math.sin(a)] };
+}
+function desenharPropulsor(alfa) {   // jogo.js desenharRafael: por cima do corpo
+  const B = propulsorDoLucca(); if (!B) return;
+  const L = lucca.propulsor;
+  ctx.save(); ctx.globalAlpha = alfa; ctx.translate(B.mx, B.my); ctx.rotate(B.a); ctx.scale(B.esc * B.enc, B.esc * (B.vira ? -1 : 1)); ctx.translate(-B.recuo, 0);
+  ctx.drawImage(L.img, -L.spr.pivo[0], -L.spr.pivo[1]); ctx.restore();
+}
+
+// explosãozinha azul onde o laser bateu: clarão, anel abrindo e faíscas pra fora (u = 0..1)
+function estourinho(x, y, u, r, ppm) {
+  const C = r.cor, k = r.forte ? 1.5 : 1, R = 0.32 * ppm * k, fa = r.fa || (r.fa = Array.from({ length: LUCCA.raio.faiscas }, () => Math.random() * Math.PI * 2));
+  const g = ctx.createRadialGradient(x, y, 0, x, y, R * (0.5 + 0.6 * u));
+  g.addColorStop(0, `rgba(${C.c0},${0.95 * (1 - u)})`); g.addColorStop(0.4, `rgba(${C.c1},${0.7 * (1 - u)})`); g.addColorStop(1, `rgba(${C.c2},0)`);
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R * (0.5 + 0.6 * u), 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 0.8 * (1 - u); ctx.strokeStyle = C.anel; ctx.lineWidth = 0.025 * ppm * k; ctx.beginPath(); ctx.ellipse(x, y, R * u * 1.1, R * u * 0.6, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = C.miolo; ctx.lineWidth = 0.02 * ppm * k;
+  for (const a of fa) { const c = Math.cos(a), s = Math.sin(a) * 0.7; ctx.beginPath(); ctx.moveTo(x + c * R * u * 0.5, y + s * R * u * 0.5); ctx.lineTo(x + c * R * (0.3 + u), y + s * R * (0.3 + u)); ctx.stroke(); }
+}
+// zumbi do especial virando sangue: em pé até o laser chegar; aí silhueta de sangue brilhando e explosão de gotas pra todo lado
+const telaSangue = document.createElement('canvas'), ctxSangue = telaSangue.getContext('2d');
+function desenharSangueLucca(ppm) {
+  const kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado;
+  for (const s of lucca.sangue) {
+    const f = s.f, ke = kz * (f.escala || 1), q = f.spr.quadro, [zx, zy] = telaDe(s.x, s.y), r = [zx - f.spr.pe[0] * ke, zy - f.spr.pe[1] * ke, q[0] * ke, q[1] * ke];
+    if (s.t < 0) { ctx.globalCompositeOperation = 'source-over'; desenharFigura(f, r, ke, true); continue; }   // o laser ainda não chegou
+    const S = SANGUE, u = s.t / S.dura;
+    if (s.t < S.silhueta * 1.6) {   // a silhueta: o desenho dele pintado de sangue, com brilho
+      const w = Math.ceil(r[2]), h = Math.ceil(r[3]); if (telaSangue.width < w || telaSangue.height < h) { telaSangue.width = Math.max(w, telaSangue.width); telaSangue.height = Math.max(h, telaSangue.height); }
+      ctxSangue.clearRect(0, 0, telaSangue.width, telaSangue.height); ctxSangue.globalCompositeOperation = 'source-over'; ctxSangue.save();
+      if (f.espelhar) { ctxSangue.translate(w, 0); ctxSangue.scale(-1, 1); }
+      ctxSangue.drawImage(f.img, f.quadro * q[0], f.linha * q[1], q[0], q[1], 0, 0, w, h); ctxSangue.restore();
+      ctxSangue.globalCompositeOperation = 'source-in'; const gg = ctxSangue.createLinearGradient(0, 0, 0, h); gg.addColorStop(0, '#d0101a'); gg.addColorStop(1, '#6a0008'); ctxSangue.fillStyle = gg; ctxSangue.fillRect(0, 0, w, h);
+      const v = Math.max(0, 1 - s.t / (S.silhueta * 1.6)), cresce = 1 + 0.12 * s.t / S.silhueta, ox = zx + (r[0] - zx) * cresce, oy = zy + (r[1] - zy) * cresce;
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = v; ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cresce, h * cresce);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * v; ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cresce, h * cresce);
+    }
+    ctx.globalCompositeOperation = 'lighter';   // clarão vermelho
+    const [cx, cy] = telaDe(s.x, s.y, 0.9), R = (0.5 + 1.1 * u) * ppm, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, `rgba(255,120,90,${0.75 * (1 - u)})`); g.addColorStop(0.5, `rgba(220,20,20,${0.45 * (1 - u)})`); g.addColorStop(1, 'rgba(120,0,0,0)'); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+    const tt = Math.max(0, s.t - S.silhueta * 0.5);   // gotas voando pra todo lado (caem com o peso)
+    for (const d of s.gotas) {
+      const [gx, gy] = telaDe(s.x, s.y, d.h), px = gx + d.dx * tt * ppm, py = gy + (d.dy * tt + 0.5 * S.peso * tt * tt) * ppm, rr = d.r * ppm * (1 - 0.4 * u);
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = Math.min(1, 1.4 * (1 - u)); ctx.fillStyle = '#8a0010'; ctx.beginPath(); ctx.arc(px, py, rr, 0, Math.PI * 2); ctx.fill();
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * (1 - u); ctx.fillStyle = '#ff3a30'; ctx.beginPath(); ctx.arc(px, py, rr * 0.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+}
+
 // desenho: os riscos do laser, as sentex e o drone (por cima das figuras: ele voa)
 function desenharLucca() {
   const ppm = C.px_por_metro, T = performance.now() / 1000;
+  if (lucca.sangue.length) { ctx.save(); desenharSangueLucca(ppm); ctx.restore(); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
   for (const r of lucca.raios) {
-    if (r.estouro) {   // explodiu em sangue: um clarão vermelho rápido
-      const [x, y] = telaDe(r.x, r.y, 0.9), u = r.t / 0.3, g = ctx.createRadialGradient(x, y, 0, x, y, (0.4 + 0.9 * u) * ppm);
-      g.addColorStop(0, `rgba(255,60,40,${0.7 * (1 - u)})`); g.addColorStop(1, 'rgba(160,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, (0.4 + 0.9 * u) * ppm, 0, Math.PI * 2); ctx.fill();
-      continue;
+    const R = LUCCA.raio, frente = Math.min(r.dist, r.anda), tras = Math.max(0, frente - R.rastro * (r.forte ? 1.4 : 1)), chegou = r.chegouT !== null, pos = chegou ? r.t - r.chegouT : 0;   // o raio andando: da cauda até a ponta
+    if (r.braco && !r.preso) {   // prende a saída na ponta do propulsor (do jeito que está desenhado agora), presa ao mapa
+      const B = propulsorDoLucca(), [px, py] = telaDe(raf.x, raf.y);
+      if (B) r.preso = { x: raf.x, y: raf.y, ox: B.ponta[0] - px, oy: B.ponta[1] - py };
+      else if (r.t > 0.05) { const [qx, qy] = telaDe(r.x0, r.y0, r.z0); r.preso = { x: raf.x, y: raf.y, ox: qx - px, oy: qy - py }; }   // sem a pose do tiro (andando no especial): da mão
+      else continue;
     }
-    const R = LUCCA.raio, frente = Math.min(r.dist, r.t * R.vel), tras = Math.max(0, frente - R.rastro * (r.forte ? 1.6 : 1)), chegou = r.t * R.vel >= r.dist;   // o raio andando: da cauda até a ponta
-    const [ax, ay] = r.sx != null && raf.tela ? [raf.tela.fx + r.sx, raf.tela.fy + r.sy] : telaDe(r.x0, r.y0, r.z0), [bx, by] = telaDe(r.x1, r.y1, r.z1);   // da ponta do braço (acompanha o Lucca) até o alvo
+    const [ax, ay] = r.preso ? (([px, py]) => [px + r.preso.ox, py + r.preso.oy])(telaDe(r.preso.x, r.preso.y)) : telaDe(r.x0, r.y0, r.z0);
+    const [bx, by] = telaDe(r.x1, r.y1, r.braco ? r.h : r.z1);   // até o peito do zumbi
     const em = f => [ax + (bx - ax) * f / r.dist, ay + (by - ay) * f / r.dist];
-    const [x0, y0] = em(chegou ? Math.max(tras, frente - R.rastro * (1 - (r.t - r.dist / R.vel) / R.some)) : tras), [x1, y1] = em(frente);
-    const a = chegou ? Math.max(0, 1 - (r.t - r.dist / R.vel) / R.some) : 1, w = R.largura * ppm * (r.forte ? 2.2 : 1);
-    ctx.globalAlpha = 0.45 * a; ctx.strokeStyle = '#1a8cff'; ctx.lineWidth = w * 2.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = '#5ae8ff'; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.globalAlpha = a; ctx.strokeStyle = '#eaffff'; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
-    ctx.globalAlpha = a; ctx.fillStyle = '#eaffff'; ctx.beginPath(); ctx.arc(x1, y1, w * 0.9, 0, Math.PI * 2); ctx.fill();   // a ponta do raio
-    if (chegou) { ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#9af4ff'; ctx.beginPath(); ctx.arc(x1, y1, w * 2.2, 0, Math.PI * 2); ctx.fill(); }   // faísca onde bateu
+    const [x0, y0] = em(chegou ? Math.max(tras, frente - R.rastro * (1 - pos / R.some)) : tras), [x1, y1] = em(frente);
+    const a = chegou ? Math.max(0, 1 - pos / R.some) : 1, w = R.largura * ppm * (r.forte ? 2.2 : 1);
+    if (chegou) { const u = pos / R.estoura; if (u < 1) estourinho(x1, y1, u, r, ppm); }   // Carlos 22/12: chegou no zumbi = explosãozinha azul bem pequena
+    if (a <= 0) continue;
+    ctx.globalAlpha = 0.45 * a; ctx.strokeStyle = r.cor.brilho; ctx.lineWidth = w * 2.6; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = r.cor.meio; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = a; ctx.strokeStyle = r.cor.miolo; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+    ctx.globalAlpha = a; ctx.fillStyle = r.cor.miolo; ctx.beginPath(); ctx.arc(x1, y1, w * 0.9, 0, Math.PI * 2); ctx.fill();   // a ponta do raio
   }
   ctx.restore(); ctx.globalAlpha = 1;
   if (!ehLucca() || !jogando) return;

@@ -115,9 +115,9 @@ function atirar(A) {
   if (!tem) return semMunicao(A);
   if (!A.infinito) { balas[A.nome]--; mostrarMunicao(); } clarao = TIRO.clarao; contarTiro(A);
   if (A.coice) coiceT = A.tempo * 0.5;
-  if (A.laser) { const [bx, by, bz] = bocaDaArma(A); luccaRaio(bx, by, bz, z); }   // o risco azul (lucca.js)
-  tocarSom(A.uso, A.volume || 1, null, A.tom || (A.coice ? 0.75 : 1)); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
-  if (z) golpearZumbis(0, 0, z, A);
+  if (A.laser) { const [bx, by, bz] = bocaDaArma(A); luccaRaio(bx, by, bz, z, false, false, z && (() => { if (z.estado !== 'morto') golpearZumbis(0, 0, z, A); })); }   // a barra azul (lucca.js): o golpe é quando ela chega
+  if (A.laser) somLaser(); else tocarSom(A.uso, A.volume || 1, null, A.tom || (A.coice ? 0.75 : 1)); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
+  if (z && !A.laser) golpearZumbis(0, 0, z, A);
 }
 function semMunicao(A) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: `sem ${MUNICAO[A.nome].nome}`, t: -0.4, cor: '#ff8a6a' }); }
 // CALIBRE 12 (Carlos 14/12): solta o botão da mira = atira em leque; acerta todo zumbi dentro do funil (golpesDiv pela metade longe)
@@ -196,7 +196,8 @@ function fogoDaBoca() {
   const [px, py] = telaDe(bx + fx, by + fy, bz), ang = Math.atan2(py - y, px - x), L = (grande ? 0.95 : 0.5) * kz * ppm * sorteio(0.85, 1.15), W = (grande ? 0.32 : 0.18) * kz * ppm;
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(0, 0, 0, 0, 0, L);
-  if (azul) { g.addColorStop(0, '#f2ffff'); g.addColorStop(0.25, '#5ae8ffee'); g.addColorStop(0.6, '#1a8cff99'); g.addColorStop(1, '#0040ff00'); }
+  if (azul && kz > 1) { g.addColorStop(0, '#fff6e0'); g.addColorStop(0.25, '#ffa030ee'); g.addColorStop(0.6, '#ff5a0a99'); g.addColorStop(1, '#ff300000'); }   // especial do Lucca: fogo laranja (Carlos 22/12)
+  else if (azul) { g.addColorStop(0, '#f2ffff'); g.addColorStop(0.25, '#5ae8ffee'); g.addColorStop(0.6, '#1a8cff99'); g.addColorStop(1, '#0040ff00'); }
   else { g.addColorStop(0, '#fffbe8'); g.addColorStop(0.25, '#ffd65aee'); g.addColorStop(0.6, '#ff8a2a99'); g.addColorStop(1, '#ff4a1000'); }
   ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-0.05 * L, 0);
   ctx.quadraticCurveTo(0.3 * L, -W, L, -W * 0.25 * sorteio(0.5, 1.4)); ctx.lineTo(L * sorteio(0.8, 1), 0); ctx.lineTo(L, W * 0.25 * sorteio(0.5, 1.4)); ctx.quadraticCurveTo(0.3 * L, W, -0.05 * L, 0); ctx.fill();

@@ -18,7 +18,7 @@ const ESP_CFG = {
   carlos: { dura: 10, cada: 1 / 3 / 1.2,   // s entre tiros (Carlos 21/12: +20%, 3,6 tiros/s)
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
   lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 2, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 2x, fogo 2x maior; no fim as 5 sentex
-  cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#5ae8ff' },
+  cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#ff9a2a' },
 };
 const esp = { carga: 0, ativo: null };   // ativo = { quem, t, ... }
 const elEspecial = document.getElementById('btEspecial');
@@ -133,8 +133,8 @@ function desenharEspecial() {
     }
     ctx.strokeStyle = '#ffd08a55'; ctx.lineWidth = 0.05 * m; ctx.beginPath(); ctx.ellipse(x, y, ESP_CFG.rafael.raio * 0.75 * m, ESP_CFG.rafael.raio * 0.75 * m * 0.5, 0, 0, Math.PI * 2); ctx.stroke();   // alcance no chão
   } else {
-    const r = (0.6 + 0.06 * Math.sin(T * 10)) * m, g = ctx.createRadialGradient(x, y - 0.8 * m, 0, x, y - 0.8 * m, r * 1.5), az = A.quem === 'lucca';   // Lucca: brilho azul
-    g.addColorStop(0, az ? '#5ae8ff55' : '#ffe08a44'); g.addColorStop(1, az ? '#1a8cff00' : '#ffd34a00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 0.8 * m, r * 1.5, 0, Math.PI * 2); ctx.fill();
+    const r = (0.6 + 0.06 * Math.sin(T * 10)) * m, g = ctx.createRadialGradient(x, y - 0.8 * m, 0, x, y - 0.8 * m, r * 1.5), az = A.quem === 'lucca';   // Lucca: brilho laranja (Carlos 22/12)
+    g.addColorStop(0, az ? '#ffa03066' : '#ffe08a44'); g.addColorStop(1, az ? '#ff5a0a00' : '#ffd34a00'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y - 0.8 * m, r * 1.5, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
 }
