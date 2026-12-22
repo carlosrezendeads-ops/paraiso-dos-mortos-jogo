@@ -1,13 +1,14 @@
 {
- "fonte": "imagens/2026-12-22-capa-lucca-frente.png",
+ "fonte": "imagens/2026-12-22-giro-lucca-360.mp4",
  "quadro": [
-  201,
+  235,
   600
  ],
- "quadros": 1,
- "colunas": 1,
+ "quadros": 72,
+ "colunas": 12,
+ "frente": true,
  "pe": [
-  100.5,
+  118.0,
   600
  ]
 }
