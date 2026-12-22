@@ -1,0 +1,71 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-finalizacao-v2.png",
+ "altura_parado": 272,
+ "quadro": [
+  208,
+  345
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  77.06245219378678,
+  327.7754228999583
+ ],
+ "punho": [
+  [
+   55,
+   8
+  ],
+  [
+   54,
+   8
+  ],
+  [
+   59,
+   64
+  ],
+  [
+   44,
+   86
+  ],
+  [
+   48,
+   52
+  ],
+  [
+   55,
+   195
+  ],
+  [
+   80,
+   292
+  ],
+  [
+   22,
+   305
+  ],
+  [
+   24,
+   305
+  ],
+  [
+   23,
+   304
+  ]
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "erguido",
+  "carregando",
+  "agachado",
+  "pulando",
+  "alto",
+  "descendo",
+  "caindo",
+  "soco-chao",
+  "impacto",
+  "olhando"
+ ]
+}

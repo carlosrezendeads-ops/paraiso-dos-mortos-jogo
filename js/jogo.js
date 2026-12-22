@@ -53,7 +53,7 @@ const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([busca
 let escolhido = 'rafael';
 const carregarRafaelDepois = () => Promise.all([...FOLHAS_DEPOIS, ...FOLHAS_TACO].map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
 // folhas que só um personagem tem (Carlos 22/12, Lucca): o braço robô é de um lado só, então os lados esquerdos são desenhados de verdade (-esq), e o laser
-const FOLHAS_DE = { lucca: ['andando-esq', 'agachado-esq', 'atirando-laser', 'atirando-laser-esq', 'atirando-laser-agachado', 'atirando-laser-agachado-esq', 'acionando-drone', 'acionando-drone-esq', 'soco-esq', 'soco-agachado-esq'] };
+const FOLHAS_DE = { lucca: ['andando-esq', 'agachado-esq', 'atirando-laser', 'atirando-laser-esq', 'atirando-laser-agachado', 'atirando-laser-agachado-esq', 'soco-esq', 'soco-agachado-esq'] };
 const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
 async function trocarPersonagem(quem) {
   escolhido = quem; if (quem === personagem) return;
@@ -376,12 +376,13 @@ let jogando = false;     // já apertou JOGAR
 let segurando = false;   // botão de atacar apertado (martelar = segurar)
 function atacar() {
   if (raf.morto || pausado()) return;
+  if (ataqueNoEspecial()) { btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150); return; }   // especial ligado: quem age é o especial (especial.js)
   if (barricadaPerto() && (barricadaPerto().feitas < barricadaPerto().tabuas.length) || muroPraConsertar()) return;   // perto da cerca ou de barricada quebrada (barricada.js): martela (segurando)
   const tr = !armaNaMao().torre && !zumbiMaisPerto(1.5) && torrePerto(); if (tr) return abrirPainelTorre(tr);   // colado na metralhadora e sem zumbi em cima: quadro MUNIÇÃO (metralhadora.js)
   const bf = bauPerto(); if (bf && !bf.aberto && !zumbiMaisPerto(1.5)) return chutarBau();   // perto de caixa fechada e sem zumbi em cima: o soco vira chute na caixa (Carlos 16/12; bau.js)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
-  if (raf.soco || raf.chute || raf.comendo || luccaTravado()) return;   // Lucca travado enquanto as sentex caem (lucca.js)
+  if (raf.soco || raf.chute || raf.comendo || luccaTravado()) return;   // Lucca travado na finalização do especial (lucca.js)
   if (armaNaMao().chama) return;   // lança-chamas: o fogo sai enquanto segura (lancachamas.js)
   if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
   if (armaNaMao().barreira) return colocarObra();   // barricada: coloca a fantasma verde (barricada.js)
@@ -425,7 +426,7 @@ function mostrarTempo() {
 }
 function perderVida(n) {
   if (raf.morto) return;
-  if (raf.invulneravel > 0 || bloqueouDano()) return;   // bloqueouDano: campo de força ligado (escudo.js)
+  if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
   raf.vida -= n / (passiva().vida || 1); if (raf.vida > 0.01) return;
   const volta = gastarSegundaVida();   // coração 2 (suprimentos.js): cai morto, depois levanta e continua
   if (!volta && juntos.ativo) return cair();   // multiplayer: cai e espera um amigo reanimar (juntos.js)
@@ -608,7 +609,7 @@ function quadro(t) {
     if (sobe >= 1) levantarDaMorte();
     else if (!M.volta && !M.caido && M.t > CFG.tempoMorre + 1) elMorte.classList.add('aberto');   // caído no multiplayer: fica no chão (juntos.js)
   }
-  const giro = esp.ativo && esp.ativo.quem === 'rafael' && FOL['girando-cano'];   // especial do Rafael (especial.js): as 8 poses girando, trocando bem rápido
+  const giro = esp.ativo && esp.ativo.quem === 'rafael' && esp.ativo.gira && FOL['girando-cano'];   // especial do Rafael (especial.js): as 8 poses girando, trocando bem rápido
   if (giro) { f = 'girando-cano'; raf.quadro = (8 - Math.floor(esp.ativo.g / (ESP_CFG.rafael.volta / 8)) % 8) % 8; }   // de trás pra frente na folha = sentido horário na tela
   const duas = esp.ativo && esp.ativo.quem === 'carlos' && FOL['duas-pistolas'];   // rajada do Carlos: duas pistolas, um tiro de cada mão (coluna = a mão que atira)
   if (duas) {   // parado: a pose das duas pistolas; andando: as pernas andam (Carlos 18/12); o fogo (folha -fogo) só logo depois de cada tiro, na mão que atirou
@@ -618,10 +619,11 @@ function quadro(t) {
   } else raf.fogoDuas = null;
   if (sobrecarga() && raf.andando && !raf.agachado && FOL['andando-laser']) { f = 'andando-laser'; raf.quadro = raf.passoQ || 1; }   // Carlos 22/12: no especial o Lucca ANDA atirando (braço esticado, as pernas andam; o propulsor gira até o zumbi)
   if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
-  if (luccaTravado() && FOL['acionando-drone']) { f = 'acionando-drone'; raf.quadro = Math.floor(lucca.fim.t * 6) % 5; }   // Carlos 22/12: fim da sobrecarga, apertando os botões do antebraço (lucca.js)
+  if (luccaTravado() && FOL.finalizacao) { f = 'finalizacao'; raf.quadro = quadroDaFinalizacao(lucca.fim.t); }   // Carlos 22/12: finalização da sobrecarga (lucca.js): punho erguido, pulo, soco no chão
   raf.folha = f;
   if (giro) { raf.linha = 0; raf.espelhar = false; }
   else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
+  else if (f === 'finalizacao') { raf.linha = 0; raf.espelhar = false; }   // uma linha só, sempre de frente
   else if (f === 'fim-rajada') { raf.linha = 0; raf.espelhar = raf.espelho; }   // as duas mãos iguais: o lado esquerdo é o espelho
   else if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com arma: lado esquerdo desenhado de verdade (espelhar trocaria a mão)
@@ -665,7 +667,7 @@ function desenhar(px, py) {
   // Rafael: retângulo na tela
   const k = CFG.alturaRafael * (CFG.tamanho[personagem] || 1) * -EZ[1] / SPR_ANDA.altura_parado * ((raf.folha || '').startsWith('correndo') ? CFG.escalaCorrida : 1);
   const fw = SPR.quadro[0], fh = SPR.quadro[1];
-  const rr = [px - SPR.pe[0] * k, py - SPR.pe[1] * k, fw * k, fh * k];
+  const rr = [px - SPR.pe[0] * k, py - SPR.pe[1] * k - (raf.sobe || 0) * C.px_por_metro, fw * k, fh * k];   // sobe: o Lucca no ar na finalização (a sombra fica no chão)
   // em que ponto da lista ele entra: antes da 1ª peça que o esconde
   let pos = C.objetos.length;
   const dentro = lojaDe(raf), noComodo = lojaPronta(dentro) ? dentro : null;   // dentro de loja (lojas.js): telhado some, paredes da frente a 15%
@@ -768,7 +770,7 @@ function desenhar(px, py) {
   desenharEfeitosNoAr();   // pingos de sangue e fumacinha do veneno
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
-  desenharLucca();         // laser, drone e sentex do Lucca (lucca.js)
+  desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
   for (const b of baus) if (b.sorteio && noComodo && noComodo.nome === b.loja) desenharRoleta(b);   // roleta da caixa grande (bau.js)
@@ -792,17 +794,18 @@ function desenharRafael(rr, k, alfa, semSombra) {
   if (!semSombra) raf.tela = { fx, fy, k, esp: raf.espelhar };   // onde ele está na tela (o laser do Lucca sai da ponta do braço desenhado: lucca.js)
   if (!semSombra && !(raf.morto && raf.quadro > 2)) {
     ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1 + (raf.sobe || 0) * C.px_por_metro, 0.42 * C.px_por_metro, 0.2 * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
   }
   if (raf.folhaReal === 'girando-cano') for (const [d, a] of [[3, 0.12], [2, 0.22], [1, 0.38]])   // giro (especial.js): as poses de antes, transparentes por cima = rastro do giro
     { ctx.globalAlpha = alfa * a; ctx.drawImage(imgRafael, ((raf.quadro + d) % 8) * SPR.quadro[0], 0, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
+  const imgR = emLaranja() ? laranja(imgRafael) : imgRafael;   // Lucca no especial: o brilho azul vira laranja (lucca.js)
   ctx.globalAlpha = alfa;
   const sx = raf.quadro * SPR.quadro[0], sy = raf.linha * SPR.quadro[1];
   if (raf.espelhar) {
     ctx.save(); ctx.translate(fx, 0); ctx.scale(-1, 1);
-    ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h);
+    ctx.drawImage(imgR, sx, sy, SPR.quadro[0], SPR.quadro[1], -SPR.pe[0] * k, y, w, h);
     ctx.restore();
-  } else ctx.drawImage(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
+  } else ctx.drawImage(imgR, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h);
   const FG = raf.fogoDuas != null && FOL['duas-pistolas-fogo'];   // rajada do Carlos: o fogo da arma que atirou, por cima
   if (FG) {   // Carlos 18/12: no especial o fogo sai MAIOR (1,8x em volta do meio dele), com um brilho somado por cima
     const qx = raf.fogoDuas * FG.spr.quadro[0], [cx, cy] = (FG.spr.centro_fogo || [])[raf.linha]?.[raf.fogoDuas] || [SPR.pe[0], SPR.pe[1] / 2], E = ESP_CFG.carlos.fogo;

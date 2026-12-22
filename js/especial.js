@@ -3,9 +3,11 @@
 // Usando: a borda vai esvaziando como relógio, em sentido anti-horário, até acabar o tempo. Cheia: o botão pulsa, treme e solta fogo;
 // o jogador usa quando quiser (botão próprio, do lado do de atacar; no PC, tecla E). Guardado não se perde; morreu, zera.
 // Léo — FÚRIA (10 s): todo golpe sem arma de fogo vira o 3º soco (joga o zumbi longe) e bate 10x mais forte.
-// Rafael — GIRO DO CANO (10 s): roda sem parar com o cano (dá pra andar girando); todo zumbi em volta leva golpe com +100% de dano.
-// Carlos — RAJADA (10 s): atira sozinho no zumbi mais perto, 3 tiros por segundo, alternando as duas mãos, SEM gastar bala; 50% de HEADSHOT.
+// Rafael — GIRO DO CANO (10 s): roda com o cano ENQUANTO segura o atacar (dá pra andar girando); todo zumbi em volta leva golpe com +100% de dano.
+// Carlos — RAJADA (10 s): apertando o atacar, atira no zumbi mais perto, 3 tiros por segundo, alternando as duas mãos, SEM gastar bala; 50% de HEADSHOT.
 // Acabou: volta pra arma de antes, gastando bala normal. Sem cano/pistola na mochila, o especial usa um mesmo assim (as caixas dão de sobra: passivas.js).
+// Carlos 22/12: com o especial ligado NADA é sozinho: o tiro (Carlos, Lucca) e o giro (Rafael) só acontecem apertando o botão de atacar
+// (segurando = continua; um toque = um tiro, ou um giro curto). Léo: a fúria já é nos socos dele.
 // Os golpes do especial não enchem a borda de novo. Usa raf, zumbis, golpearZumbis, alvoDoTiro, ARMAS, personagem, telaDe, ctx, C (jogo.js, zumbis.js, armas.js).
 'use strict';
 
@@ -17,23 +19,32 @@ const ESP_CFG = {
   rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
   carlos: { dura: 10, cada: 1 / 3 / 1.2,   // s entre tiros (Carlos 21/12: +20%, 3,6 tiros/s)
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
-  lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 1.6, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 1,6x (era 2x: rápido demais), fogo 2x maior; no fim as 5 sentex
+  lucca: { dura: 10, ritmo: 3, mata: 0.7, vel: 1.6, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 3x mais rápido, 70% de matar na hora, anda 1,6x (era 2x: rápido demais), fogo 2x maior; no fim a cúpula
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#ff9a2a' },
 };
-const esp = { carga: 0, ativo: null };   // ativo = { quem, t, ... }
+const esp = { carga: 0, ativo: null, toque: -1e9 };   // ativo = { quem, t, ... }; toque = quando apertou atacar
+const TOQUE_GIRO = 0.3;   // s de giro do Rafael num toque rápido no atacar
+// atacar no especial (jogo.js atacar): Carlos, Rafael e Lucca não socam nem atiram do jeito normal, o especial é quem age; Léo soca normal
+function ataqueNoEspecial() {
+  const A = esp.ativo; if (!A || A.quem === 'leo') return false;
+  esp.toque = performance.now(); A.pedido = true; return true;
+}
+const apertandoAtaque = () => segurando || teclas.has('Space');
+const giraAgora = () => apertandoAtaque() || performance.now() - esp.toque < TOQUE_GIRO * 1000;
 const elEspecial = document.getElementById('btEspecial');
 const especialCheio = () => esp.carga >= ESP_CFG.acertos;
 const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
     FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) FOL[fe] = f; else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }
   if (!esp.ativo) elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
   elEspecial.classList.toggle('cheio', especialCheio() && !esp.ativo);
+  if (especialCheio() && !esp.ativo && personagem === 'lucca') prepararLaranja();   // Lucca: as cópias laranja do especial (lucca.js)
   elEspecial.classList.toggle('usando', !!esp.ativo);
 }
 // zumbi que EU matei (golpe, tiro, granada, fogo): enche a borda. Os mortos pelo próprio especial não enchem
@@ -75,6 +86,9 @@ function atualizarEspecial(dt) {
   if (A.quem === 'lucca') return luccaEspecial(A, dt);
   if (A.quem === 'rafael') {
     const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
+    if (A.t >= R.dura) return terminarEspecial();
+    A.gira = giraAgora(); A.pedido = false;
+    if (!A.gira) { if (raf.soco && raf.soco.giro) raf.soco = null; return; }   // soltou o atacar: para de girar (anda normal com o cano)
     [raf.dir, raf.espelho] = direcaoDoMundo(Math.cos(ang), Math.sin(ang));
     raf.soco = { t: ARMAS.cano.tempo * 0.6, arma: ARMAS.cano, mao: Math.floor(A.g / 0.15) % 2, alvo: null, giro: true };   // pose do golpe com o braço esticado, trocando de lado
     const volta = Math.floor(A.g / R.golpeCada);   // a cada golpeCada s pega quem estiver em volta
@@ -83,13 +97,12 @@ function atualizarEspecial(dt) {
       for (const z of [...zumbis]) if (apanhavel(z) && Math.hypot(z.x - raf.x, z.y - raf.y) < R.raio && linhaLivre(raf.x, raf.y, z.x, z.y))
         { golpearZumbis(0, 0, z, { ...ARMAS.cano, alcance: R.raio, doEspecial: true, mult: R.dano, nome: 'cano', voa3: true }); tocarSom('soco', 1, z, 0.9); tocarSom(z.dano > 0.999 ? 'zmorte' : 'zdor', 1, z); }   // Carlos 18/12: o zumbi apanhando, bem audível
     }
-    if (A.t >= R.dura) terminarEspecial();
     return;
   }
   if (A.quem === 'carlos') {
     const K = ESP_CFG.carlos, P = ARMAS.pistola;
-    if (A.g >= A.prox && !raf.soco) {
-      A.prox = A.g + K.cada;
+    if (A.g >= A.prox && !raf.soco && (apertandoAtaque() || A.pedido)) {
+      A.prox = A.g + K.cada; A.pedido = false;
       const z = alvoDoTiro(P.alcance);
       if (z) {
         A.mao2 = !A.mao2; A.tiroT = A.t;   // alterna as mãos: um tiro de cada pistola (folha duas-pistolas)
@@ -119,6 +132,7 @@ function desenharEspecial() {
       ctx.fillStyle = '#ffb24a55'; ctx.beginPath(); ctx.arc(fx, fy, 0.1 * m, 0, Math.PI * 2); ctx.fill();
     }
   } else if (A.quem === 'rafael') {
+    if (!A.gira) { ctx.restore(); return; }
     const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
     // redemoinho transparente girando em sentido horário (na tela), mais rápido que o corpo: faixas curvas do pé até a cabeça
     const giro = A.g * Math.PI * 2 * 2.5, cy = y - 0.85 * m;

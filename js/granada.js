@@ -118,11 +118,10 @@ function atualizarGranadas(dt) {
   for (let i = estouros.length - 1; i >= 0; i--) if ((estouros[i].t += dt) > GRA.marca) estouros.splice(i, 1);
 }
 
-// opc (Carlos 22/12, sentex do Lucca: lucca.js): raio = m que pega; poupaRafael = não machuca quem jogou
-function explodirGranada(b, opc = {}) {
-  const RAIO = opc.raio || GRA.raio;
+function explodirGranada(b) {
+  const RAIO = GRA.raio;
   const pega = z => z.estado !== 'morto' && !ZTIPOS[z.tipo].chefe && Math.hypot(z.x - b.x, z.y - b.y) <= RAIO && linhaLivre(b.x, b.y, z.x, z.y);
-  estouros.push({ x: b.x, y: b.y, t: 0, zumbi: zumbis.some(pega), raio: RAIO });   // pegou zumbi: a dos pedaços voando
+  estouros.push({ x: b.x, y: b.y, t: 0, zumbi: zumbis.some(pega) });   // pegou zumbi: a dos pedaços voando
   const dr = Math.hypot(raf.x - b.x, raf.y - b.y);
   tocarSom('explosao', 1, b); tremor = Math.max(tremor, Math.max(0.25, 1 - dr / 15)); fazerBarulho(b.x, b.y, ZCFG.barulho.tiro);
   if (b.copia) return;   // granada de um amigo: aqui só o desenho e o som (sem fogo amigo)
@@ -137,7 +136,7 @@ function explodirGranada(b, opc = {}) {
     z.dano = 1; z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; tocarSom('zmorte', 0.5, z);   // Magrelo: esqueleto com crânio (Carlos 17/12)
     creditarMorte(z); morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
-  if (!raf.morto && !opc.poupaRafael && dr <= RAIO && linhaLivre(b.x, b.y, raf.x, raf.y)) {   // dentro do círculo: o Rafael também se machuca
+  if (!raf.morto && dr <= RAIO && linhaLivre(b.x, b.y, raf.x, raf.y)) {   // dentro do círculo: o Rafael também se machuca
     vibrar(1500); sangrar(raf.x, raf.y, raf.x - b.x, raf.y - b.y); perderVida(CFG.vida * GRA.tiraRafael);
     if (!raf.morto) tocarSom('grito', 0.75);
   }
@@ -184,7 +183,7 @@ function desenharGranadasNoAr() {
   const largura = Math.max(Math.abs(bx - ax), Math.abs(dx - cx)) * GRA.tamanhoFogo;   // largura do círculo na tela
   for (const e of estouros) {
     if (e.t >= FIM_EXPL) continue;
-    const F = e.zumbi ? EXPL.zumbi : EXPL.normal, S = F.spr, k = largura * (e.raio || GRA.raio) / GRA.raio / S.largura_ref;   // sentex: raio maior, desenho maior
+    const F = e.zumbi ? EXPL.zumbi : EXPL.normal, S = F.spr, k = largura / S.largura_ref;
     let q = 0, t = e.t; while (q < 3 && t >= GRA.quadros[q]) t -= GRA.quadros[q++];
     const [qx, qy, w, h, px, py] = S.quadros[q], [x, y] = telaDe(e.x, e.y);
     ctx.globalAlpha = q === 3 ? Math.max(0, 1 - (t / GRA.quadros[3]) ** 2) : 1;

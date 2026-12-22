@@ -66,7 +66,7 @@ function receberJogadores(ps) {
     if (p.n === o.n) continue;   // nada novo dele
     const antes = o.s, voltou = o.saiu;
     Object.assign(o, { tx: p.x / 100, ty: p.y / 100, f: p.f || 'andando', q: p.q || 0, l: p.l || 0, e: p.e || 0, v: p.v ?? 100, s: p.s || 0, c: (p.c || 0) / 100, visto: true, saiu: false,
-      n: p.n, ultimo: performance.now(), d: p.d || 0, ep: p.ep || 0, ag: p.ag || 0, mao: p.m || null, fg: (p.fg || 0) / 100, fa: (p.fa || 0) / 100 });
+      n: p.n, ultimo: performance.now(), d: p.d || 0, ep: p.ep || 0, ag: p.ag || 0, mao: p.m || null, fg: (p.fg || 0) / 100, fa: (p.fa || 0) / 100, pz: (p.pz || 0) / 100 });
     if (o.x === null || Math.hypot(o.tx - o.x, o.ty - o.y) > 4) { o.x = o.tx; o.y = o.ty; }
     if ((p.ti || 0) !== o.ti) { const novo = o.ti !== undefined && o.vistoTiro; o.ti = p.ti || 0; o.vistoTiro = true; if (novo) tiroDoAmigo(o, p.tw); }
     torresDoAmigo(o, p.tr || {}); luccaDoAmigo(o, p.lz || null, p.dr || null);
@@ -84,7 +84,7 @@ const outrosVivos = () => Object.values(juntos.outros).filter(o => o.visto && !o
 function enviarMeuEstado() {
   const tr = {}; for (const t of torres) if (!t.de && t.id) tr[t.id] = [t.balas, t.vida];   // minhas metralhadoras: balas e vida (os outros têm uma cópia)
   rede.f.set(R(caminhoSala('p/' + juntos.eu)), { x: cm(raf.x), y: cm(raf.y), f: raf.folhaReal || 'andando', q: raf.quadro, l: raf.linha, e: raf.espelhar ? 1 : 0, v: Math.round(raf.vida), s: juntos.estado, c: cm(juntos.caidoT),
-    n: ++juntos.nP, d: raf.dir || 0, ep: raf.espelho ? 1 : 0, ag: raf.agachado ? 1 : 0, m: raf.naMao || '', ti: juntos.tiros, tw: juntos.armaTiro, fg: pct(fogo.forca), fa: cm(fogo.alcance || 0), tr, lz: tirosParaRede(), dr: droneParaRede() }).catch(() => {});   // lz/dr: laser e drone do Lucca (lucca.js)
+    n: ++juntos.nP, d: raf.dir || 0, ep: raf.espelho ? 1 : 0, ag: raf.agachado ? 1 : 0, m: raf.naMao || '', ti: juntos.tiros, tw: juntos.armaTiro, fg: pct(fogo.forca), fa: cm(fogo.alcance || 0), tr, lz: tirosParaRede(), dr: droneParaRede(), pz: cm(raf.sobe || 0) }).catch(() => {});   // lz/dr/pz: laser, drone e pulo da finalização do Lucca (lucca.js)
 }
 // desenhos dos amigos: as folhas do personagem dele (o meu mesmo personagem usa as minhas)
 const JFOL = {};
@@ -103,7 +103,7 @@ function figurasDosOutros() {
     const F = folhaDoOutro(o.quem, o.f) || folhaDoOutro(o.quem, 'andando'), A = folhaDoOutro(o.quem, 'andando');
     if (!F || !A) continue;
     const usa = F === folhaDoOutro(o.quem, o.f);
-    lista.push({ spr: F.spr, img: F.img, quadro: usa ? o.q : 0, linha: usa ? o.l : Math.min(4, o.l), espelhar: !!o.e, x: o.x, y: o.y, escala: (CFG.tamanho[o.quem] || 1) * SPR_ANDA.altura_parado / A.spr.altura_parado, deitado: o.s > 0, outro: o });
+    lista.push({ spr: F.spr, img: F.img, quadro: usa ? o.q : 0, linha: usa ? o.l : Math.min(4, o.l), espelhar: !!o.e, x: o.x, y: o.y, escala: (CFG.tamanho[o.quem] || 1) * SPR_ANDA.altura_parado / A.spr.altura_parado, deitado: o.s > 0, outro: o, sobe: o.pz || 0 });
   }
   return lista;
 }
@@ -274,7 +274,7 @@ function receberMundo(r) {
   } else if (r.t === 'T') {   // metralhadora de um amigo: aqui é uma cópia (quem atira de verdade é o aparelho dele)
     if (!torres.some(t => t.id === r.id)) { const t = novaTorre({ id: r.id, de: r.de, x: r.x, y: r.y, balas: r.balas, ang: r.ang }); tocarSom('chute', 0.8, t, 0.6); }
   } else if (r.t === 'tb') { const t = torres.find(t => t.id === r.id && !t.de); if (t) baterNaTorre(t, null, r.n); }   // zumbi do anfitrião bateu na minha
-  else if (r.t === 'SX') sentexDoAmigo(r);   // fim do especial de um amigo Lucca: as 5 sentex (lucca.js)
+  else if (r.t === 'CU') cupulaDoAmigo(r);   // finalização do especial de um amigo Lucca: a cúpula (lucca.js)
   else if (r.t === 'G') {   // granada de um amigo: voa e explode aqui também (só o desenho e o som; quem mata é ele)
     const c = r.c, [x, y, z] = noCaminho(c, 0), [fimX, fimY] = noCaminho(c, c.tempo);
     bombas.push({ c, x, y, z, fimX, fimY, t: 0, pedaco: 0, caiu: false, parou: false, espera: 0, gira: 0, lado: r.lado, copia: true });
