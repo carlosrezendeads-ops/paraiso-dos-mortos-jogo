@@ -1,7 +1,7 @@
 // Paraíso dos Mortos — LUCCA, o menino ciborgue (Carlos 22/12).
 // LASER no braço robô (ARMAS.laser, zumbis.js): não gasta munição, mata igual a pistola do Carlos e acerta de longe.
 // CHAVINHA (#btLaser): ligada = sem arma na mão ele atira o laser; desligada = soca. Toda partida começa ligada.
-// DRONE: segue o Lucca com um leve atraso e, a cada 2 s, atira sozinho no zumbi mais perto; no especial NÃO atira (Carlos 22/12) e no fim solta as 5 sentex.
+// DRONE: segue o Lucca com um leve atraso e, a cada 3 s (Carlos 22/12), atira sozinho no zumbi mais perto; no especial NÃO atira (Carlos 22/12) e no fim solta as 5 sentex.
 // ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 10 s com o laser 3x mais rápido, 70% de chance de matar na hora,
 // fogo azul maior e mais comprido, zumbi atingido explode em sangue e o Lucca anda 2x mais rápido.
 // No fim, o Lucca fica TRAVADO e o drone joga 5 SENTEX em volta dele, uma por vez, todas no chão em 2 s; aí explodem juntas
@@ -10,7 +10,7 @@
 'use strict';
 
 const LUCCA = {
-  drone: { zumbido: 0.035, cada: 2, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
+  drone: { zumbido: 0.035, cada: 3, alcance: 8, segue: 2.2, atras: 1.1, lado: 0.9, altura: 2.1, tamanho: 0.75, balanca: 0.08 },   // s; m; segue = quão rápido alcança (maior = menos atraso)
   raio: { vel: 32, rastro: 0.5, some: 0.05,   // Carlos 22/12: uma BARRA de luz de ~50 cm que viaja até o zumbi (igual o tiro do drone)
           largura: 0.07, estoura: 0.22, faiscas: 7 },   // estoura = s da explosãozinha azul onde o laser bateu   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
   sentex: { n: 5, tempo: 2, voo: 0.35, longe: 3, raio: 3.6, tamanho: 0.2, depois: 0.35 },   // 5 em 2 s; longe = m do Lucca até cada uma; raio = m que cada explosão pega

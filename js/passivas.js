@@ -24,12 +24,13 @@ const PASSIVAS = {
     golpe: { pistola: { chance: 0.15, mata: true }, soco: { chance: 0.30, mata: true, forca: 2, recuoCritico: 5 }, cano: { chance: 0.15, forca: 1.25 }, taco: { chance: 0.10, forca: 1.25 } }, vida: 1.2, recuoSoco: 2.4, corrida: 0.85,
     // Carlos 14/12: recuo do soco +20% (2 -> 2,4); 3º soco seguido no mesmo zumbi (até 'janela' s entre um e outro): 'dano' x o normal e voa 'recuo' m pra trás
     combo: { socos: 3, janela: 1.3, dano: 2, recuo: 4, dura: 2, sobe: 0.8, robertoLimpo: 0.3 }, cansaco: 1.045 },   // Carlos 16/12: +10% de resistência (cansava 1,15; agora 1,15 / 1,1)
-  // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser mata igual a pistola do Carlos;
+  // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser: 3 tiros matam (Roberto 5), 25% de headshot;
   // velocidade 76 = corre 0,75% por ponto acima de 65; resistência 80 = cansa como o Carlos
   lucca: { forca: 46, velocidade: 76, resistencia: 80,
-    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho a cada 2 segundos'],
+    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho a cada 3 segundos'],
     especial: { nome: 'SOBRECARGA', texto: 'O braço robô esquenta e o laser dispara 3 vezes mais rápido: zumbi atingido vira chuva de sangue. No fim, o drone solta 5 bombas em volta do Lucca e manda tudo pelos ares.' },
-    golpe: { laser: { chance: 0.25, mata: true, tiros: { gordo: 4, outro: 2 } } }, bracos: 1.2, corrida: 1.08, cansaco: 0.875 },
+    golpe: { laser: { chance: 0.25, mata: true, tiros: { gordo: 5, outro: 3 } } },   // Carlos 22/12: 3 tiros matam qualquer zumbi, o Roberto 5 (laser e drone)
+    bracos: 1.2, corrida: 1.08, cansaco: 0.875 },
 };
 const passiva = () => PASSIVAS[personagem] || {};
 // regra do golpe de uma arma: chance de crítico, se mata na hora, força do golpe normal
