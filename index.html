@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>   // MANUTENÇÃO (Carlos 22/12): true = só quem tem a chave joga. Liberar um aparelho: abrir o site uma vez com ?chave=mega-carlos-2026 (fica guardado nele). Pra abrir pra todo mundo: false
 (function () {
-  const MANUTENCAO = true, CHAVE = 'mega-carlos-2026';
+  const MANUTENCAO = false, CHAVE = 'mega-carlos-2026';
   try { const q = new URLSearchParams(location.search).get('chave'); if (q === CHAVE) localStorage.setItem('pdm-chave', CHAVE); if (q === 'sair') localStorage.removeItem('pdm-chave'); } catch (e) {}
   let livre = false; try { livre = localStorage.getItem('pdm-chave') === CHAVE; } catch (e) {}
   if (!MANUTENCAO || livre) return;
