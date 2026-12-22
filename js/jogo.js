@@ -314,9 +314,10 @@ const ICONES = ['correr', 'agachar', 'soco', 'cano', 'taco', 'pistola', 'municao
 const icone = (bt, nome) => { const im = document.querySelector(`#${bt} img`); if (IC[nome]) im.src = IC[nome]; };
 // Carlos 18/12: cada personagem tem os botões dele (correr, agachar, soco com a mão dele, especial); baixam quando ele é escolhido.
 // Falta o desenho de um: fica o de antes (o do Rafael). assets/ui/NOME-QUEM (ferramentas/recortar_botoes.py)
-const BOTOES_DE = { leo: ['correr', 'agachar', 'soco', 'especial'], carlos: ['correr', 'agachar', 'soco', 'especial'], rafael: ['especial'] }, IC_BASE = {};
+// Lucca (Carlos 22/12): a mão de ferro no soco; com a chavinha do laser ligada, o botão de atacar mostra o braço atirando o laser (laser-lucca)
+const BOTOES_DE = { leo: ['correr', 'agachar', 'soco', 'especial'], carlos: ['correr', 'agachar', 'soco', 'especial'], rafael: ['especial'], lucca: ['correr', 'agachar', 'soco', 'especial', 'laser'] }, IC_BASE = {};
 async function botoesDoPersonagem(quem) {
-  for (const n of ['correr', 'agachar', 'soco', 'especial']) { if (!(n in IC_BASE)) IC_BASE[n] = IC[n]; IC[n] = IC_BASE[n]; }
+  for (const n of ['correr', 'agachar', 'soco', 'especial', 'laser']) { if (!(n in IC_BASE)) IC_BASE[n] = IC[n]; IC[n] = IC_BASE[n]; }
   await Promise.all((BOTOES_DE[quem] || []).map(async n => { try { const r = await fetch(`assets/ui/${n}-${quem}.${EXT_DESENHO}`); if (r.ok) IC[n] = URL.createObjectURL(await r.blob()); } catch (e) {} }));
   icone('correr', 'correr'); icone('agachar', 'agachar'); icone('btEspecial', 'especial'); iconeAtaque = null; mostrarEspecial();
 }
@@ -346,7 +347,7 @@ function desenharMochila() {
 }
 let iconeAtaque = null;
 function atualizarIconeAtaque(perto) {
-  const n = perto ? 'martelo' : raf.naMao || 'soco';
+  const n = perto ? 'martelo' : raf.naMao || (laserLigado() && IC.laser ? 'laser' : 'soco');
   if (n !== iconeAtaque) { iconeAtaque = n; icone('atacar', n); btAtacar.classList.toggle('martelo', !!perto); btAtacar.classList.toggle('comer', n === 'sanduiche'); }
 }
 elMochila.addEventListener('pointerdown', e => { const sl = e.target.closest('.slot'); if (!sl) return; e.preventDefault(); usarItem(+sl.dataset.i); });
