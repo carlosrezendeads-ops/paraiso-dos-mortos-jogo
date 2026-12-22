@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-andando-lanca.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  1.015,
+  1.046,
+  1.038,
+  1.038,
+  0.965
+ ],
+ "quadro": [
+  200,
+  281
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  86.09160305343511,
+  277.8581560283688
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

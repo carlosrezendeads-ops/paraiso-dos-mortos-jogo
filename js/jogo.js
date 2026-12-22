@@ -54,20 +54,16 @@ let escolhido = 'rafael';
 const carregarRafaelDepois = () => Promise.all([...FOLHAS_DEPOIS, ...FOLHAS_TACO].map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} }));
 // folhas que só um personagem tem (Carlos 22/12, Lucca): o braço robô é de um lado só, então os lados esquerdos são desenhados de verdade (-esq), e o laser
 const FOLHAS_DE = { lucca: ['andando-esq', 'agachado-esq', 'atirando-laser', 'atirando-laser-esq', 'atirando-laser-agachado', 'atirando-laser-agachado-esq', 'acionando-drone', 'acionando-drone-esq', 'soco-esq', 'soco-agachado-esq'] };
-// o Lucca ainda só tem essas desenhadas; as outras (com as armas) vêm do Carlos até ficarem prontas (etapa 2), sem pedir as que não existem
-const SO_ESSAS = { lucca: new Set(['andando', 'correndo', 'agachado', 'soco', 'soco-agachado', 'martelando', 'apanhando', 'apanhando-agachado', 'morrendo', 'comendo', 'chutando',
-  'arremessando', 'arremessando-esq', 'arremessando-agachado', 'arremessando-agachado-esq', ...FOLHAS_DE.lucca]) };
-const deQuem = (quem, n) => SO_ESSAS[quem] && !SO_ESSAS[quem].has(n) ? 'carlos' : quem;
 const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
 async function trocarPersonagem(quem) {
   escolhido = quem; if (quem === personagem) return;
   const nomes = [...FOLHAS, ...FOLHAS_DEPOIS, ...(FOLHAS_DE[quem] || [])];
   // folha que esse personagem ainda não tem (Lucca: as das armas ainda vão ser desenhadas): fica a do Carlos no lugar, pra não travar a entrada
-  const novas = await Promise.all(nomes.map(n => folhaTeimosa(deQuem(quem, n), n).catch(e => { if (n === 'andando' || (FOLHAS_DE[quem] || []).includes(n)) throw e; return folhaTeimosa('carlos', n); })));
+  const novas = await Promise.all(nomes.map(n => folhaTeimosa(quem, n).catch(e => { if (n === 'andando' || (FOLHAS_DE[quem] || []).includes(n)) throw e; return folhaTeimosa('carlos', n); })));
   if (escolhido !== quem) return;
   for (const l of Object.values(FOLHAS_DE)) for (const n of l) delete FOL[n];   // as próprias do personagem anterior saem
   personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); prepararLucca(); SPR = SPR_ANDA = FOL.andando.spr;
-  FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(deQuem(quem, n), n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
+  FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(quem, n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
   document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
   document.getElementById('nomePersonagem').textContent = NOMES[quem];
 }

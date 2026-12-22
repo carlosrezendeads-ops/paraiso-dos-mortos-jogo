@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-batendo-taco-agachado.png",
+ "altura_parado": 198.0,
+ "fator_linhas": [
+  1.106,
+  1.082,
+  1.094,
+  1.026,
+  1.021
+ ],
+ "quadro": [
+  280,
+  332
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  135.08196721311475,
+  289.59776536312853
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

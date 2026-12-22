@@ -1,0 +1,31 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-andando-pistola-esq.png",
+ "altura_parado": 272.0,
+ "fator_linhas": [
+  0.834,
+  0.85,
+  0.822
+ ],
+ "quadro": [
+  166,
+  283
+ ],
+ "colunas": 5,
+ "linhas": 3,
+ "pe": [
+  83.76435045317221,
+  279.840490797546
+ ],
+ "linhas_direcao": [
+  "baixo-esquerda",
+  "esquerda",
+  "cima-esquerda"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}

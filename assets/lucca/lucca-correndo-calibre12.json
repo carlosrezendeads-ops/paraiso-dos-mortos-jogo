@@ -1,0 +1,35 @@
+{
+ "fonte": "imagens/2026-12-22-sprite-lucca-correndo-calibre12.png",
+ "altura_parado": 250.0,
+ "fator_linhas": [
+  1.0,
+  1.033,
+  1.029,
+  0.988,
+  0.88
+ ],
+ "quadro": [
+  218,
+  266
+ ],
+ "colunas": 5,
+ "linhas": 5,
+ "pe": [
+  103.19827122986875,
+  263.443661971831
+ ],
+ "linhas_direcao": [
+  "baixo",
+  "baixo-direita",
+  "direita",
+  "cima-direita",
+  "cima"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "passo1",
+  "passo2",
+  "passo3",
+  "passo4"
+ ]
+}
