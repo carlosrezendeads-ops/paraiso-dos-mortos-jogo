@@ -28,7 +28,8 @@ const ZTIPOS = {
   // ataque: ataca 2x mais rápido que os outros (Carlos 14/12); chutar: é baixinho, o golpe de perto nele é o CHUTE (ARMAS.chute, jogo.js atacar)
   bebe: { golpes: { soco: 1, cano: 1, pistola: 3 }, ataque: 2, chutar: true, raio: 0.2, voz: 1.6, morre: 'zumbi-bebe-morrendo', vel: 0.977 * 2, passo: 0.16, anda: 'zumbi-bebe-correndo', bate: 'zumbi-bebe-batendo' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo
-  chefao: { vida: 10, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.805, passo: 0.5, passoCorre: 0.7 },
+  // Carlos 22/12: chefão com 10x mais vida (10 -> 100) e 60% mais rápido (vel 0,805 -> 1,288)
+  chefao: { vida: 100, chefe: true, escala: 1.95, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', vel: 0.805 * 1.6, passo: 0.5, passoCorre: 0.7 },
   // DO CHÃO (Carlos 21/12, chao.js): meio esqueleto que corre 50% mais que João e Maria; o de meio corpo se arrasta na velocidade deles.
   // Só correm/arrastam: bater e apanhar usam a mesma folha; saiConcreto/saiTerra = saindo do buraco (1 linha, 10 quadros); morrendo: 1 linha, 10 quadros
   esqueleto: { golpes: { soco: 6, cano: 3, pistola: 3 }, voz: 0.85, morre: 'zumbi-esqueleto-morrendo', quadrosMorte: 10, anda: 'zumbi-esqueleto-correndo', bate: 'zumbi-esqueleto-correndo', apanha: 'zumbi-esqueleto-correndo', saiConcreto: 'zumbi-esqueleto-saindo-concreto', saiTerra: 'zumbi-esqueleto-saindo-terra', vel: 0.977 * 1.5, passo: 0.42 },
