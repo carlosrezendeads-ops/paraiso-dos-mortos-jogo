@@ -13,7 +13,9 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   garra: { dur: 1.3 / 1.5, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
   cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.7, tira: 0.5, infecta: 2 },   // infecta = veneno quantas vezes mais rápido
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
-  invocando: { dur: 1.8, sobe: 0.45, zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // sobe = em que parte do gesto saem; raio = m do círculo; cada = s entre uma e outra
+  // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
+  // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
+  invocando: { subir: 1.6, segura: 1.5, descer: 0.4, dur: 1.6 + 1.5 + 0.4, zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
   especialCada: 10,      // s
   socosPorMordida: 3,    // 3 socos, 1 mordida
   ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate
@@ -34,7 +36,10 @@ function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
 function golpeDoChefe(z, dt, d, dx, dy) {
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
-  if (tipo === 'invocando') { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); if (passou(G.sobe)) invocarDoChao(z); }
+  if (tipo === 'invocando') {
+    const t = z.acao.t; if (!z.acao.invocou) { z.acao.invocou = true; z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); invocarDoChao(z); }
+    z.quadro = t < G.subir ? Math.min(4, Math.floor(t / G.subir * 5)) : t < G.subir + G.segura ? 4 : Math.max(0, 4 - Math.floor((t - G.subir - G.segura) / G.descer * 5));
+  }
   else if (tipo === 'cuspe') {
     if (p < G.mira) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); }
     if (passou(G.solta)) {
@@ -56,11 +61,13 @@ function invocarDoChao(z) {
     for (const r of [I.raio, I.raio * 0.75, I.raio * 1.3]) {   // atrás de parede: tenta mais perto ou mais longe
       const x = raf.x + Math.cos(a) * r, y = raf.y + Math.sin(a) * r;
       if (dentroDeSolido(x, y) || !tipoPronto('esqueleto')) continue;
-      fila9.unshift({ x, y, chao: 'asfalto', tipo: 'esqueleto', t: relogio9 - 1 }); break;
+      fila9.unshift({ x, y, chao: 'asfalto', tipo: 'esqueleto', t: relogio9 - 1, chefe: z }); break;
     }
   }
   tocarSom('zataque', 1, z, 0.5); tremor = Math.max(tremor, 0.35);
 }
+// zumbi da invocação: fica parado em pé enquanto o chefão segura o braço no alto (chao.js saindoDoChao)
+const presoPeloChefe = z => { const c = z.chefe, A = c && c.acao, I = CHEFE.invocando; return !!(A && A.tipo === 'invocando' && c.estado !== 'morto' && A.t < I.subir + I.segura); };
 function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
   z.brilho = Math.max(0, (z.brilho || 0) - dt);

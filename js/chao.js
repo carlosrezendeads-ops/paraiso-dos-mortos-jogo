@@ -50,7 +50,7 @@ function atualizarChao(dt) {
     if (!tipo) continue;   // folhas não chegaram: não sai (não trava a onda)
     buracos.push({ x: p.x, y: p.y + 0.15, chao: p.chao, t: 0 });
     const [dir, espelho] = direcaoDoMundo(raf.x - p.x, raf.y - p.y);
-    zumbis.push({ x: p.x, y: p.y, tipo, dir, espelho, estado: 'saindo', sai: p.chao === 'terra' ? 'saiTerra' : 'saiConcreto', deFora: true, nasceu: 1.5, t: 0, quadro: 0, dist: 0, ultimo: null, dano: 0 });
+    zumbis.push({ x: p.x, y: p.y, tipo, dir, espelho, estado: 'saindo', sai: p.chao === 'terra' ? 'saiTerra' : 'saiConcreto', deFora: true, nasceu: 1.5, t: 0, quadro: 0, dist: 0, ultimo: null, dano: 0, chefe: p.chefe || null });
     tocarSom('zataque', 0.8, p, 0.7);
   }
 }
@@ -58,7 +58,8 @@ const chaoPendente = () => fila9.length;   // a onda não acaba enquanto tiver z
 
 function saindoDoChao(z, dt) {   // atualizarUm: levanta do buraco e já sai caçando
   z.t += dt; z.quadro = Math.min(9, Math.floor(z.t / CHAO.sair * 10));
-  if (z.t >= CHAO.sair) { z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; z.t = 0; }
+  if (z.t >= CHAO.sair && z.chefe && presoPeloChefe(z)) { z.t = CHAO.sair; return; }   // invocação do chefão: em pé esperando ele baixar o braço
+  if (z.t >= CHAO.sair) { z.chefe = null; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; z.t = 0; }
 }
 
 function desenharBuracos() {
