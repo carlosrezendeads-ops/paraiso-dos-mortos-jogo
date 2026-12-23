@@ -138,15 +138,15 @@ function desenharGarras() {
   }
   ctx.globalAlpha = 1;
 }
-// brilho vermelho só em volta do lugar do soco (dentro do corpo)
+// brilho vermelho leve em volta do lugar do golpe (dentro do corpo)
 const tela2 = document.createElement('canvas'), c2 = tela2.getContext('2d');
 function brilhoGolpe(f, r, k) {
   const [w, h] = f.spr.quadro, g = f.golpe; if (tela2.width !== w || tela2.height !== h) { tela2.width = w; tela2.height = h; }
   c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, w, h); c2.drawImage(f.img, f.quadro * w, f.linha * h, w, h, 0, 0, w, h);
-  const px = f.spr.pe[0] + g.lado * 40 * (f.espelhar ? -1 : 1), py = f.spr.pe[1] - f.spr.altura_parado * 0.42, R = f.spr.altura_parado * 0.18, gr = c2.createRadialGradient(px, py, 0, px, py, R);
+  const px = f.spr.pe[0] + g.lado * 40 * (f.espelhar ? -1 : 1), py = f.spr.pe[1] - f.spr.altura_parado * 0.42, R = f.spr.altura_parado * 0.32, gr = c2.createRadialGradient(px, py, 0, px, py, R);
   gr.addColorStop(0, 'rgba(255,40,20,1)'); gr.addColorStop(1, 'rgba(255,40,20,0)');
   c2.globalCompositeOperation = 'source-in'; c2.fillStyle = gr; c2.fillRect(0, 0, w, h);
-  const fx = r[0] + f.spr.pe[0] * k; ctx.save(); ctx.globalAlpha = 0.7 * g.forca; ctx.translate(fx, r[1]); if (f.espelhar) ctx.scale(-1, 1);
+  const fx = r[0] + f.spr.pe[0] * k; ctx.save(); ctx.globalAlpha = 0.28 * g.forca;   // Carlos 22/12 (noite): só uma leve vermelhada, transparente (mostra o chefão) ctx.translate(fx, r[1]); if (f.espelhar) ctx.scale(-1, 1);
   ctx.drawImage(tela2, -f.spr.pe[0] * k, 0, w * k, h * k); ctx.restore();
 }
 // a tela escurece, aparece CHEFÃO bem grande e volta pro jogo (parado enquanto isso)
