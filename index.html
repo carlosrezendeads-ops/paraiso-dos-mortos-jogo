@@ -159,6 +159,16 @@
   #painel .sep, #painelBau .sep, #painelTorre .sep { margin: 10px 0 6px; font-size: 12px; color: #bbb; }
   #painel .slot, #painelBau .slot, #painelTorre .slot { width: var(--q); height: var(--q); border: 2px solid #fff3; border-radius: 5px; background: #0006;
     display: flex; align-items: center; justify-content: center; }
+  /* Lucca (Carlos 22/12): um pedaço da mochila reservado pro reator (não é item nem ícone): faixa de metal com o núcleo aceso e a carga */
+  #reator { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 6px; height: var(--q); box-sizing: border-box; padding: 0 14px; border: 2px solid #5fd4ff66; border-radius: 5px;
+    background: repeating-linear-gradient(135deg, #ffffff06 0 6px, transparent 6px 12px), linear-gradient(#1a2a30, #0c1518); box-shadow: inset 0 0 14px #5fd4ff40, inset 0 0 0 3px #00000055; text-align: center; }
+  #reator .nucleo { flex: none; width: calc(var(--q) * .62); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#fff 0 18%, #9fe8ff 30%, #2a9fe0 48%, #0c2a36 52% 62%, #5fd4ff 64% 70%, #0c1518 73%); box-shadow: 0 0 12px #5fd4ffaa; animation: nucleo 1.6s ease-in-out infinite; }
+  @keyframes nucleo { 50% { box-shadow: 0 0 20px #5fd4ff; filter: brightness(1.25); } }
+  #reator > div { flex: 1; }
+  #reator .carga { height: 5px; margin: 3px auto 0; width: 80%; background: #0008; border-radius: 3px; overflow: hidden; } #reator .carga u { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #2a9fe0, #9fe8ff); }
+  #reator[hidden] { display: none; }
+  #reator b { display: block; color: #9fe8ff; font-size: 13px; letter-spacing: 2px; }
+  #reator span { display: block; font-size: 10px; letter-spacing: 1px; color: #8fb8c4; line-height: 1.2; }
   #painel .slot.sel { border-color: #6fd36f; background: #6fd36f33; }
   #painel .slot.na-mao { border-color: var(--toxico); }
   #fechar { position: absolute; top: 6px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 6px; background: #0006; color: #fff; font-size: 20px; }
@@ -170,14 +180,35 @@
   #vida.veneno { border-color: #7be04a; box-shadow: 0 0 6px #7be04a; }
   #morte { position: fixed; inset: 0; z-index: 6; background: #200505cc; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 20px; }
   #morte.aberto { display: flex; }
+  /* FASE CONCLUÍDA (Carlos 22/12): resumo da partida e o ouro ganho (fase.js) */
+  #fase { position: fixed; inset: 0; z-index: 6; background: radial-gradient(#1a2418ee, #050806f5); display: none; align-items: center; justify-content: center; }
+  #fase.aberto { display: flex; animation: entraFase .5s ease-out; }   @keyframes entraFase { from { opacity: 0; transform: scale(1.06); } }
+  #fase .quadro { width: min(720px, 94vw); max-height: 96vh; overflow: auto; box-sizing: border-box; padding: 10px 18px 12px; background: var(--painel); border: 1.5px solid var(--borda); border-radius: 12px; box-shadow: 0 6px 30px #000c; color: var(--osso); }
+  #fase h1 { margin: 0 0 8px; text-align: center; font-size: clamp(22px, 7vh, 36px); letter-spacing: 3px; color: var(--toxico); text-shadow: 0 2px 0 #000, 0 0 18px #9bd65a66; }
+  #fase .numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px; }
+  #fase .numeros div { background: #0007; border: 1px solid var(--borda); border-radius: 8px; padding: 4px; text-align: center; }
+  #fase .numeros span { display: block; font-size: 10px; letter-spacing: 1px; color: var(--osso2); } #fase .numeros b { font-size: clamp(16px, 5vh, 22px); }
+  #fase .colunas { display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; }
+  #fase h4 { margin: 2px 0 4px; font-size: 10px; letter-spacing: 2px; color: var(--toxico); }
+  #fase .danos div, #fase .ouro div { display: flex; align-items: center; gap: 6px; font-size: clamp(10px, 3vh, 13px); margin-bottom: 3px; }
+  #fase .danos span { width: 92px; flex: none; } #fase .danos i { flex: 1; height: 7px; background: #0008; border-radius: 4px; overflow: hidden; } #fase .danos u { display: block; height: 100%; background: linear-gradient(90deg, var(--sangue2), #ff8a3a); }
+  #fase .danos em, #fase .ouro em { width: 56px; text-align: right; font-style: normal; color: #fff; } #fase .ouro span { flex: 1; }
+  #fase .ouro .total { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--borda); font-size: 16px; } #fase .ouro .total img { width: 26px; height: 26px; object-fit: contain; } #fase .ouro .total b { font-size: 22px; color: #ffd34a; min-width: 70px; text-align: right; }
+  #fase .botoes { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
   #morte h1 { margin: 0; color: #c4302a; font-size: 38px; letter-spacing: 3px; text-shadow: 0 2px 6px #000; }
   #morte p { margin: -8px 0; font: 700 20px system-ui, sans-serif; color: #eee; text-shadow: 0 1px 4px #000; }
   #morte #recorde { font-size: 17px; color: #bbb; }
   #morte #recorde.novo { font-size: 26px; color: var(--toxico); }
+  #fase .botoes button { font-size: 15px; font-weight: 800; letter-spacing: 1px; padding: 9px 22px; border: 1.5px solid #9bd65a88; border-radius: 10px; background: linear-gradient(#3d5a2a, #1f3317); color: var(--osso); box-shadow: 0 3px 0 #0c1508; }
+  #fase .botoes #faseMenu { border-color: #c4443a88; background: linear-gradient(var(--sangue2), var(--sangue) 55%, #4f0f0b); box-shadow: 0 3px 0 #2a0705; }
   #deNovo { font-size: 20px; font-weight: 800; letter-spacing: 1px; padding: 12px 34px; border: 1.5px solid #c4443a88; border-radius: 10px; background: linear-gradient(var(--sangue2), var(--sangue) 55%, #4f0f0b); color: var(--osso); box-shadow: 0 3px 0 #2a0705; }
   #estamina { width: 140px; height: 7px; background: #0008; border: 1px solid #fff5; border-radius: 4px; overflow: hidden; }
   #estamina i { display: block; height: 100%; width: 100%; background: #6fd36f; }
   #estamina i.cansado { background: #e08a2e; }
+  .medidor svg { width: 15px; height: 14px; }   /* bateria do laser do Lucca (Carlos 22/12) */
+  #bateria { width: 100px; height: 5px; background: #0008; border: 1px solid #fff5; border-radius: 3px; overflow: hidden; }
+  #bateria i { display: block; height: 100%; width: 100%; background: linear-gradient(#9fe8ff, #2a9fe0); }
+  #bateriaHud.carregando i { animation: pisca .5s steps(2) infinite; }   @keyframes pisca { 50% { opacity: .45; } }
   #joy { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
     border: 3px solid #fff6; background: #0004; display: none; pointer-events: none; }
   #joy i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
@@ -279,7 +310,22 @@
   .retrato img { width: clamp(40px, 15vh, 80px); aspect-ratio: 1; border: 2px solid var(--borda); border-radius: 9px; filter: brightness(.55) saturate(.7); background: #333; }
   .retrato.sel { color: var(--osso); }
   .retrato.sel img { border-color: var(--toxico); filter: none; box-shadow: 0 0 12px #9bd65a77; }
-  #ficha { min-height: 0; overflow: auto; text-align: left; background: #0c100ed9; border: 1px solid var(--borda); border-radius: 10px; padding: 8px 14px; box-sizing: border-box; box-shadow: 0 4px 14px #0009; }
+  #ficha { min-height: 0; overflow: hidden; text-align: left; background: #0c100ed9; border: 1px solid var(--borda); border-radius: 10px; box-sizing: border-box; box-shadow: 0 4px 14px #0009; display: flex; flex-direction: column; }
+  #ficha[hidden] { display: none; }
+  /* Carlos 22/12 (igual ao Clash Royale): quadros que se arrastam pro lado, sem mudar de tela: HISTÓRIA (nome, skin, resumo) > JOGO (vídeo + como joga) > FICHA */
+  #quadrosF { flex: 1; min-height: 0; display: flex; justify-content: flex-start; align-items: stretch; gap: 0; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  #quadrosF::-webkit-scrollbar { display: none; }
+  #quadrosF section { flex: 0 0 100%; box-sizing: border-box; padding: 6px 14px 8px; overflow-y: auto; scroll-snap-align: start; scroll-snap-stop: always; }
+  #quadrosF section[hidden] { display: none; }
+  #abas { display: flex; gap: 4px; padding: 6px 10px 0; } #abas[hidden] { display: none; }
+  #abas button { flex: 1; padding: 3px 0; font: 800 9.5px system-ui, sans-serif; letter-spacing: 1.5px; color: var(--osso2); background: #ffffff0d; border: 0; border-bottom: 2px solid transparent; border-radius: 5px 5px 0 0; }
+  #abas button.sel { color: var(--osso); border-bottom-color: var(--toxico); background: #9bd65a1f; }
+  #ficha .nomeG { display: block; margin: 0; color: var(--osso); font-size: clamp(26px, 9vh, 46px); line-height: 1; letter-spacing: 4px; text-shadow: 0 3px 0 var(--sangue), 0 0 14px #000; }
+  .skin { margin: 4px 0 6px; font: 800 11px system-ui, sans-serif; letter-spacing: 2px; color: var(--toxico); } .skin i { font-style: normal; color: var(--osso2); } .skin span { color: var(--osso); letter-spacing: 1px; }
+  .caixaTxt { background: #0007; border: 1px solid var(--borda); border-radius: 8px; padding: 5px 10px 7px; }
+  #cHist p, #cJogo p { margin: 0; font-size: clamp(10.5px, 2.9vh, 13px); line-height: 1.3; color: var(--osso); }
+  #cJogo .video { width: 100%; aspect-ratio: 16 / 9; max-height: 44vh; border-radius: 8px; overflow: hidden; background: #000; border: 1px solid var(--borda); margin-bottom: 2px; }
+  #cJogo video { width: 100%; height: 100%; object-fit: cover; display: block; }
   #ficha b { display: block; color: var(--osso); font-size: clamp(17px, 5.4vh, 28px); letter-spacing: 3px; text-shadow: 0 2px 0 var(--sangue); margin-bottom: 4px; }
   .barraF { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 1px; color: var(--osso2); margin-top: 4px; }
   .barraF span { width: 82px; } .barraF em { font-style: normal; width: 22px; text-align: right; color: var(--osso); }
@@ -432,7 +478,7 @@
   <div class="barraTorre"><i id="cheioTorre"></i><span id="balasTorre"></span></div>
   <div class="sep" id="dicaTorre"></div>
 </div></div>
-<div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div><div id="escudoHud" hidden><img src="assets/ui/escudo.webp" alt="Invencibilidade"><span></span></div></div></div>
+<div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div><div class="medidor" id="bateriaHud" hidden><svg viewBox="0 0 16 14" aria-label="Bateria do laser"><rect x="1" y="3" width="12" height="8" rx="1.5" fill="none" stroke="#5fd4ff" stroke-width="1.6"/><rect x="13.4" y="5.5" width="1.8" height="3" fill="#5fd4ff"/><path d="M8 4.2 5 7.6h2.4L6.6 10 9.6 6.4H7.2z" fill="#fff"/></svg><div id="bateria"><i></i></div></div><div id="escudoHud" hidden><img src="assets/ui/escudo.webp" alt="Invencibilidade"><span></span></div></div></div>
 <div id="joy"><i></i></div>
 <button id="correr" class="bt"><img alt=""></button>
 <button id="atacar" class="bt"><img alt=""></button>
@@ -447,6 +493,7 @@
 <div id="painel"><div class="caixa" style="--q: min(52px, calc((100vw - 90px) / 8), calc((100vh - 150px) / 4))">
   <button id="fechar">✕</button>
   <h2>MOCHILA</h2>
+  <div id="reator" hidden><i class="nucleo"></i><div><b>REATOR STARK LRN</b><span>compartimento do reator · carrega o laser sozinho</span><div class="carga"><u></u></div></div><i class="nucleo"></i></div>
   <div class="grade" id="guardados"></div>
   <div class="sep">À mão (barra de baixo) — toque num item e depois em outro quadrado pra trocar</div>
   <div class="grade" id="amao"></div>
@@ -474,7 +521,7 @@
         <button class="retrato" data-quem="lucca"><img alt="">LUCCA</button>
       </div>
       <div id="giro" hidden><canvas></canvas><small>◀ arraste para girar ▶</small></div>
-      <div id="ficha" hidden><b id="fNome"></b><div id="fBarras"></div><h4>PASSIVA</h4><ul id="fLista"></ul><h4>ESPECIAL</h4><div id="fEsp"></div></div>
+      <div id="ficha" hidden><div id="abas"></div><div id="quadrosF"><section id="cHist"><b class="nomeG"></b><div class="skin">SKIN <i>—</i> <span></span></div><div class="caixaTxt"><h4>HISTÓRIA</h4><p></p></div></section><section id="cJogo"><div class="video"><video muted loop playsinline preload="none"></video></div><h4>COMO ELE JOGA</h4><p></p></section><section id="cFicha"><b id="fNome"></b><div id="fBarras"></div><h4>PASSIVA</h4><ul id="fLista"></ul><h4>ESPECIAL</h4><div id="fEsp"></div></section></div></div>
       <div id="pgModo" hidden>
         <div id="cartoes">
           <button class="modo sel" data-modo="1"><img data-ui="modo-1" alt=""><b>1 JOGADOR</b></button>
@@ -503,6 +550,7 @@
   <div><button id="recusar">RECUSAR</button><button id="aceitar">ACEITAR</button></div></div></div>
 <div id="arte"><img alt=""><b>CARREGANDO...</b></div>
 <div id="preto"></div>
+<div id="fase"><div class="quadro"><h1></h1><div class="numeros"></div><div class="colunas"><div><h4>DANO NOS ZUMBIS</h4><div class="danos"></div></div><div><h4>OURO GANHO</h4><div class="ouro"></div></div></div><div class="botoes"><button id="faseSeguir">CONTINUAR JOGANDO</button><button id="faseMenu">MENU</button></div></div></div>
 <div id="morte"><h1>VOCÊ MORREU</h1><p id="tempoMorte"></p><p id="recorde"></p><button id="deNovo">TENTAR DE NOVO</button></div>
 <div id="girar">Vire o celular de lado 🔄</div>
 <script>   // app instalável (site publicado): guarda os arquivos pra abrir rápido e sem internet
@@ -538,6 +586,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/lucca.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>
+<script src="js/fase.js"></script>
 <script src="js/conta.js"></script>
 <script src="js/rede.js"></script>
 <script src="js/sala.js"></script>

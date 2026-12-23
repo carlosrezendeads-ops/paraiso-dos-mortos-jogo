@@ -145,7 +145,7 @@ function atualizarTorres(dt) {
   }
 }
 function tiroDaTorre(t, z) {
-  const T = ZTIPOS[z.tipo], nx = t.x - z.x, ny = t.y - z.y, d = Math.hypot(nx, ny) || 1;
+  const T = ZTIPOS[z.tipo], nx = t.x - z.x, ny = t.y - z.y, d = Math.hypot(nx, ny) || 1; marcarFonte(z, 'Torre');   // placar (fase.js)
   if (z.correndo) return explodir(z, Math.hypot(z.x - raf.x, z.y - raf.y));   // Roberto correndo: estoura na hora (igual às outras armas)
   if (surtando(z)) return golpeNoSurto(z, { tiro: true });   // surtado: 2 tiros (poderes.js)
   if (z.estado === 'acordando') z.estado = 'cacando';

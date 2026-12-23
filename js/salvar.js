@@ -43,7 +43,7 @@ const ZERO = {
 function fotoDoJogo() {
   if (raf.morto) return { ...ZERO, quando: Date.now() };
   return {
-    versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas,
+    versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas, placar: { ...placar, dano: { ...placar.dano } },
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
     inv: [...inv], usoSlot: [...usoSlot], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
@@ -93,7 +93,7 @@ const nomeDoSalvo = s => { const d = new Date(s.quando), dd = n => String(n).pad
 // ---------- continuar ----------
 function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
-  moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro; sorteLanca.saiu = s.lancas || 0;
+  moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro; zerarPlacar(s.placar);   // placar da partida (fase.js) sorteLanca.saiu = s.lancas || 0;
   inv.splice(0, inv.length, ...s.inv); usoSlot.fill(0); if (s.usoSlot) s.usoSlot.forEach((u, k) => { usoSlot[k] = u || 0; }); else inv.forEach((it, k) => { if (it && ARMAS[it] && ARMAS[it].usos) usoSlot[k] = usoArma[it] || usosDe(it); }); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); for (const k in balas) balas[k] = (s.balas || {})[k] || 0; if (typeof s.municao === 'number') balas.pistola = s.municao;   // jogo salvo antes da munição separada (16/12): ia tudo pra pistola
   granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });

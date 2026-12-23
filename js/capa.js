@@ -42,14 +42,30 @@ function abrirCapa(aoJogar) {
   // desenhos das próximas telas: baixam já com a capa na tela (fora da fila do cenário, pra não demorar)
   document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
-  const ARTES = ['arte-carregando', 'arte-carregando-leo', 'arte-carregando-carlos', 'arte-carregando-rafael', 'arte-carregando-chefao'];   // Carlos 15/12: uma sorteada a cada partida
+  const ARTES = ['arte-carregando', 'arte-carregando-leo', 'arte-carregando-carlos', 'arte-carregando-rafael', 'arte-carregando-chefao', 'arte-carregando-lucca', 'arte-carregando-lucca-carlos'];   // Carlos 22/12: as duas do Lucca   // Carlos 15/12: uma sorteada a cada partida
   arte.src = desenhoUi(ARTES[Math.floor(Math.random() * ARTES.length)]);
   const fichaDe = quem => {   // nome, barras (força, velocidade, resistência) e as habilidades
     const P = PASSIVAS[quem]; $('fNome').textContent = NOMES[quem];
     $('fBarras').innerHTML = [['FORÇA', 'forca'], ['VELOCIDADE', 'velocidade'], ['RESISTÊNCIA', 'resistencia']].map(([n, k]) => `<div class="barraF"><span>${n}</span><div><i style="width:${P[k]}%"></i></div><em>${P[k]}</em></div>`).join('');
     $('fLista').innerHTML = P.lista.map(t => `<li>${t}</li>`).join('');
     const E = P.especial; $('fEsp').innerHTML = E ? `<img src="assets/ui/especial-${quem}.${EXT_DESENHO}" alt=""><div><strong>${E.nome}</strong><p>${E.texto}</p></div>` : '';   // Carlos 18/12: o especial, com o ícone
+    // Carlos 22/12: quadros de arrastar (história, jogo, ficha); quem ainda não tem história/vídeo mostra só a ficha
+    $('cHist').hidden = !P.historia; $('cJogo').hidden = !P.jogo;
+    if (P.historia) { $('cHist').querySelector('.nomeG').textContent = NOMES[quem]; $('cHist').querySelector('.skin span').textContent = P.skin || 'Padrão'; $('cHist').querySelector('p').textContent = P.historia; }
+    const v = $('cJogo').querySelector('video'); v.pause(); v.removeAttribute('src');
+    if (P.jogo) { $('cJogo').querySelector('p').textContent = P.jogo; v.dataset.src = P.video || ''; }
+    const cartoes = [...$('quadrosF').children].filter(c => !c.hidden), NOMES_ABA = { cHist: 'HISTÓRIA', cJogo: 'JOGO', cFicha: 'FICHA' };
+    $('abas').hidden = cartoes.length < 2; $('abas').innerHTML = cartoes.map(c => `<button data-c="${c.id}">${NOMES_ABA[c.id]}</button>`).join('');
+    $('quadrosF').scrollLeft = 0; marcarAba();
   };
+  const marcarAba = () => {   // qual quadro está na tela: aba acesa; o vídeo só toca (e só baixa) com o quadro dele aberto
+    const C = $('quadrosF'), vis = [...C.children].filter(c => !c.hidden), i = Math.round(C.scrollLeft / Math.max(1, C.clientWidth)), atual = vis[i];
+    $('abas').querySelectorAll('button').forEach(b => b.classList.toggle('sel', atual && b.dataset.c === atual.id));
+    const v = $('cJogo').querySelector('video');
+    if (atual && atual.id === 'cJogo' && v.dataset.src) { if (!v.getAttribute('src')) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+  };
+  $('quadrosF').addEventListener('scroll', () => requestAnimationFrame(marcarAba), { passive: true });
+  $('abas').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const C = $('quadrosF'), vis = [...C.children].filter(c => !c.hidden); C.scrollTo({ left: vis.findIndex(c => c.id === b.dataset.c) * C.clientWidth, behavior: 'smooth' }); });
   const escolher = quem => {
     capa.quem = quem; capa.pose = 0; capa.vel = 0; arteDoGiro(quem);
     retratos.forEach(b => b.classList.toggle('sel', b.dataset.quem === quem)); fichaDe(quem);
@@ -59,7 +75,7 @@ function abrirCapa(aoJogar) {
     const antes = $('capa').dataset.pg;
     $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = ''; $('caixaInfo').hidden = true;
     $('voltar').hidden = $('proximo').hidden = pg === 'inicio'; $('proximo').disabled = false;
-    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; $('giro').hidden = pg === 'modo' || pg === 'online' || pg === 'sala';
+    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; if (pg !== 'personagem') $('cJogo').querySelector('video').pause(); $('giro').hidden = pg === 'modo' || pg === 'online' || pg === 'sala';
     $('pgOnline').hidden = pg !== 'online'; $('pgSala').hidden = pg !== 'sala';
     const multi = !soVer && capa.modo === 'multi';   // multiplayer (sala.js): personagem -> JOGADORES ONLINE -> SALA
     $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : !multi ? 'JOGAR' : sala.convite ? 'ENTRAR NA SALA' : 'PRÓXIMO') : pg === 'online' ? 'CONVIDAR' : 'PRÓXIMO';

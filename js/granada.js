@@ -129,7 +129,7 @@ function explodirGranada(b) {
     if (z.estado === 'morto') continue;
     const dx = z.x - b.x, dy = z.y - b.y, d = Math.hypot(dx, dy);
     if (d > RAIO || !linhaLivre(b.x, b.y, z.x, z.y)) continue;   // atrás de parede: não pega
-    sangrar(z.x, z.y, dx, dy); sangrar(z.x, z.y, dx, dy);
+    sangrar(z.x, z.y, dx, dy); sangrar(z.x, z.y, dx, dy); marcarFonte(z, 'Explosão');   // placar (fase.js)
     const T = ZTIPOS[z.tipo];
     if (T.chefe) { z.dano += ARMAS.granada.danoChefe / (T.vida * CFG.vida); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
     // Carlos 11/12: todo zumbi no círculo vira ESQUELETO na hora (nem o Roberto estoura nem o Magrelo joga a cabeça); a bola de fogo cobre a troca

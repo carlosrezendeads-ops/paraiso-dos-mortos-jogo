@@ -75,12 +75,13 @@ function atualizarFogo(dt, apertado) {
 
 // pegou fogo: morre na hora (paga e conta como morte) e passa a queimar no lugar
 function queimarZumbi(z) {
+  marcarFonte(z, 'Fogo');   // placar (fase.js)
   if (z.correndo) return explodir(z, Math.hypot(z.x - raf.x, z.y - raf.y));   // Roberto correndo: estoura na hora (igual às outras armas)
   pagarGolpe(z, CFG.moedasFogo); creditarMorte(z); morrerZumbi(z); z.queimado = true; z.caindo = false; tocarSom('zmorte', 1, z, 0.85);   // o gordo queimado não explode: só queima (assumido)
 }
 // chefão no fogo: tira danoChefe a cada LANCA.chefe s (na régua da vida dele, igual às outras armas)
 function queimarChefe(z, A) {
-  const T = ZTIPOS[z.tipo]; if (z.estado === 'acordando') z.estado = 'cacando';
+  const T = ZTIPOS[z.tipo]; marcarFonte(z, 'Fogo'); if (z.estado === 'acordando') z.estado = 'cacando';
   z.dano += A.danoChefe / (T.vida * CFG.vida); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5;
   if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } else tocarSom('zdor', 0.5, z);
 }

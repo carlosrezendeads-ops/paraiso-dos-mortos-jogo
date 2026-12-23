@@ -109,7 +109,8 @@ function alvoDoTiro(alcance) {
   return alvo;
 }
 function atirar(A) {
-  const tem = A.infinito || balas[A.nome] > 0;   // laser do Lucca: não gasta
+  if (A.laser && !gastarBateria()) { raf.soco = { t: 0, arma: A, alvo: null }; return; }   // laser do Lucca: não gasta bala, gasta a bateria do reator (lucca.js)
+  const tem = A.infinito || balas[A.nome] > 0;
   const z = tem ? alvoDoTiro(A.alcance) : null; virarPro(z);
   raf.soco = { t: 0, arma: A, alvo: z };
   if (!tem) return semMunicao(A);

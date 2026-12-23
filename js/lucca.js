@@ -17,15 +17,18 @@ const LUCCA = {
   // finalização: s desde o fim do especial. Quadros da folha: 0-2 punho erguido (2 = agacha), 3-6 no ar, 7-9 socando o chão
   fim: { dura: 4, quadros: [0, 0.5, 1.15, 1.5, 1.7, 1.9, 2.1, 2.3, 2.45, 2.75], soco: 2.3, pulo: 1.1, bola: 0.32,   // pulo = m a mais que o jogo sobe no meio do pulo; bola = raio da bola (m)
          cupula: { raio: 20, cresce: 0.55, some: 1.1, altura: 0.45, chefao: 0.25, clarao: 0.35 } },   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
+  // Carlos 22/12: o REATOR STARK LRN da mochila carrega o laser. 30 tiros; acabou, 5 s carregando e volta cheio (barrinha azul embaixo da energia). No especial não gasta.
+  bateria: { tiros: 30, recarga: 5 },
 };
 const lucca = { laser: true, drone: null, raios: [], sangue: [], fim: null, img: null, propulsor: null, mira: null, miraT: 0, tiroT: 0,
-  nTiro: 0, saidos: [], cupulas: [] };   // saidos = meus tiros recentes (os amigos desenham: juntos.js); cupulas = a minha e as dos amigos (desenho)
+  nTiro: 0, saidos: [], cupulas: [], bateria: 30, carregando: 0 };   // bateria = tiros que ainda tem; carregando = s que faltam pra encher   // saidos = meus tiros recentes (os amigos desenham: juntos.js); cupulas = a minha e as dos amigos (desenho)
 const ehLucca = () => personagem === 'lucca';
 const laserLigado = () => ehLucca() && lucca.laser;
 const luccaTravado = () => !!lucca.fim;
 const btLaser = document.getElementById('btLaser');
 
 function mostrarChave() {
+  document.getElementById('reator').hidden = !ehLucca();   // o compartimento do reator na mochila (só o Lucca)
   btLaser.hidden = !ehLucca(); btLaser.classList.toggle('ligado', lucca.laser);
   btLaser.setAttribute('aria-label', lucca.laser ? 'Laser ligado (toque pra socar)' : 'Soco (toque pra ligar o laser)');
 }
@@ -34,8 +37,23 @@ btLaser.addEventListener('pointerdown', e => {
   lucca.laser = !lucca.laser; mostrarChave(); mostrarMunicao(); tocarSom('chute', 0.25, null, 2.2);
 });
 // começo de partida (jogo.js trocarPersonagem / recomecar): chavinha ligada, drone ao lado, nada pendente
+// a bateria do laser (armas.js atirar): gasta 1 por tiro fora do especial; false = sem carga (carregando)
+function gastarBateria() {
+  if (sobrecarga()) return true;
+  if (lucca.carregando > 0) { if (!popups.some(p => p.bateria)) popups.push({ x: raf.x, y: raf.y, txt: 'reator carregando...', t: -0.4, cor: '#5fd4ff', bateria: true }); tocarSom('vazio', 0.5); return false; }
+  if (--lucca.bateria <= 0) { lucca.bateria = 0; lucca.carregando = LUCCA.bateria.recarga; tocarSom('vazio', 0.7, null, 0.7); }
+  return true;
+}
+const elBateria = document.getElementById('bateriaHud'), elBat = elBateria.querySelector('i'), elCargaReator = document.querySelector('#reator .carga u');
+let batMostrada = -1;
+function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que restam; carregando: enche em 5 s, piscando
+  elBateria.hidden = !ehLucca(); if (!ehLucca()) return;
+  const B = LUCCA.bateria, u = lucca.carregando > 0 ? 1 - lucca.carregando / B.recarga : lucca.bateria / B.tiros, k = Math.round(u * 200) + (lucca.carregando > 0 ? 1000 : 0);
+  if (k === batMostrada) return; batMostrada = k;
+  elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
+}
 function prepararLucca() {
-  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; raf.sobe = 0; mostrarChave();
+  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
 let pecasPedidas = false;
@@ -117,6 +135,8 @@ function atualizarLucca(dt) {
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou
     const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
   if (!ehLucca() || !jogando) return;
+  if (lucca.carregando > 0 && (lucca.carregando -= dt) <= 0) { lucca.carregando = 0; lucca.bateria = LUCCA.bateria.tiros; tocarSom('cura', 0.35, null, 1.6); }
+  mostrarBateria();
   atualizarDrone(dt); atualizarFinalizacao(dt);
   if (lucca.drone && !raf.morto) zumbidoDrone(LUCCA.drone.zumbido);
 }
@@ -194,7 +214,7 @@ function atualizarCupulas(dt) {
     const R = C2.raio * raioDaCupula(c.t);   // quem a borda alcança vira esqueleto na hora
     for (const z of zumbis) {
       if (z.estado === 'morto' || c.pegos.has(z) || Math.hypot(z.x - c.x, z.y - c.y) > R) continue;
-      c.pegos.add(z); z.creditado = true; const T = ZTIPOS[z.tipo];   // golpe do especial: não enche a borda de novo (especial.js creditarMorte)
+      c.pegos.add(z); z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];   // golpe do especial: não enche a borda de novo (especial.js creditarMorte)
       if (T.chefe) { z.dano += C2.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
       z.dano = 1; z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
       creditarMorte(z); morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);

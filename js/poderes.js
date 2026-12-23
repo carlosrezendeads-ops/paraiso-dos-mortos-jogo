@@ -46,12 +46,13 @@ function pagarGolpe(z, especial = 0) {
   const dobro = raf.dobroT > 0 ? 2 : 1, n = (especial || CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro) * dobro; z.pago = true;   // Double Points (suprimentos.js): dobro
   const P = z.popMoeda, junto = P && P.t < 0.3 && popups.includes(P);
   const ganha = !junto ? n : P.especial ? 0 : especial ? n - P.n : n;
-  moedas += ganha; elMoedas.textContent = moedas;
+  moedas += ganha; elMoedas.textContent = moedas; placar.pontos += ganha;   // pontos da partida (fase.js)
   if (junto) { if (!P.especial) { P.n = especial ? n : P.n + n; P.especial = !!especial; P.txt = '+' + P.n; } return; }
   if (!matandoTudo) popups.push(z.popMoeda = { x: z.x, y: z.y, txt: '+' + n, t: 0, n, especial: !!especial });
 }
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
+  if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) chefaoMorreu(z); }   // fase.js
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {

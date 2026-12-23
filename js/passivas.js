@@ -27,10 +27,15 @@ const PASSIVAS = {
   // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser: 3 tiros matam (Roberto 5), 25% de headshot;
   // velocidade 76 = corre 0,75% por ponto acima de 65; resistência 80 = cansa como o Carlos
   lucca: { forca: 46, velocidade: 76, resistencia: 80,
-    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho a cada 3 segundos'],
-    especial: { nome: 'SOBRECARGA', texto: 'O braço robô fica laranja e o laser dispara 3 vezes mais rápido (é só apertar o atacar): zumbi atingido vira chuva de sangue. No fim, ele carrega uma bola de energia no punho, pula e soca o chão: uma cúpula de 20 metros transforma todo zumbi em esqueleto.' },
+    lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho nos zumbis'],
+    especial: { nome: 'SOBRECARGA', texto: 'O braço robô fica laranja e o laser dispara muito mais rápido (é só apertar o atacar): zumbi atingido vira chuva de sangue. No fim, ele carrega uma bola de energia no punho, pula e soca o chão: uma cúpula gigante transforma os zumbis em esqueleto.' },
     golpe: { laser: { chance: 0.25, mata: true, tiros: { gordo: 5, outro: 3 } } },   // Carlos 22/12: 3 tiros matam qualquer zumbi, o Roberto 5 (laser e drone)
-    bracos: 1.2, corrida: 1.08, cansaco: 0.875 },
+    bracos: 1.2, corrida: 1.08, cansaco: 0.875,
+    // Carlos 22/12: quadros da escolha (capa.js): história + skin, e o vídeo com o "como ele joga"
+    skin: 'Garoto Ciborgue',
+    historia: 'Na guerra dos Vingadores contra o Thanos, o Lucca foi atingido pelos destroços da batalha e perdeu um braço. Como pedido de desculpas, o Tony Stark não conseguiu recuperar o braço dele… mas, no lugar, deu a ele o braço mais potente do universo. Agora, com esse poder nas mãos, o Lucca sente que tem a responsabilidade de proteger o mundo de uma nova invasão: os zumbis.',
+    video: 'assets/ui/video-lucca.mp4',
+    jogo: 'O diferencial do Lucca é o laser do braço robô, que nunca precisa de munição. Na mochila ele carrega o Reator Stark LRN, que se recarrega sozinho: quando a barrinha azul acaba, é só esperar um pouquinho que o reator enche de novo. Com a chavinha ele troca o laser pelo soco da mão de ferro, e o drone parceiro vai junto ajudando. Como o próprio Lucca diz: “bala é coisa de quem não tem reator”.' },
 };
 const passiva = () => PASSIVAS[personagem] || {};
 // regra do golpe de uma arma: chance de crítico, se mata na hora, força do golpe normal

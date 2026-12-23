@@ -436,7 +436,8 @@ function derrubarNoCaminho(z, dur) {
 // o golpe que matou enche o especial (especial.js): olha quem estava vivo antes e quem morreu com este golpe
 const vivoPraCarga = z => z.estado !== 'morto' && !usandoPoder(z) && !(z.acao && z.acao.morteDepois) && z.dano <= 0.999;
 function golpearZumbis(fx, fy, mirado, arma = ARMAS.soco) {
-  const antes = golpeDoEspecial(arma) ? null : zumbis.filter(vivoPraCarga), r = golpearUm(fx, fy, mirado, arma);
+  const fotos = antesDoGolpe(), antes = golpeDoEspecial(arma) ? null : zumbis.filter(vivoPraCarga), r = golpearUm(fx, fy, mirado, arma);
+  depoisDoGolpe(fotos, arma);   // placar de dano (fase.js)
   if (antes) for (const z of antes) if (!vivoPraCarga(z)) creditarMorte(z);
   return r;
 }
@@ -475,6 +476,7 @@ function golpearUm(fx, fy, mirado, arma) {
     voa.limpo = !!ZTIPOS[alvo.tipo].poder;   // Roberto e Magrelo: voam e caem mortos, sem explodir / jogar a cabeça
   }
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
+  golpeAgora = { critico };   // fase.js: o tipo do golpe no placar de dano
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? ESP_CFG.leo.dano : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
