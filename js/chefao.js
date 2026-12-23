@@ -159,12 +159,14 @@ const elCena = document.getElementById('cenaChefao'), CENA = 4;   // s (a anima�
 let cenaChefao = 0;
 function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'); void elCena.offsetWidth; elCena.classList.add('mostra'); tocarSom('zataque', 1, null, 0.45); }
 // enquanto o chefão vive: 1 zumbi de qualquer tipo, por qualquer passagem, a cada 20 s
+const REFORCO = { tipos: ['lento', 'mulher', 'menino', 'magro'], ruas: ['rua-lateral', 'ricarte'] };
 function reforcarChefao(dt) {
   const cada = dadosDaOnda(onda.n).reforco; if (!cada || !(onda.fila.some(f => f.tipo === 'chefao') || zumbis.some(z => ehChefe(z) && z.estado !== 'morto'))) return;
   if ((onda.reforco = (onda.reforco || 0) + dt) < cada) return;
-  onda.reforco -= cada; const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe && t !== 'bebe'),   // o bebê só nasce da grávida
-    um = l => l[Math.floor(Math.random() * l.length)];
-  onda.fila.unshift({ t: 0, b: um(BAR), tipo: um(tipos) });
+  // Carlos 22/12 (noite): só pra atrapalhar: João, Maria, menino e Magrelo alternando, pela rua lateral (paralela ao GP) e pela Ricarte (do outro lado, em frente), alternando
+  onda.reforco -= cada; const n = onda.reforcoN = (onda.reforcoN || 0) + 1, tipos = REFORCO.tipos.filter(t => tipoPronto(t)), ruas = BAR.filter(b => REFORCO.ruas.includes(b.nome));
+  if (!tipos.length) return;
+  onda.fila.unshift({ t: 0, b: ruas.length ? ruas[n % ruas.length] : BAR[n % BAR.length], tipo: tipos[n % tipos.length] });
 }
 // rosto, nome (BRUTUMOR) e barra de vida dele, embaixo do letreiro da onda
 const elChefe = document.getElementById('chefe');

@@ -50,9 +50,15 @@ function pagarGolpe(z, especial = 0) {
   if (junto) { if (!P.especial) { P.n = especial ? n : P.n + n; P.especial = !!especial; P.txt = '+' + P.n; } return; }
   if (!matandoTudo) popups.push(z.popMoeda = { x: z.x, y: z.y, txt: '+' + n, t: 0, n, especial: !!especial });
 }
+// Carlos 22/12 (noite): o chefão caiu: todo zumbi do mapa cai morto junto (sem explodir), e quem ia entrar não entra mais
+function matarTodosComOChefe(c) {
+  onda.fila.length = 0; fila9.length = 0; const antes = matandoTudo; matandoTudo = true;   // sem chuva de +moedas na tela
+  for (const z of zumbis) if (z !== c && z.estado !== 'morto' && !ehChefe(z)) { z.dano = 1; z.acao = null; z.porta = null; z.creditado = true; if (ZTIPOS[z.tipo].poder) morrerLimpo(z); else morrerZumbi(z); }
+  matandoTudo = antes;
+}
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
-  if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) chefaoMorreu(z); }   // fase.js
+  if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {

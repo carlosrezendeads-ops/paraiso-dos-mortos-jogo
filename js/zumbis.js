@@ -114,7 +114,7 @@ const ONDAS = [
   // Carlos 21/12: onda 9 em duas partes. 1ª: 10 Robertos andando, um de cada vez (robertoCada s), cada um por uma passagem.
   // 2ª (depois = só quando morrer todo mundo da 1ª): 30 grávidas juntas, espalhadas pelas passagens, e os zumbis do chão (doChao, chao.js)
   { joao: 40, maria: 30, menino: 20, magro: 10, gordo: 20, robertoCada: 3, ritmo: 1.2, depois: { gravida: 10 }, depoisCada: 6, doChao: { total: 30, cada: 2 } },   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
-  { chefoes: 1, reforco: 20 },
+  { chefoes: 1, reforco: 5 },   // Carlos 22/12 (noite): um zumbi a cada 5 s enquanto o chefão vive (chefao.js reforcarChefao)
 ];
 const TIPOS_ONDA = { joao: 'lento', maria: 'mulher', menino: 'menino', magro: 'magro', gordo: 'gordo', gravida: 'gravida' };
 function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual à 9 com 10% a mais de cada tipo a cada onda; chefão de novo na 20, 30...
