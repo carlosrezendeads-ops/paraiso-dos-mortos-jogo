@@ -354,7 +354,8 @@ function atualizarUm(z, dt) {
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
       }
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0); if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some, viraEsq = z.acao.viraEsq; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; if (viraEsq) morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); else (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0);   // viraEsq: cúpula do Lucca, cai já virando esqueleto
+          if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
       return;
     }
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para

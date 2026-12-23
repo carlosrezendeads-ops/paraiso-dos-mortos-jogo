@@ -5,7 +5,7 @@
 // ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 10 s; APERTANDO o atacar (Carlos 22/12: nada sozinho) o laser sai 3x mais rápido,
 // laranja, 70% de chance de matar na hora (o zumbi explode em sangue), e dá pra andar atirando (1,6x mais rápido).
 // FINALIZAÇÃO (Carlos 22/12, 4 s, Lucca travado e sem levar dano): ergue o punho de ferro e uma BOLA laranja cresce pulsando no propulsor;
-// pula armando o soco, cai de joelho socando o chão; a bola vira uma CÚPULA tecnológica que cresce até 20 m, com clarão e explosão:
+// pula armando o soco, cai de joelho socando o chão; a bola vira uma CÚPULA tecnológica que cresce até 15 m (2 s, da mão), joga os zumbis 2 m e eles caem virando esqueleto, com clarão e explosão:
 // todo zumbi que ela pega vira esqueleto na hora e cai (o chefão leva um dano grande). Folha lucca-finalizacao (ferramentas/recortar_finalizacao.py).
 // Usa raf, zumbis, ARMAS, alvoDoTiro, golpearZumbis, telaDe, ctx, C, tocarSom, esp/ESP_CFG (jogo.js, zumbis.js, armas.js, especial.js).
 'use strict';
@@ -17,7 +17,8 @@ const LUCCA = {
   // finalização: s desde o fim do especial. Quadros da folha: 0-2 punho erguido (2 = agacha), 3-6 no ar, 7-9 socando o chão
   // Carlos 22/12 (noite): 20% mais rápida (era dura 4, soco 2,3)
   fim: { dura: 4 * 0.8, quadros: [0, 0.5, 1.15, 1.5, 1.7, 1.9, 2.1, 2.3, 2.45, 2.75].map(t => t * 0.8), soco: 2.3 * 0.8, pulo: 1.1, bola: 0.32,   // pulo = m a mais que o jogo sobe no meio do pulo; bola = raio da bola (m)
-         cupula: { raio: 20, cresce: 0.55, some: 1.1, altura: 0.45, chefao: 0.25, clarao: 0.35 } },   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
+         // Carlos 22/12 (noite): nasce do tamanho da mão (mao m) e cresce até os 15 m (Carlos: 20 era grande) em 'cresce' s; quem ela encosta espirra sangue, voa 'joga' m em 'voa' s e cai virando esqueleto
+         cupula: { raio: 15, mao: 0.15, cresce: 2, some: 1.1, altura: 0.45, chefao: 0.25, clarao: 0.35, joga: 2, voa: 0.45, sobe: 0.6 } },   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
   // Carlos 22/12: o REATOR STARK LRN da mochila carrega o laser. 30 tiros; acabou, 5 s carregando e volta cheio (barrinha azul embaixo da energia). No especial não gasta.
   // Carlos 22/12 (noite): e vai carregando SEMPRE devagar, atirando ou não: 10% a cada 4 s ('aos poucos')
   bateria: { tiros: 30, recarga: 5, aosPoucos: 0.1 / 4 },   // aosPoucos = parte da bateria por segundo
@@ -219,12 +220,15 @@ function atualizarCupulas(dt) {
       if (z.estado === 'morto' || c.pegos.has(z) || Math.hypot(z.x - c.x, z.y - c.y) > R) continue;
       c.pegos.add(z); z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];   // golpe do especial: não enche a borda de novo (especial.js creditarMorte)
       if (T.chefe) { z.dano += C2.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
-      z.dano = 1; z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
-      creditarMorte(z); morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto);
+      z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
+      const dx = z.x - c.x, dy = z.y - c.y, d = Math.hypot(dx, dy) || 1;   // voa pra longe do centro e cai virando esqueleto (zumbis.js: viraEsq)
+      sangrar(z.x, z.y, dx, dy, true); sangrar(z.x, z.y, dx, dy, true); tocarSom('zmorte', 0.5, z);
+      if (usandoPoder(z) || z.estado === 'saindo' || z.estado === 'dormindo') { z.dano = 1; morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); continue; }   // sem como voar: vira esqueleto ali mesmo
+      z.dano = 0.999; z.quadro = 0; z.acao = { tipo: 'apanha', empurra: C2.joga / ZCFG.empurrao, dura: C2.voa / ZCFG.tempoApanha, sobe: C2.sobe, morteDepois: true, viraEsq: true, t: 0, nx: -dx / d, ny: -dy / d };
     }
   }
 }
-const raioDaCupula = t => 1 - (1 - Math.min(1, t / LUCCA.fim.cupula.cresce)) ** 3;   // cresce rápido e freia no fim
+const raioDaCupula = t => { const C2 = LUCCA.fim.cupula, k0 = C2.mao / C2.raio, u = Math.min(1, t / C2.cresce); return k0 + (1 - k0) * (1 - (1 - u) ** 1.4); };   // da mão até o máximo em 2 s, quase constante (freia só um pouco no fim)
 
 // PROPULSOR GIRANDO (Carlos 22/12): o laser tem que sair na linha do propulsor e chegar no zumbi, esteja onde estiver. O braço fica como está nas
 // poses (8 direções); só o propulsor é peça separada (lucca-propulsor.png, deitado apontando pra direita: 'pivo' = onde gira, 'ponta' = bico),
@@ -354,7 +358,7 @@ function desenharBola(ppm, T) {
   ctx.restore();
 }
 // a CÚPULA: domo de energia laranja com a grade tecnológica (anéis e meridianos), anel brilhando no chão, clarão branco no começo.
-// Desenhada UMA vez numa imagem pronta, já com os 20 m (a câmera é linear: menor é só a mesma imagem encolhida); a cada quadro é um desenho só.
+// Desenhada UMA vez numa imagem pronta, já do tamanho máximo (a câmera é linear: menor é só a mesma imagem encolhida); a cada quadro é um desenho só.
 let CUPULA_PRONTA = null;
 function cupulaPronta(ppm) {
   if (CUPULA_PRONTA && CUPULA_PRONTA.ppm === ppm) return CUPULA_PRONTA;
