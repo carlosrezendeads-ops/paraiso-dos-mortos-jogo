@@ -45,7 +45,7 @@ btLaser.addEventListener('pointerdown', e => {
 function gastarBateria() {
   if (sobrecarga()) return true;
   if (lucca.carregando > 0) { if (!popups.some(p => p.bateria)) popups.push({ x: raf.x, y: raf.y, txt: 'reator carregando...', t: -0.4, cor: '#5fd4ff', bateria: true }); tocarSom('vazio', 0.5); return false; }
-  if ((lucca.bateria -= 1) < 1) { lucca.bateria = 0; lucca.carregando = LUCCA.bateria.recarga; tocarSom('vazio', 0.7, null, 0.7); }
+  if ((lucca.bateria -= 1) < 1) { lucca.bateria = 0; lucca.carregando = LUCCA.bateria.recarga; tocarSom('vazio', 0.7, null, 0.7); lucca.somRecarga = tocarArquivo('recarga', 0.8); }   // Carlos 22/12 (noite): o som de carregar dura os 5 s
   return true;
 }
 const elBateria = document.getElementById('bateriaHud'), elBat = elBateria.querySelector('i'), elCargaReator = document.querySelector('#reator .carga u');
@@ -57,7 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
-  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
+  lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
 let pecasPedidas = false;
@@ -105,7 +105,7 @@ function luccaDoAmigo(o, lz, dr) {   // chegou notícia de um amigo Lucca: tiros
     r.dist = Math.max(0.1, Math.hypot(r.x1 - r.x0, r.y1 - r.y0));
     if (!(fl & 2)) { r.braco = true; r.de = o; o.mira = { x: r.x1, y: r.y1 }; o.miraT = o.tiroT = performance.now() / 1000; }
     lucca.raios.push(r);
-    if (Math.hypot(r.x0 - raf.x, r.y0 - raf.y) < 18) r.forte ? somLaser(true) : somBlaster(0.7);
+    if (Math.hypot(r.x0 - raf.x, r.y0 - raf.y) < 18) r.forte ? somLaserEspecial(0.7) : somBlaster(0.7);
   }
   o.lzN = maior;
 }
@@ -139,7 +139,7 @@ function atualizarLucca(dt) {
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou
     const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
   if (!ehLucca() || !jogando) return;
-  if (lucca.carregando > 0 && (lucca.carregando -= dt) <= 0) { lucca.carregando = 0; lucca.bateria = LUCCA.bateria.tiros; tocarSom('cura', 0.35, null, 1.6); }
+  if (lucca.carregando > 0 && (lucca.carregando -= dt) <= 0) { lucca.carregando = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.somRecarga = null; tocarSom('cura', 0.35, null, 1.6); }
   else if (!lucca.carregando) lucca.bateria = Math.min(LUCCA.bateria.tiros, lucca.bateria + LUCCA.bateria.tiros * LUCCA.bateria.aosPoucos * dt);   // o reator enche devagar o tempo todo
   mostrarBateria();
   atualizarDrone(dt); atualizarFinalizacao(dt);
@@ -181,7 +181,7 @@ function luccaEspecial(A, dt) {
     golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: K.mata, critico: 'HEADSHOT!' });
     if (z.estado === 'morto') explodirEmSangue(z, f0, 0);
   } : null);
-  contarTiro(L); somLaser(true); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
+  contarTiro(L); somLaserEspecial(); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));
 }
 
 // FINALIZAÇÃO (4 s): punho erguido com a bola crescendo, pulo, soco no chão, cúpula

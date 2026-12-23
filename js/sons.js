@@ -140,14 +140,22 @@ function atualizarSons(dt, forca) {   // forca = quanto o direcional está empur
 
 // SONS DO LUCCA (Carlos 22/12), feitos na hora pelo navegador (não baixam nada): o "piu" do laser e o zumbido do drone
 // SONS DO LUCCA em arquivo (Carlos 22/12), baixam depois do JOGAR junto com os outros e passam pelo volume do menu:
-// laser = o tiro simples (blaster); finalizacao = a nave caindo, começa 0,5 s antes de ele erguer o punho (volume 70); impacto = explosão, 0,2 s depois do soco no chão (volume 100) (lucca.js)
-const ARQ = { laser: null, finalizacao: null, impacto: null }, arqBruto = {};
-const ARQ_NOME = { laser: 'laser', finalizacao: 'finalizacao-lucca', impacto: 'impacto-lucca' };
+// laser = o tiro simples (blaster); finalizacao = a nave caindo, começa 0,5 s antes de ele erguer o punho (volume 70); impacto = explosão, 0,2 s depois do soco no chão (volume 100); recarga = os 5 s do reator enchendo depois de esvaziar; especial = o tiro do especial (1,5 s do começo do arquivo do Carlos) (lucca.js)
+const ARQ = { laser: null, finalizacao: null, impacto: null, recarga: null, especial: null }, arqBruto = {};
+const ARQ_NOME = { laser: 'laser', finalizacao: 'finalizacao-lucca', impacto: 'impacto-lucca', recarga: 'recarga-lucca', especial: 'laser-especial' };
 const carregarArquivos = () => Promise.all(Object.keys(ARQ).map(n => fetch(`assets/sons/${ARQ_NOME[n]}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { arqBruto[n] = b; abrirArquivos(); } }).catch(() => {})));
 function abrirArquivos() { if (!actx) return; for (const n in arqBruto) { const b = arqBruto[n]; delete arqBruto[n]; actx.decodeAudioData(b, r => { ARQ[n] = r; }, () => {}); } }
 function tocarArquivo(n, vol = 1, tom = 1) {
-  if (!ARQ[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return false;
-  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = ARQ[n]; s.playbackRate.value = tom; g.gain.value = vol; s.connect(g); g.connect(saida); s.start(); return true;
+  if (!ARQ[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return null;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = ARQ[n]; s.playbackRate.value = tom; g.gain.value = vol; s.connect(g); g.connect(saida); s.start(); return s;   // devolve o som, pra poder parar no meio
+}
+// tiro do especial: cada tiro toca os 1,5 s; no máximo 4 ao mesmo tempo (o mais antigo para), pra não estourar o som
+const tirosEsp = [];
+function somLaserEspecial(vol = 1) {
+  if (!ARQ.especial) return somLaser(true);
+  const s = tocarArquivo('especial', 0.5 * vol, 0.97 + Math.random() * 0.06); if (!s) return;
+  tirosEsp.push(s); s.onended = () => { const i = tirosEsp.indexOf(s); if (i >= 0) tirosEsp.splice(i, 1); };
+  if (tirosEsp.length > 4) { const v = tirosEsp.shift(); try { v.stop(); } catch (e) {} }
 }
 const somBlaster = (vol = 1) => { if (!ARQ.laser) return somLaser(); tocarArquivo('laser', 0.55 * vol, 0.96 + Math.random() * 0.08); };
 function somLaser(forte = false) {
