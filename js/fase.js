@@ -6,7 +6,8 @@
 // (z.fonte: granada, fogo, torre, cúpula do Lucca). Usa onda, cronometro, moedas (jogo.js), perfil (salvar.js).
 'use strict';
 
-const FASE = { nome: 'FASE 1', ondaFinal: 10, espera: 3.5,   // s depois do chefão cair até a tela
+const FASE = { nome: 'ZONA 1', zona: 'ZEZÉ AMARAL',   // Carlos 23/12: em vez de "fase", ZONA N - nome da zona
+  ondaFinal: 10, espera: 3.5,   // s depois do chefão cair até a tela
   ouro: { concluir: 200, porZumbi: 2, porMilDano: 1, tempoBase: 30, porMinutoSobrando: 10 } };   // ouro: 200 por concluir + 2 por zumbi + 1 a cada 1000 de dano + 10 por minuto abaixo de 30 min
 const VIDA_PTS = { gordo: 300, magro: 200, gravida: 150, bebe: 60, menino: 80, chefao: 5000, outro: 100 };
 const TIPOS_DANO = ['Corpo a corpo', 'Tiro', 'Headshot', 'Crítico', 'Calibre 12', '12 de perto', 'Especial', 'Explosão', 'Fogo', 'Torre'];
@@ -51,7 +52,7 @@ function chefaoMorreu(morto) {   // poderes.js morrerZumbi: o chefão da onda 10
 }
 function ouroDaFase() {
   const O = FASE.ouro, min = placar.tempo / 60, d = danoTotal();
-  const linhas = [['Fase concluída', O.concluir], ['Zumbis mortos', placar.mortes * O.porZumbi], ['Dano', Math.floor(d / 1000) * O.porMilDano], ['Tempo', Math.max(0, Math.round((O.tempoBase - min) * O.porMinutoSobrando))]];
+  const linhas = [['Zona concluída', O.concluir], ['Zumbis mortos', placar.mortes * O.porZumbi], ['Dano', Math.floor(d / 1000) * O.porMilDano], ['Tempo', Math.max(0, Math.round((O.tempoBase - min) * O.porMinutoSobrando))]];
   return { linhas, total: linhas.reduce((a, l) => a + l[1], 0) };
 }
 const milhar = n => Math.round(n).toLocaleString('pt-BR');
@@ -59,7 +60,7 @@ function mostrarFase() {
   if (raf.morto && !juntos.ativo) return;
   const el = document.getElementById('fase'), O = ouroDaFase();
   perfil.ouro = (perfil.ouro || 0) + O.total; perfil.fases = (perfil.fases || 0) + 1; salvarPerfil();
-  el.querySelector('h1').textContent = `${FASE.nome} CONCLUÍDA!`;
+  el.querySelector('h1').innerHTML = `${FASE.nome} - ${FASE.zona}<small>CONCLUÍDA!</small>`;
   const tipos = TIPOS_DANO.filter(t => placar.dano[t] > 0), max = Math.max(1, ...tipos.map(t => placar.dano[t]));
   el.querySelector('.numeros').innerHTML = [['⏱ TEMPO', relogio(placar.tempo)], ['💀 ZUMBIS', milhar(placar.mortes)], ['★ PONTOS', milhar(placar.pontos)], ['💥 DANO', milhar(danoTotal())]]
     .map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('');
