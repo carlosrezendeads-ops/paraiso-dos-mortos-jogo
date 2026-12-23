@@ -18,7 +18,7 @@ const LUCCA = {
   // Carlos 22/12 (noite): 20% mais rápida (era dura 4, soco 2,3)
   fim: { dura: 4 * 0.8, quadros: [0, 0.5, 1.15, 1.5, 1.7, 1.9, 2.1, 2.3, 2.45, 2.75].map(t => t * 0.8), soco: 2.3 * 0.8, pulo: 1.1, bola: 0.32,   // pulo = m a mais que o jogo sobe no meio do pulo; bola = raio da bola (m)
          // Carlos 22/12 (noite): nasce do tamanho da mão (mao m) e cresce até os 15 m (Carlos: 20 era grande) em 'cresce' s; quem ela encosta espirra sangue, voa 'joga' m em 'voa' s e cai virando esqueleto
-         cupula: { raio: 15, mao: 0.15, cresce: 2, some: 1.1, altura: 0.45, chefao: 0.25, clarao: 0.35, joga: 2, voa: 0.45, sobe: 0.6 } },   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
+         cupula: { raio: 15, mao: 0.15, cresce: 2, some: 1.1, altura: 0.45, chefao: 0.08, clarao: 0.35, joga: 2, voa: 0.45, sobe: 0.6 } },   // Carlos 22/12 (noite): no chefão tira só 8%   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
   // Carlos 22/12: o REATOR STARK LRN da mochila carrega o laser. 30 tiros; acabou, 5 s carregando e volta cheio (barrinha azul embaixo da energia). No especial não gasta.
   // Carlos 22/12 (noite): e vai carregando SEMPRE devagar, atirando ou não: 10% a cada 4 s ('aos poucos')
   bateria: { tiros: 30, recarga: 5, aosPoucos: 0.1 / 4 },   // aosPoucos = parte da bateria por segundo
