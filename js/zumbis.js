@@ -498,7 +498,7 @@ function golpearUm(fx, fy, mirado, arma) {
     else if (ZTIPOS[alvo.tipo].poder) comecarPoder(alvo); else morrerZumbi(alvo);
     return true;
   }
-  if (ehChefe(alvo)) { alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
+  if (ehChefe(alvo)) { freiarChefe(alvo, (arma.danoChefe || 0) * (arma.mult || 1) * R.forca * (critico ? arma.vezes || 3 : 1)); alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
   alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, ...voa, ...recuo1m(arma), tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;

@@ -22,12 +22,15 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   preparo: 0.5 / 1.5,    // s entre um golpe normal e outro
   raiva: 0.1, correVezes: 2,   // com 10% da vida, corre: o dobro da velocidade
   brilho: 0.3,           // s do brilho vermelho ao levar golpe
+  // Carlos 22/12 (noite): sem pose de apanhar (parece mais forte); golpe FORTE (dano no chefão >= forte: 12, granada, crítico...) só freia ele 'lentoDura' s
+  forte: 60, lentoDura: 0.3, lentoVel: 0.45,
   poca: 3,               // s da poça de ácido no chão
 };
 const acidos = [];
 let ACIDO = null;
 const carregarAcido = async () => { try { const [spr, img] = await Promise.all([fetch('assets/zumbis/acido.json').then(r => r.json()), carregar(`assets/zumbis/acido.${EXT_DESENHO}`)]); ACIDO = { spr, img }; } catch (e) {} };
 const ehChefe = z => !!(ZTIPOS[z.tipo] || {}).chefe;
+const freiarChefe = (z, dano) => { if (dano >= CHEFE.forte) z.lento = CHEFE.lentoDura; };   // golpe forte: desacelera um instante
 
 function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
@@ -70,7 +73,7 @@ function invocarDoChao(z) {
 const presoPeloChefe = z => { const c = z.chefe, A = c && c.acao, I = CHEFE.invocando; return !!(A && A.tipo === 'invocando' && c.estado !== 'morto' && A.t < I.subir + I.segura); };
 function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
-  z.brilho = Math.max(0, (z.brilho || 0) - dt);
+  z.brilho = Math.max(0, (z.brilho || 0) - dt); z.lento = Math.max(0, (z.lento || 0) - dt);
   if (!b) { z.relogio = (z.relogio || 0) + dt; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
   z.quadro = 0; if (raf.morto) return;
@@ -89,7 +92,7 @@ function atualizarChefe(z, dt, d) {
   z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6;
   [z.dir, z.espelho] = direcaoDoMundo(mx, my);
   if (dd <= pare) return;
-  const ax = z.x, ay = z.y, v = Math.min(T.vel * VEL_GERAL * (z.correndo ? CHEFE.correVezes : 1) * dt, dd - pare);
+  const ax = z.x, ay = z.y, v = Math.min(T.vel * VEL_GERAL * (z.correndo ? CHEFE.correVezes : 1) * (z.lento > 0 ? CHEFE.lentoVel : 1) * dt, dd - pare);
   z.x += mx / dd * v; z.y += my / dd * v; if (!b) resolver(z, T.raioParede);
   const andou = Math.hypot(z.x - ax, z.y - ay); z.dist += andou; if (andou > 0) z.quadro = 1 + Math.floor(z.dist / (z.correndo ? T.passoCorre : T.passo)) % 4;
 }
