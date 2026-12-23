@@ -101,7 +101,7 @@ function luccaDoAmigo(o, lz, dr) {   // chegou notícia de um amigo Lucca: tiros
     r.dist = Math.max(0.1, Math.hypot(r.x1 - r.x0, r.y1 - r.y0));
     if (!(fl & 2)) { r.braco = true; r.de = o; o.mira = { x: r.x1, y: r.y1 }; o.miraT = o.tiroT = performance.now() / 1000; }
     lucca.raios.push(r);
-    if (Math.hypot(r.x0 - raf.x, r.y0 - raf.y) < 18) somLaser(r.forte);
+    if (Math.hypot(r.x0 - raf.x, r.y0 - raf.y) < 18) r.forte ? somLaser(true) : somBlaster(0.7);
   }
   o.lzN = maior;
 }

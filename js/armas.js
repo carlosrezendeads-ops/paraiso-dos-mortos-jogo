@@ -117,7 +117,7 @@ function atirar(A) {
   if (!A.infinito) { balas[A.nome]--; mostrarMunicao(); } clarao = TIRO.clarao; contarTiro(A);
   if (A.coice) coiceT = A.tempo * 0.5;
   if (A.laser) { const [bx, by, bz] = bocaDaArma(A); luccaRaio(bx, by, bz, z, false, false, z && (() => { if (z.estado !== 'morto') golpearZumbis(0, 0, z, A); })); }   // a barra azul (lucca.js): o golpe é quando ela chega
-  if (A.laser) somLaser(); else tocarSom(A.uso, A.volume || 1, null, A.tom || (A.coice ? 0.75 : 1)); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
+  if (A.laser) somBlaster(); else tocarSom(A.uso, A.volume || 1, null, A.tom || (A.coice ? 0.75 : 1)); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));   // tiro acorda e chama os zumbis de longe
   if (z && !A.laser) golpearZumbis(0, 0, z, A);
 }
 function semMunicao(A) { tocarSom('vazio', 0.8); popups.push({ x: raf.x, y: raf.y, txt: `sem ${MUNICAO[A.nome].nome}`, t: -0.4, cor: '#ff8a6a' }); }

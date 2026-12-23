@@ -19,7 +19,7 @@ const carregarVozes = () => Promise.all(Object.keys(VOZES).map(async n => { try 
 function abrirVozes() { if (!actx) return; for (const n in vozesBrutas) { const b = vozesBrutas[n]; delete vozesBrutas[n]; actx.decodeAudioData(b, r => { VOZES[n] = r; }, () => {}); } }
 function tocarVoz(n) { if (!VOZES[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return; const s = actx.createBufferSource(); s.buffer = VOZES[n]; s.connect(actx.destination); s.start(); }
 async function carregarSons() {
-  carregarVozes();
+  carregarVozes(); carregarBlaster();
   try {
     const [a, t] = await Promise.all(['mp3', 'json'].map(e => fetch('assets/sons/sons.' + e))); if (!a.ok || !t.ok) return;
     sonsTab = await t.json(); sonsBruto = await a.arrayBuffer(); abrirSons();
@@ -28,7 +28,7 @@ async function carregarSons() {
 // o navegador só libera som depois de um toque: ligarSons() é chamado no JOGAR
 function ligarSons() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); abrirVozes(); }
+  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); abrirVozes(); abrirBlaster(); }
   actx.resume().catch(() => {});
 }
 function abrirSons() {
@@ -139,6 +139,15 @@ function atualizarSons(dt, forca) {   // forca = quanto o direcional está empur
 }
 
 // SONS DO LUCCA (Carlos 22/12), feitos na hora pelo navegador (não baixam nada): o "piu" do laser e o zumbido do drone
+// Carlos 22/12: o tiro simples do laser do Lucca é o arquivo assets/sons/laser.mp3 (blaster); baixa depois do JOGAR junto com os outros sons
+let BLASTER = null, blasterBruto = null;
+const carregarBlaster = () => fetch('assets/sons/laser.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { blasterBruto = b; abrirBlaster(); }).catch(() => {});
+function abrirBlaster() { if (!actx || !blasterBruto) return; const b = blasterBruto; blasterBruto = null; actx.decodeAudioData(b, r => { BLASTER = r; }, () => {}); }
+function somBlaster(vol = 1) {
+  if (!BLASTER) return somLaser();
+  if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = BLASTER; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.55 * vol; s.connect(g); g.connect(saida); s.start();
+}
 function somLaser(forte = false) {
   if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
   const t = actx.currentTime, d = forte ? 0.16 : 0.12, o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
