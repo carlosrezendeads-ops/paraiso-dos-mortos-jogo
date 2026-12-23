@@ -15,7 +15,8 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
   // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
-  invocando: { subir: 1.6, segura: 1.5, descer: 0.4, dur: 1.6 + 1.5 + 0.4, zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
+  invocando: { subir: 2.4, segura: 2.5, descer: 0.6, dur: 2.4 + 2.5 + 0.6,   // Carlos 22/12 (noite): gesto mais lento e 2,5 s em pé
+    zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
   especialCada: 10,      // s
   socosPorMordida: 3,    // 3 socos, 1 mordida
   ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate

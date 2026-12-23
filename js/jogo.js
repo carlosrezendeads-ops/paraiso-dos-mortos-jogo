@@ -448,6 +448,7 @@ document.getElementById('deNovo').addEventListener('click', e => { e.currentTarg
 const vibrar = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // tira = parte da vida cheia; forte = explosão ou golpe do chefão
   if (juntos.alvo && apanhaDoAmigo(z, tira, forte)) return;   // multiplayer: o zumbi pegou um amigo (juntos.js)
+  if (luccaTravado()) return;   // Carlos 22/12 (noite): na finalização do especial ninguém atinge o Lucca (nem pose, nem veneno)
   if (raf.morto || bloqueouDano()) return;   // campo de força: nem sangra nem envenena
   vibrar(forte || ehChefe(z) ? 1500 : 400);
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
@@ -542,7 +543,8 @@ function quadro(t) {
     let [wx, wy] = mundoDaDirecaoTela(e.x, e.y); const d = Math.hypot(wx, wy); wx /= d; wy /= d;
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
-    const v = (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : esp.ativo && esp.ativo.quem === 'lucca' ? ESP_CFG.lucca.vel : 1);   // Tornado, Fúria e Sobrecarga (especial.js): mais rápido
+    const v = (sobrecarga() && !raf.agachado ? CFG.correr * PASSIVAS.carlos.corrida   // Carlos 22/12 (noite): no especial o Lucca vai sempre na velocidade do Carlos correndo
+    : (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar * (passiva().andar || 1))) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : 1);   // Tornado e Fúria (especial.js): mais rápido
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
     const andou = Math.hypot(raf.x - ax, raf.y - ay);

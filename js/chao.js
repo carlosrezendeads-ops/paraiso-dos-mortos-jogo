@@ -57,9 +57,10 @@ function atualizarChao(dt) {
 const chaoPendente = () => fila9.length;   // a onda não acaba enquanto tiver zumbi pra sair do chão
 
 function saindoDoChao(z, dt) {   // atualizarUm: levanta do buraco e já sai caçando
-  z.t += dt; z.quadro = Math.min(9, Math.floor(z.t / CHAO.sair * 10));
-  if (z.t >= CHAO.sair && z.chefe && presoPeloChefe(z)) { z.t = CHAO.sair; return; }   // invocação do chefão: em pé esperando ele baixar o braço
-  if (z.t >= CHAO.sair) { z.chefe = null; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; z.t = 0; }
+  const sair = z.chefe ? CHEFE.invocando.subir : CHAO.sair;   // invocação do chefão: sobe no ritmo do braço dele
+  z.t += dt; z.quadro = Math.min(9, Math.floor(z.t / sair * 10));
+  if (z.t >= sair && z.chefe && presoPeloChefe(z)) { z.t = sair; return; }   // em pé esperando ele baixar o braço
+  if (z.t >= sair) { z.chefe = null; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; z.quadro = 0; z.t = 0; }
 }
 
 function desenharBuracos() {

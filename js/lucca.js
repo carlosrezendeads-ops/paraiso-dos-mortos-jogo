@@ -15,10 +15,12 @@ const LUCCA = {
   raio: { vel: 32, rastro: 0.5, some: 0.05,   // Carlos 22/12: uma BARRA de luz de ~50 cm que viaja até o zumbi (igual o tiro do drone)
           largura: 0.07, estoura: 0.22, faiscas: 7 },   // estoura = s da explosãozinha azul onde o laser bateu   // Carlos 22/12: o tiro VIAJA do braço até o zumbi, bem rápido (m/s), com um rastro de 'rastro' m; some = s apagando depois de chegar
   // finalização: s desde o fim do especial. Quadros da folha: 0-2 punho erguido (2 = agacha), 3-6 no ar, 7-9 socando o chão
-  fim: { dura: 4, quadros: [0, 0.5, 1.15, 1.5, 1.7, 1.9, 2.1, 2.3, 2.45, 2.75], soco: 2.3, pulo: 1.1, bola: 0.32,   // pulo = m a mais que o jogo sobe no meio do pulo; bola = raio da bola (m)
+  // Carlos 22/12 (noite): 20% mais rápida (era dura 4, soco 2,3)
+  fim: { dura: 4 * 0.8, quadros: [0, 0.5, 1.15, 1.5, 1.7, 1.9, 2.1, 2.3, 2.45, 2.75].map(t => t * 0.8), soco: 2.3 * 0.8, pulo: 1.1, bola: 0.32,   // pulo = m a mais que o jogo sobe no meio do pulo; bola = raio da bola (m)
          cupula: { raio: 20, cresce: 0.55, some: 1.1, altura: 0.45, chefao: 0.25, clarao: 0.35 } },   // m; s até os 20 m; s sumindo; altura = do domo (x o raio); chefao = parte da vida que tira
   // Carlos 22/12: o REATOR STARK LRN da mochila carrega o laser. 30 tiros; acabou, 5 s carregando e volta cheio (barrinha azul embaixo da energia). No especial não gasta.
-  bateria: { tiros: 30, recarga: 5 },
+  // Carlos 22/12 (noite): e vai carregando SEMPRE devagar, atirando ou não: 10% a cada 4 s ('aos poucos')
+  bateria: { tiros: 30, recarga: 5, aosPoucos: 0.1 / 4 },   // aosPoucos = parte da bateria por segundo
 };
 const lucca = { laser: true, drone: null, raios: [], sangue: [], fim: null, img: null, propulsor: null, mira: null, miraT: 0, tiroT: 0,
   nTiro: 0, saidos: [], cupulas: [], bateria: 30, carregando: 0 };   // bateria = tiros que ainda tem; carregando = s que faltam pra encher   // saidos = meus tiros recentes (os amigos desenham: juntos.js); cupulas = a minha e as dos amigos (desenho)
@@ -41,7 +43,7 @@ btLaser.addEventListener('pointerdown', e => {
 function gastarBateria() {
   if (sobrecarga()) return true;
   if (lucca.carregando > 0) { if (!popups.some(p => p.bateria)) popups.push({ x: raf.x, y: raf.y, txt: 'reator carregando...', t: -0.4, cor: '#5fd4ff', bateria: true }); tocarSom('vazio', 0.5); return false; }
-  if (--lucca.bateria <= 0) { lucca.bateria = 0; lucca.carregando = LUCCA.bateria.recarga; tocarSom('vazio', 0.7, null, 0.7); }
+  if ((lucca.bateria -= 1) < 1) { lucca.bateria = 0; lucca.carregando = LUCCA.bateria.recarga; tocarSom('vazio', 0.7, null, 0.7); }
   return true;
 }
 const elBateria = document.getElementById('bateriaHud'), elBat = elBateria.querySelector('i'), elCargaReator = document.querySelector('#reator .carga u');
@@ -136,6 +138,7 @@ function atualizarLucca(dt) {
     const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
   if (!ehLucca() || !jogando) return;
   if (lucca.carregando > 0 && (lucca.carregando -= dt) <= 0) { lucca.carregando = 0; lucca.bateria = LUCCA.bateria.tiros; tocarSom('cura', 0.35, null, 1.6); }
+  else if (!lucca.carregando) lucca.bateria = Math.min(LUCCA.bateria.tiros, lucca.bateria + LUCCA.bateria.tiros * LUCCA.bateria.aosPoucos * dt);   // o reator enche devagar o tempo todo
   mostrarBateria();
   atualizarDrone(dt); atualizarFinalizacao(dt);
   if (lucca.drone && !raf.morto) zumbidoDrone(LUCCA.drone.zumbido);
