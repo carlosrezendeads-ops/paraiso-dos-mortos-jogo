@@ -38,9 +38,12 @@ function atualizarEfeitos(dt) {
     if (p.z <= 0) { manchas.push({ x: p.x, y: p.y, r: p.r * (1.4 + Math.random()), t: 0, fica: p.fica }); if (manchas.length > 500) manchas.shift(); pingos.splice(i, 1); }
   }
   for (let i = manchas.length - 1; i >= 0; i--) if ((manchas[i].t += dt) > (manchas[i].fica ? manchas[i].fica + EFE.manchaSome : EFE.manchaDura)) manchas.splice(i, 1);
+  if (!(raf.veneno > 0)) raf.venenoVezes = 0;   // curou (kit) ou acabou
   if (raf.veneno > 0) {
     raf.venenoT += Math.min(dt, raf.veneno); raf.veneno = Math.max(0, raf.veneno - dt);
-    if (raf.venenoT >= EFE.venenoCada - 1e-6) { raf.venenoT -= EFE.venenoCada; perderVida(EFE.venenoTira); }
+    const cada = EFE.venenoCada / (raf.venenoVezes || 1);   // ácido do chefão: infecção 2x mais rápida (chefao.js)
+    if (raf.venenoT >= cada - 1e-6) { raf.venenoT -= cada; perderVida(EFE.venenoTira); }
+    if (!(raf.veneno > 0)) raf.venenoVezes = 0;
     proximaFumaca -= dt;
     while (proximaFumaca <= 0) {   // fumacinha saindo do corpo; ela fica onde nasceu, então andando vira rastro
       proximaFumaca += EFE.fumacaCada;

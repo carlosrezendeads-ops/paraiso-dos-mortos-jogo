@@ -6,15 +6,16 @@
 'use strict';
 
 const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (0 a 1); tira = parte da vida CHEIA do Rafael; m e m/s
-  soco: { dur: 1.0, bate: 0.5, pega: 2, tira: 0.2 },
-  mordida: { dur: 1.2, bate: 0.5, pega: 2, tira: 0.2 },
+  // Carlos 22/12 (noite): golpes e poderes 50% mais rápidos (dur / 1,5; ácido voa 1,5x); o ácido que pega INFECTA com veneno 2x mais rápido
+  soco: { dur: 1.0 / 1.5, bate: 0.5, pega: 2, tira: 0.2 },
+  mordida: { dur: 1.2 / 1.5, bate: 0.5, pega: 2, tira: 0.2 },
   // especiais: um a cada 10 s, esteja onde estiver; ora ácido, ora garra
-  garra: { dur: 1.3, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
-  cuspe: { dur: 1.2, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8, acerta: 0.6, tira: 0.5 },
+  garra: { dur: 1.3 / 1.5, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
+  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.6, tira: 0.5, infecta: 2 },   // infecta = veneno quantas vezes mais rápido
   especialCada: 10,      // s
   socosPorMordida: 3,    // 3 socos, 1 mordida
   ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate
-  preparo: 0.5,          // s entre um golpe normal e outro
+  preparo: 0.5 / 1.5,    // s entre um golpe normal e outro
   raiva: 0.1, correVezes: 2,   // com 10% da vida, corre: o dobro da velocidade
   brilho: 0.3,           // s do brilho vermelho ao levar golpe
   poca: 3,               // s da poça de ácido no chão
@@ -84,7 +85,7 @@ function atualizarAcidos(dt) {
     const e = G.vel * dt; a.x += a.ux * e; a.y += a.uy * e; a.foi += e; a.z = Math.max(1.1, G.boca - a.foi * 0.9);
     const bateu = dentroDeSolido(a.x, a.y); if (!bateu) a.livre = true;
     const pegou = !raf.morto && Math.hypot(raf.x - a.x, raf.y - a.y) < G.acerta;
-    if (pegou || (bateu && a.livre)) { a.parou = pegou ? 'rafael' : 'coisa'; a.x -= a.ux * 0.2; a.y -= a.uy * 0.2; a.livre = true; tocarSom('explosao', 0.55, a, 1.8); if (pegou) rafaelApanha({ x: a.x - a.ux, y: a.y - a.uy }, G.tira, true); continue; }
+    if (pegou || (bateu && a.livre)) { a.parou = pegou ? 'rafael' : 'coisa'; a.x -= a.ux * 0.2; a.y -= a.uy * 0.2; a.livre = true; tocarSom('explosao', 0.55, a, 1.8); if (pegou) { rafaelApanha({ x: a.x - a.ux, y: a.y - a.uy }, G.tira, true); if (raf.veneno > 0) raf.venenoVezes = G.infecta; } continue; }
     const [sx, sy] = telaDe(a.x, a.y, a.z);   // passou do Rafael e saiu da tela: some
     if ((raf.x - a.x) * a.ux + (raf.y - a.y) * a.uy < 0 && (Math.abs(sx - cam.x) > W / zoom / 2 + 80 || Math.abs(sy - cam.y) > H / zoom / 2 + 80)) acidos.splice(i, 1);
   }
