@@ -1,6 +1,7 @@
 // Paraíso dos Mortos — FINALIZAÇÃO DO ESPECIAL DO CARLOS (Carlos 23/12), como a do Lucca: acabou o Velho Oeste, ele joga pra cima e pra frente
 // (FIM.dist m) um boneco de pano amarrado num barril de pólvora (a ISCA). Os zumbis até FIM.atrai m largam tudo e se amontoam em volta dela.
-// FIM.espera s depois de ela cair, o Carlos aponta a pistola pro barril e atira: EXPLOSÃO enorme, e todo zumbi até FIM.raio m espirra sangue,
+// O barril tem um pavio longo em curva: FIM.ate - FIM.pavio s depois do arremesso, o Carlos atira na ponta dele; a faísca corre FIM.pavio s pelo pavio
+// (chiado e faíscas) e, chegando no barril (5 s depois do arremesso), EXPLOSÃO enorme, e todo zumbi até FIM.raio m espirra sangue,
 // voa e cai virando esqueleto (poderes.js jogarVirandoEsqueleto, igual à cúpula do Lucca); o chefão perde FIM.chefao da vida. Não pega no Carlos
 // nem nos amigos. Do arremesso até a explosão ninguém atinge o Carlos (jogo.js rafaelApanha) e ele fica parado.
 // Desenho da isca: assets/objetos/isca.png (2 quadros: em pé no chão, voando). Usa raf, zumbis, ctx, telaDe, C, FOL (folhas arremessando/atirando).
@@ -9,7 +10,8 @@
 const FIM = {
   arremesso: 0.7,     // s da pose de arremesso (folha 'arremessando')
   voo: 0.8, dist: 5, arco: 2.6, mao: 1.7,   // s no ar; m na frente; m que sobe a mais no meio; m da mão
-  espera: 4,          // s com a isca no chão, juntando zumbi
+  ate: 5,             // s do arremesso até explodir (Carlos 23/12: tempo pra juntar zumbi)
+  pavio: 1.8,         // s da faísca correndo pelo pavio, do tiro até o barril
   mira: 0.45,         // s apontando antes do tiro
   depois: 0.7,        // s parado depois da explosão (ainda intocável)
   atrai: 30,          // m: zumbi até essa distância vai pra isca
@@ -17,7 +19,7 @@ const FIM = {
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // como a cúpula do Lucca: chefão perde 8%; o zumbi voa 2,5 m
   marca: 25,          // s da marca queimada no chão
 };
-const carlosFim = { ativo: null, explosoes: [], marcas: [] };
+const carlosFim = { ativo: null, explosoes: [], marcas: [], faiscas: [] };
 const carlosTravado = () => !!carlosFim.ativo;
 let FOLISCA = null;
 const carregarIsca = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/isca.json', 'json'), carregar(`assets/objetos/isca.${EXT_DESENHO}`)]); FOLISCA = { spr, img }; } catch (e) {} };
@@ -37,30 +39,34 @@ function comecarFimCarlos() {
   const { fx, fy, d } = melhor;
   carlosFim.ativo = { t: 0, fx, fy, alvo: [raf.x + fx * d, raf.y + fy * d], isca: null, atirou: false, mao: raf.slotMao };
   raf.soco = null; raf.chute = null; raf.fimRajada = null; raf.naMao = null; virarPro({ x: raf.x + fx, y: raf.y + fy });
-  tocarSom('grito', 0.7, null, 1.1);
+  tocarSom('grito', 0.7, null, 1.1); aquecerMortes();
 }
 // a isca no chão (os zumbis vão pra ela: zumbis.js)
-const iscaDoCarlos = () => { const A = carlosFim.ativo; return A && A.isca && A.isca.pousou && !A.atirou ? A.isca : null; };
+const iscaDoCarlos = () => { const A = carlosFim.ativo; return A && A.isca && A.isca.pousou && !A.explodiu ? A.isca : null; };
 
 function atualizarFimCarlos(dt) {
   for (let i = carlosFim.explosoes.length - 1; i >= 0; i--) { const e = carlosFim.explosoes[i]; e.t += dt; for (const p of e.pedacos) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= 14 * dt; p.z = Math.max(0, p.z + p.vz * dt); } if (e.t > 4) carlosFim.explosoes.splice(i, 1); }
   for (let i = carlosFim.marcas.length - 1; i >= 0; i--) if ((carlosFim.marcas[i].t += dt) > FIM.marca) carlosFim.marcas.splice(i, 1);
   const A = carlosFim.ativo; if (!A) return;
-  if (raf.morto) { carlosFim.ativo = null; return; }
+  if (raf.morto) { pararChiado(carlosFim.ativo); carlosFim.ativo = null; return; }
   const antes = A.t; A.t += dt; const solta = FIM.arremesso * GRA.solta;
-  if (antes < solta && A.t >= solta) { const [ax, ay] = A.alvo; A.isca = { x0: raf.x + A.fx * 0.4, y0: raf.y + A.fy * 0.4, x: raf.x, y: raf.y, z: FIM.mao, ax, ay, t: 0, pousou: false }; tocarSom('chute', 0.6, null, 0.8); }
+  if (antes < solta && A.t >= solta) { const [ax, ay] = A.alvo; A.isca = { solta: A.t, x0: raf.x + A.fx * 0.4, y0: raf.y + A.fy * 0.4, x: raf.x, y: raf.y, z: FIM.mao, ax, ay, t: 0, pousou: false }; tocarSom('chute', 0.6, null, 0.8); }
   const I = A.isca;
   if (I && !I.pousou) {
     I.t += dt; const u = Math.min(1, I.t / FIM.voo);
     I.x = I.x0 + (I.ax - I.x0) * u; I.y = I.y0 + (I.ay - I.y0) * u; I.z = FIM.mao * (1 - u) + FIM.arco * 4 * u * (1 - u);
-    if (u >= 1) { I.pousou = true; I.z = 0; I.chao = A.t; tocarSom('chute', 0.9, I, 0.6); tremor = Math.max(tremor, 0.15); fazerBarulho(I.x, I.y, FIM.atrai); }
+    if (u >= 1) { const dx = raf.x - I.x, dy = raf.y - I.y, d = Math.hypot(dx, dy) || 1; I.ux = dx / d; I.uy = dy / d; I.pousou = true; I.z = 0; I.chao = A.t; tocarSom('chute', 0.9, I, 0.6); tremor = Math.max(tremor, 0.15); fazerBarulho(I.x, I.y, FIM.atrai); }
   }
-  if (I && I.pousou && !A.atirou) {
-    const falta = I.chao + FIM.espera - A.t;
-    if (falta <= FIM.mira) { virarPro(I); raf.naMao = 'pistola'; }   // aponta a pistola pro barril
-    if (falta <= 0) { A.atirou = true; A.tiro = A.t; tocarSom('tiro', 1); explodirBarril(I.x, I.y); }
+  if (I && I.pousou && !A.explodiu) {
+    const r = A.t - I.solta, tiro = FIM.ate - FIM.pavio;   // Carlos 23/12: atira na ponta do pavio; a faísca corre até o barril e aí explode, 5 s depois do arremesso
+    if (!A.atirou && r >= tiro - FIM.mira) { const [px, py] = pontaDoPavio(I); virarPro({ x: px, y: py }); raf.naMao = 'pistola'; }   // aponta pra ponta do pavio
+    if (!A.atirou && r >= tiro) { A.atirou = true; A.tiro = A.t; tocarSom('tiro', 1); const [px, py] = pontaDoPavio(I); faiscar(px, py, 0, 26); A.chiado = chiado(); }
+    if (!A.atirou && r > 2 && !A.aqueceu) { A.aqueceu = true; aquecerMortes(); }   // de novo, com quem chegou depois
+  if (A.atirou) { I.queima = Math.min(1, (A.t - A.tiro) / FIM.pavio); const [fx, fy, fz] = pontoDoPavio(I, 1 - I.queima); faiscar(fx, fy, fz, Math.ceil(dt * 160)); }
+    if (A.atirou && I.queima >= 1) { A.explodiu = true; A.boom = A.t; pararChiado(A); explodirBarril(I.x, I.y); }
   }
-  if (A.atirou && A.t >= A.tiro + FIM.depois) { carlosFim.ativo = null; if (A.mao != null && inv[A.mao]) porNaMao(A.mao); else { raf.naMao = null; raf.slotMao = null; } desenharMochila(); }   // volta a arma que estava na mão
+  for (let i = carlosFim.faiscas.length - 1; i >= 0; i--) { const f = carlosFim.faiscas[i]; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vz -= 9 * dt; f.z = Math.max(0, f.z + f.vz * dt); if (f.t > f.dura) carlosFim.faiscas.splice(i, 1); }
+  if (A.explodiu && A.t >= A.boom + FIM.depois) { carlosFim.ativo = null; if (A.mao != null && inv[A.mao]) porNaMao(A.mao); else { raf.naMao = null; raf.slotMao = null; } desenharMochila(); }   // volta a arma que estava na mão
 }
 
 function explodirBarril(x, y) {
@@ -92,18 +98,17 @@ function andarAteIsca(z, I, dt, T) {
 function poseDoFimCarlos() {
   const A = carlosFim.ativo; if (!A) return null;
   if (A.t < FIM.arremesso && FOL.arremessando) return ['arremessando', quadroDoArremesso(A.t / FIM.arremesso)];
-  const I = A.isca, falta = I && I.pousou ? I.chao + FIM.espera - A.t : 9;
+  const I = A.isca, r = I && I.pousou ? A.t - I.solta : -9;
   if (A.atirou && FOL.atirando) return ['atirando', A.t - A.tiro < 0.12 ? QTIRO.coice : A.t - A.tiro < 0.3 ? QTIRO.volta : QTIRO.mira];
-  if (falta <= FIM.mira && FOL.atirando) return ['atirando', QTIRO.mira];
+  if (r >= FIM.ate - FIM.pavio - FIM.mira && FOL.atirando) return ['atirando', QTIRO.mira];
   return null;
 }
 
 // a isca: voando (girando) ou em pé no chão, com sombra
 function desenharIsca() {
-  const A = carlosFim.ativo, I = A && A.isca; if (!I || A.atirou) return;
+  const A = carlosFim.ativo, I = A && A.isca; if (!I || A.explodiu) return;
   const m = C.px_por_metro, [sx, sy] = telaDe(I.x, I.y), [, ty] = telaDe(I.x, I.y, I.z);
   ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sx, sy, 0.55 * m, 0.27 * m, 0, 0, 7); ctx.fill();
-  const pisca = I.pousou && (I.chao + FIM.espera - A.t) < 1.2 && Math.sin(A.t * 30) > 0;   // pavio aceso piscando no fim
   if (FOLISCA) {
     const S = FOLISCA.spr, [w, h] = S.quadro, k = 1.75 * m / h;   // o boneco do tamanho de um homem (~1,7 m)
     if (I.pousou) ctx.drawImage(FOLISCA.img, 0, 0, w, h, sx - S.pe[0] * k, ty - S.pe[1] * k, w * k, h * k);
@@ -111,7 +116,7 @@ function desenharIsca() {
   } else {   // sem o desenho: um barril simples
     ctx.fillStyle = '#6b4424'; ctx.fillRect(sx - 0.22 * m, ty - 0.7 * m, 0.44 * m, 0.7 * m); ctx.fillStyle = '#c9b48a'; ctx.beginPath(); ctx.arc(sx, ty - 0.95 * m, 0.2 * m, 0, 7); ctx.fill();
   }
-  if (pisca || (I.pousou && Math.random() < 0.3)) { const [px, py] = telaDe(I.x, I.y, 1.0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,200,80,.9)'; ctx.beginPath(); ctx.arc(px, py, 3 + Math.random() * 3, 0, 7); ctx.fill(); ctx.restore(); }
+  if (I.pousou) desenharPavio(I);
 }
 // manchas redondas prontas (feitas uma vez): fumaça, as camadas da bola de fogo e a marca queimada; a cada quadro só drawImage
 const BOLAS_FIM = {};
@@ -165,3 +170,51 @@ function desenharExplosoesCarlos() {
 function desenharClaraoCarlos() {
   for (const e of carlosFim.explosoes) if (e.t < 0.3) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = `rgba(255,245,220,${0.9 * (1 - e.t / 0.3)})`; ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.restore(); }
 }
+
+// O PAVIO (Carlos 23/12): longo, sai do alto do barril (1,16 m), sobe até uns 2,3 m e faz uma curva pro lado do Carlos, como um gancho.
+// O tiro acende a ponta; a faísca corre pelo pavio até o barril e o pedaço queimado fica pra trás, cinza e fino.
+const FORMA_PAVIO = [[0, 1.16], [0.03, 1.42], [0.01, 1.68], [0.04, 1.92], [0.13, 2.13], [0.27, 2.27], [0.43, 2.3], [0.57, 2.22], [0.65, 2.07], [0.65, 1.9], [0.59, 1.78]];   // [m pro lado do Carlos, altura]
+function caminhoDoPavio(I) {
+  if (I.caminho) return I.caminho;
+  const P = FORMA_PAVIO.map(([u, z]) => [I.x + I.ux * u, I.y + I.uy * u, z]);
+  let L = 0; const acum = [0]; for (let i = 1; i < P.length; i++) { L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); acum.push(L); }
+  return I.caminho = { P, acum, L };
+}
+function pontoDoPavio(I, k) {   // k = 0 no barril, 1 na ponta
+  const { P, acum, L } = caminhoDoPavio(I), alvo = k * L; let i = 1; while (i < P.length - 1 && acum[i] < alvo) i++;
+  const a = P[i - 1], b = P[i], u = Math.max(0, Math.min(1, (alvo - acum[i - 1]) / ((acum[i] - acum[i - 1]) || 1)));
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+}
+const pontaDoPavio = I => pontoDoPavio(I, 1);
+function desenharPavio(I) {
+  const m = C.px_por_metro, { P, acum, L } = caminhoDoPavio(I), ate = (1 - (I.queima || 0)) * L, tela = p => telaDe(p[0], p[1], p[2]);
+  const linha = (pts, cor, larg) => { ctx.strokeStyle = cor; ctx.lineWidth = larg; ctx.lineCap = ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, i) => { const [x, y] = tela(p); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); };
+  const vivo = [], cinza = [];
+  for (let i = 0; i < P.length; i++) { if (acum[i] <= ate) vivo.push(P[i]); if (acum[i] >= ate) cinza.push(P[i]); }
+  const corte = pontoDoPavio(I, 1 - (I.queima || 0)); vivo.push(corte); cinza.unshift(corte);
+  if (I.queima) linha(cinza, 'rgba(70,66,60,.7)', Math.max(1, 0.03 * m));   // o que já queimou
+  linha(vivo, '#1c1510', Math.max(3, 0.1 * m)); linha(vivo, '#5a4630', Math.max(1, 0.04 * m));   // cordão preto com um fio mais claro por cima
+  if (I.queima) {   // a faísca grande na frente do fogo
+    const [x, y] = telaDe(corte[0], corte[1], corte[2]), R = (0.55 + Math.random() * 0.25) * m;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const [k, im] of FOGO_BARRIL) ctx.drawImage(im, x - R * k, y - R * k, 2 * R * k, 2 * R * k);
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 0.06 * m, 0, 7); ctx.fill(); ctx.restore();
+  }
+}
+function faiscar(x, y, z, n) { for (let i = 0; i < n && carlosFim.faiscas.length < 400; i++) { const a = Math.random() * 6.283, v = 1 + Math.random() * 3.5; carlosFim.faiscas.push({ x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 1.5 + Math.random() * 3.5, t: 0, dura: 0.25 + Math.random() * 0.45 }); } }
+function desenharFaiscasCarlos() {
+  if (!carlosFim.faiscas.length) return;
+  const m = C.px_por_metro; ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (const f of carlosFim.faiscas) { const [x, y] = telaDe(f.x, f.y, f.z), [x2, y2] = telaDe(f.x - f.vx * 0.03, f.y - f.vy * 0.03, f.z - f.vz * 0.03), a = 1 - f.t / f.dura;
+    ctx.strokeStyle = `rgba(255,${190 + Math.floor(60 * a)},90,${a})`; ctx.lineWidth = Math.max(1.5, 0.035 * m); ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x, y); ctx.stroke(); }
+  ctx.restore();
+}
+// chiado do pavio queimando: ruído agudo com estalos, feito na hora (sem arquivo)
+function chiado() {
+  if (!actx || !sonsCfg.ativa || actx.state !== 'running') return null;
+  const n = Math.floor(actx.sampleRate * (FIM.pavio + 0.3)), buf = actx.createBuffer(1, n, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (0.35 + (Math.random() < 0.004 ? 2.5 : 0)) * Math.min(1, i / 2000);
+  const s = actx.createBufferSource(), f = actx.createBiquadFilter(), g = actx.createGain(); s.buffer = buf; f.type = 'highpass'; f.frequency.value = 2500; g.gain.value = 0.55;
+  s.connect(f); f.connect(g); g.connect(saida); s.start(); return s;
+}
+function pararChiado(A) { if (A && A.chiado) { try { A.chiado.stop(); } catch (e) {} A.chiado = null; } }

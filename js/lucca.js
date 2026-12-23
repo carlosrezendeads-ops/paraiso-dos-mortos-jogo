@@ -57,7 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
-  carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca();   // finalização do Carlos (carlos.js)
+  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca();   // finalização do Carlos (carlos.js)
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -188,7 +188,7 @@ function luccaEspecial(A, dt) {
 // FINALIZAÇÃO (4 s): punho erguido com a bola crescendo, pulo, soco no chão, cúpula
 function comecarFinalizacao() {
   if (raf.morto) return;
-  lucca.fim = { t: 0, socou: false }; raf.soco = null; raf.chute = null; raf.dir = 1; raf.espelho = false;   // de frente pra câmera (baixo-direita)
+  aquecerMortes(); lucca.fim = { t: 0, socou: false }; raf.soco = null; raf.chute = null; raf.dir = 1; raf.espelho = false;   // de frente pra câmera (baixo-direita)
   tocarSom('cura', 0.8, null, 0.6);
 }
 const quadroDaFinalizacao = t => { const Q = LUCCA.fim.quadros; let q = 0; while (q < Q.length - 1 && t >= Q[q + 1]) q++; return q; };

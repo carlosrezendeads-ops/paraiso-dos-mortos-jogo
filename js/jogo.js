@@ -717,7 +717,7 @@ function desenhar(px, py) {
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, t)) { sp = i; break; } }
     figs.push({ torre: t, f: t, r, pos: sp, chave: chaveDaTorre(t) });
   }
-  { const A = carlosFim.ativo, I = A && A.isca; if (I && !A.atirou) {   // o boneco com o barril do Carlos (carlos.js), na sua profundidade
+  { const A = carlosFim.ativo, I = A && A.isca; if (I && !A.explodiu) {   // o boneco com o barril do Carlos (carlos.js), na sua profundidade
     const [x, y] = telaDe(I.x, I.y, I.z), r = [x - 30, y - 70, 60, 75]; let sp = C.objetos.length;
     for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, I)) { sp = i; break; } }
     figs.push({ isca: I, f: I, r, pos: sp, chave: I.y - I.x }); } }
@@ -780,7 +780,7 @@ function desenhar(px, py) {
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
   desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
-  desenharExplosoesCarlos();   // explosão do barril do Carlos (carlos.js)
+  desenharFaiscasCarlos(); desenharExplosoesCarlos();   // faíscas do pavio e explosão do barril do Carlos (carlos.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   desenharArenaNoAr();   // fumaça e faíscas da arena do chefão (arena.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)

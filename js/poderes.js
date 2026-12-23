@@ -58,6 +58,13 @@ function matarTodosComOChefe(c) {
 }
 // ESPECIAL QUE EXPLODE EM ESQUELETO (cúpula do Lucca, barril do Carlos): o zumbi espirra sangue, voa P.joga m pra longe de (cx, cy) em P.voa s
 // e cai virando esqueleto (zumbis.js viraEsq); o chefão só perde P.chefao da vida. Conta como golpe do especial (não enche a barra de novo).
+// antes da explosão/cúpula: abre (decode) as folhas de apanhar, morrer e esqueleto dos zumbis vivos, pra o navegador não travar abrindo tudo no quadro da explosão
+const _aquecido = new Set(), _tela1 = document.createElement('canvas').getContext('2d');
+function aquecerMortes() {
+  const nomes = new Set([ZTIPOS.lento.esqueleto]);
+  for (const z of zumbis) { const T = ZTIPOS[z.tipo]; if (T && z.estado !== 'morto') for (const v of Object.values(T)) if (typeof v === 'string' && ZFOL[v]) nomes.add(v); }
+  for (const n of nomes) { const F = ZFOL[n]; if (!F || !F.img || _aquecido.has(n)) continue; _aquecido.add(n); (F.img.decode ? F.img.decode() : Promise.resolve()).then(() => _tela1.drawImage(F.img, 0, 0, 1, 1, 0, 0, 1, 1)).catch(() => {}); }
+}
 function jogarVirandoEsqueleto(z, cx, cy, P) {
   z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];
   if (T.chefe) { z.dano += P.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }
