@@ -640,7 +640,7 @@ function quadro(t) {
 
   // câmera segue o Rafael (suave), sem sair do mapa
   const [fcx, fcy] = frenteDoRafael(), kc = coiceAgora(), [px, py] = telaDe(raf.x - fcx * kc, raf.y - fcy * kc);   // coice da calibre 12 empurra o corpo pra trás (armas.js)
-  const foco = focoDaCamera(), [qx, qy] = foco ? telaDe(foco.x, foco.y) : [px, py], alvoX = qx, alvoY = qy - 25;   // fora (multiplayer): mostra um amigo
+  const cv = chefeNaCotovelada(), foco = cv ? { x: (raf.x + cv.x) / 2, y: (raf.y + cv.y) / 2 } : focoDaCamera(), [qx, qy] = foco ? telaDe(foco.x, foco.y) : [px, py], alvoX = qx, alvoY = qy - 25;   // cotovelada do chefão (arena.js): mostra os dois   // fora (multiplayer): mostra um amigo
   const k = 1 - Math.exp(-dt * 8); cam.x += (alvoX - cam.x) * k; cam.y += (alvoY - cam.y) * k;
   if (!quadro.iniciado) { cam.x = alvoX; cam.y = alvoY; quadro.iniciado = true; }
   const mw = W / zoom / 2, mh = H / zoom / 2;
@@ -664,7 +664,7 @@ function desenhar(px, py) {
     for (let i = Math.max(0, Math.floor(vx0 / B)); i <= Math.min(nx - 1, Math.floor(vx1 / B)); i++) {
       const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
     }
-  desenharManchas(); desenharBuracos();   // sangue no chão; buracos dos zumbis do chão (chao.js)
+  desenharManchas(); desenharBuracos(); desenharArena();   // sangue no chão; buracos dos zumbis do chão (chao.js); arena do chefão (arena.js)
   desenharGranadasNoChao();   // granada no chão e o círculo do raio piscando (granada.js)
   desenharFunil();            // calibre 12: funil da mira no chão (armas.js)
   desenharGarras();    // meia-lua da garra do chefão
@@ -776,6 +776,7 @@ function desenhar(px, py) {
   desenharClarao();        // fogo do cano da pistola
   desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
+  desenharArenaNoAr();   // fumaça e faíscas da arena do chefão (arena.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)
   for (const b of baus) if (b.sorteio && noComodo && noComodo.nome === b.loja) desenharRoleta(b);   // roleta da caixa grande (bau.js)
   desenharMiraTorre();   // metralhadora fantasma da mira (metralhadora.js)

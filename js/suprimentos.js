@@ -67,7 +67,7 @@ function soltarCaixaDoCeu() {
   avisarMundo({ t: 'ceu', id: b.id, x, y, itens: b.itens });   // multiplayer: a mesma caixa pra todos
 }
 function atualizarCeu(dt) {
-  atualizarPoderes(dt);
+  atualizarPoderes(dt); atualizarArena(dt);   // arena do chefão (arena.js)
   if (raf.invulneravel > 0) raf.invulneravel -= dt;
   for (const b of baus) if (b.aereo && b.queda > 0) {
     b.queda = Math.max(0, b.queda - CEU.vel * dt);

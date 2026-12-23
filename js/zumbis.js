@@ -29,7 +29,7 @@ const ZTIPOS = {
   bebe: { golpes: { soco: 1, cano: 1, pistola: 3 }, ataque: 2, chutar: true, raio: 0.2, voz: 1.6, morre: 'zumbi-bebe-morrendo', vel: 0.977 * 2, passo: 0.16, anda: 'zumbi-bebe-correndo', bate: 'zumbi-bebe-batendo' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo (Carlos 22/12 noite: +10%)
   // Carlos 22/12: chefão com 10x mais vida (10 -> 100) e 60% mais rápido (vel 0,805 -> 1,288)
-  chefao: { vida: 100, chefe: true, escala: 1.95 * 1.1, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', invocando: 'chefao-invocando', vel: 0.805 * 1.6 * 1.5, passo: 0.5, passoCorre: 0.7 },   // Carlos 22/12 (noite): +50% de novo
+  chefao: { vida: 100, chefe: true, escala: 1.95 * 1.1, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', invocando: 'chefao-invocando', cotovelada: 'chefao-cotovelada', vel: 0.805 * 1.6 * 1.5, passo: 0.5, passoCorre: 0.7 },   // Carlos 22/12 (noite): +50% de novo
   // DO CHÃO (Carlos 21/12, chao.js): meio esqueleto que corre 50% mais que João e Maria; o de meio corpo se arrasta na velocidade deles.
   // Só correm/arrastam: bater e apanhar usam a mesma folha; saiConcreto/saiTerra = saindo do buraco (1 linha, 10 quadros); morrendo: 1 linha, 10 quadros
   esqueleto: { golpes: { soco: 6, cano: 3, pistola: 3 }, voz: 0.85, morre: 'zumbi-esqueleto-morrendo', quadrosMorte: 10, anda: 'zumbi-esqueleto-correndo', bate: 'zumbi-esqueleto-correndo', apanha: 'zumbi-esqueleto-correndo', saiConcreto: 'zumbi-esqueleto-saindo-concreto', saiTerra: 'zumbi-esqueleto-saindo-terra', vel: 0.977 * 1.5, passo: 0.42 },
@@ -134,7 +134,7 @@ function criarZumbis() {
   for (const m of ZUMBIS_MAPA) if (folhaPronta(m) && !m.morto) criarDormindo(m);   // morto = já matou (jogo salvo: salvar.js)
 }
 // folhas que baixam depois do JOGAR (todo tipo fora o lento, e quem dorme em pé): esses zumbis só entram quando o desenho chega
-const ZACOES = ['anda', 'corre', 'incha', 'cai', 'pare', 'soco', 'mordida', 'garra', 'cuspe', 'invocando', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca', 'saiConcreto', 'saiTerra'];
+const ZACOES = ['anda', 'corre', 'incha', 'cai', 'pare', 'soco', 'mordida', 'garra', 'cuspe', 'invocando', 'cotovelada', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca', 'saiConcreto', 'saiTerra'];
 const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] && ZFOL[ZTIPOS[t][a]].img);
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {

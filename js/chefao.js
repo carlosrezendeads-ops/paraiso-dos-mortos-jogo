@@ -17,6 +17,7 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
   // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
+  cotovelada: { dur: 1.8, bate: 0.62 },   // Carlos 23/12: fecha a mão, ergue e desce o cotovelo no chão; na pancada (bate) abre a arena (arena.js)
   invocando: { subir: 2.4, segura: 2.5, descer: 0.6, dur: 2.4 + 2.5 + 0.6,   // Carlos 22/12 (noite): gesto mais lento e 2,5 s em pé
     zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
   especialCada: 10,      // s
@@ -44,7 +45,8 @@ function golpeDoChefe(z, dt, d, dx, dy) {
   if (z.correndo) dt *= CHEFE.furia;   // na fúria: golpes e especiais 20% mais rápidos
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
-  if (tipo === 'invocando') {
+  if (tipo === 'cotovelada') { if (p < 0.3) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); } if (passou(G.bate)) abrirArena(z.x, z.y); }
+  else if (tipo === 'invocando') {
     const t = z.acao.t; if (!z.acao.invocou) { z.acao.invocou = true; z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); invocarDoChao(z); }
     z.quadro = t < G.subir ? Math.min(4, Math.floor(t / G.subir * 5)) : t < G.subir + G.segura ? 4 : Math.max(0, 4 - Math.floor((t - G.subir - G.segura) / G.descer * 5));
   }
@@ -81,6 +83,7 @@ function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
   z.brilho = Math.max(0, (z.brilho || 0) - dt); z.lento = Math.max(0, (z.lento || 0) - dt);
   z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6; const fu = z.correndo ? CHEFE.furia : 1;   // fúria: os relógios dos ataques andam 20% mais rápido (ataca mais vezes)
+  if (!b && !arena.feita) z.fuga = (z.fuga || 0) + dt;   // Carlos 23/12: tempo sem a arena abrir; passou de ARENA.fuga, ele corre atrás
   if (!b) { z.relogio = (z.relogio || 0) + dt * fu; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt * fu; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
   z.quadro = 0; if (raf.morto) return;
@@ -90,13 +93,16 @@ function atualizarChefe(z, dt, d) {
     if (fora <= -K.dentro + 0.1) { z.porta = null; z.estado = 'cacando'; return; }
     if (b.feitas && fora < 1.4 && fora > -0.3) return atacarChefe(z, 'garra', -b.n[0], -b.n[1]);
     [tx, ty] = naCerca(b, z.u, -K.dentro); pare = 0;
+  } else if (!arena.feita && d <= ARENA.perto) {   // arena (Carlos 23/12): a 1ª vez que o jogador chega perto, cotovelada no chão
+    if (ZFOL[T.cotovelada] && ZFOL[T.cotovelada].img) return atacarChefe(z, 'cotovelada', dx, dy);
+    abrirArena(z.x, z.y);   // sem o desenho (ainda baixando): abre do mesmo jeito
   } else if (z.invoca >= CHEFE.invocando.cada && d <= CHEFE.invocando.alcance && ZFOL[T.invocando] && ZFOL[T.invocando].img) { z.invoca = 0; return atacarChefe(z, 'invocando', dx, dy); }
   else if (z.relogio >= CHEFE.especialCada) { z.relogio -= CHEFE.especialCada; z.especiais = (z.especiais || 0) + 1; return atacarChefe(z, z.especiais % 2 ? 'cuspe' : 'garra', dx, dy); }
   else if (d <= CHEFE.ataca && (z.pronto = (z.pronto || 0) + dt * fu) >= CHEFE.preparo) {
     z.golpes = (z.golpes || 0) + 1; return atacarChefe(z, z.golpes % (CHEFE.socosPorMordida + 1) ? 'soco' : 'mordida', dx, dy);
   }
   const mx = tx - z.x, my = ty - z.y, dd = Math.hypot(mx, my) || 1;
-  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6;
+  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6 || (!arena.feita && z.fuga >= ARENA.fuga);
   [z.dir, z.espelho] = direcaoDoMundo(mx, my);
   if (dd <= pare) return;
   const ax = z.x, ay = z.y, v = Math.min(T.vel * VEL_GERAL * (z.correndo ? CHEFE.correVezes : 1) * (z.lento > 0 ? CHEFE.lentoVel : 1) * dt, dd - pare);
