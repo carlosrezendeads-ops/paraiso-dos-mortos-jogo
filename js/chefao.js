@@ -18,7 +18,8 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
   // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
   cotovelada: { dur: 1.8, bate: 0.62 },   // Carlos 23/12: fecha a mão, ergue e desce o cotovelo no chão; na pancada (bate) abre a arena (arena.js)
-  invocando: { subir: 2.4, segura: 2.5, descer: 0.6, dur: 2.4 + 2.5 + 0.6,   // Carlos 22/12 (noite): gesto mais lento e 2,5 s em pé
+  invocando: { subir: 2.4 * 1.2,   // Carlos 23/12: os zumbis saem do chão 20% mais devagar; o braço sobe no mesmo ritmo
+                segura: 2.5, descer: 0.6, dur: 2.4 * 1.2 + 2.5 + 0.6,   // Carlos 22/12 (noite): gesto mais lento e 2,5 s em pé
     zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
   especialCada: 10,      // s
   socosPorMordida: 3,    // 3 socos, 1 mordida

@@ -102,18 +102,21 @@ const ZCFG = {
 // joao = lento, maria = mulher, menino, magro = Magrelo, gordo = Roberto, gravida. ladosGordo = os Robertos entram em passagens de lados opostos do mapa.
 // ritmo = s em média entre um e outro; correndo = Robertos já entram correndo e explodem ao levar qualquer golpe, ao encostar no jogador ou na cerca com tábua.
 // chefoes: antes da onda a tela escurece e aparece CHEFÃO; reforco = enquanto ele vive, entra 1 zumbi de qualquer tipo a cada tantos s
+const RUAS_GP = ['rua-lateral', 'ricarte'];
 const ONDAS = [
-  { joao: 2, maria: 1, ritmo: 3 },   // Carlos 19/12: ondas 1 e 2 mais rápidas (ritmo era 6 e 4)
-  { joao: 5, maria: 3, ritmo: 2.5 },
-  { joao: 8, maria: 5, menino: 3, ritmo: 3.5 },
-  { joao: 10, maria: 8, menino: 6, magro: 2, ritmo: 3 },
-  { joao: 20, maria: 16, menino: 10, magro: 6, gordo: 2, ladosGordo: true, ritmo: 2.5 },
-  { joao: 35, maria: 28, menino: 15, magro: 10, gordo: 6, gravida: 2, ritmo: 2 },
-  { joao: 40, maria: 32, menino: 18, magro: 20, gordo: 8, gravida: 6, ritmo: 1.6 },
-  { joao: 45, maria: 36, menino: 24, magro: 25, gordo: 12, gravida: 20, ritmo: 1.3 },
+  // Carlos 23/12: quantidades novas; vel = velocidade dos zumbis nessa onda (1-3: +25%, 4-9: +10%); ruas = só entram por essas passagens
+  // (ondas 1-3: a rua lateral do GP e a Ricarte, em frente; nada pelas passagens da Zezé Amaral)
+  { joao: 4, maria: 4, ritmo: 3, vel: 1.25, ruas: RUAS_GP },   // Carlos 19/12: ondas 1 e 2 mais rápidas (ritmo era 6 e 4)
+  { joao: 6, maria: 7, ritmo: 2.5, vel: 1.25, ruas: RUAS_GP },
+  { joao: 9, maria: 10, menino: 5, ritmo: 3.5, vel: 1.25, ruas: RUAS_GP },
+  { joao: 15, maria: 14, menino: 10, magro: 4, ritmo: 3, vel: 1.1 },
+  { joao: 25, maria: 26, menino: 15, magro: 10, gordo: 3, ladosGordo: true, ritmo: 2.5, vel: 1.1 },
+  { joao: 40, maria: 40, menino: 20, magro: 14, gordo: 8, gravida: 4, ritmo: 2, vel: 1.1 },
+  { joao: 50, maria: 45, menino: 22, magro: 24, gordo: 10, gravida: 8, ritmo: 1.6, vel: 1.1 },
+  { joao: 60, maria: 50, menino: 35, magro: 30, gordo: 20, gravida: 25, ritmo: 1.3, vel: 1.1 },
   // Carlos 21/12: onda 9 em duas partes. 1ª: 10 Robertos andando, um de cada vez (robertoCada s), cada um por uma passagem.
   // 2ª (depois = só quando morrer todo mundo da 1ª): 30 grávidas juntas, espalhadas pelas passagens, e os zumbis do chão (doChao, chao.js)
-  { joao: 40, maria: 30, menino: 20, magro: 10, gordo: 20, robertoCada: 3, ritmo: 1.2, depois: { gravida: 10 }, depoisCada: 6, doChao: { total: 30, cada: 2 } },   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
+  { joao: 65, maria: 70, menino: 50, magro: 30, gordo: 20, robertoCada: 3, ritmo: 1.2, vel: 1.1, depois: { gravida: 20 }, depoisCada: 6, doChao: { total: 30, cada: 2 } },   // Carlos 23/12: as 20 grávidas na 2ª parte   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
   { chefoes: 1, reforco: 5 },   // Carlos 22/12 (noite): um zumbi a cada 5 s enquanto o chefão vive (chefao.js reforcarChefao)
 ];
 const TIPOS_ONDA = { joao: 'lento', maria: 'mulher', menino: 'menino', magro: 'magro', gordo: 'gordo', gravida: 'gravida' };
@@ -123,9 +126,11 @@ function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual �
   const D = { ...ONDAS[8] }; for (const k in TIPOS_ONDA) D[k] = Math.round(ONDAS[8][k] * (1 + 0.1 * (n - ONDAS.length))); return D;
 }
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho, em pé?]
-const ZUMBIS_MAPA = [   // só estes dois (Carlos 08/12)
+const ZUMBIS_MAPA = [   // Carlos 23/12: 4 dormindo, 2 em pé e 2 deitados, espalhados (eram 2)
   [-6.5, 13.5, 'lento', 0, false],          // João deitado, perto do início
   [-3.5, -6.0, 'mulher', 1, false, true],   // Maria em pé, perto do início
+  [-12.0, 33.0, 'mulher', 2, true],         // Maria deitada, mais pro sul da avenida
+  [-6.0, -21.0, 'mulher', 3, false, true],  // Maria em pé, mais pro norte da avenida (só a Maria tem o desenho de dormir em pé)
 ];
 const ZFOL = {};   // nome da folha -> {spr, img}
 const zumbis = [];
@@ -139,7 +144,7 @@ const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] &&
 const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
 async function carregarZumbisDepois() {
   carregarCabeca(); carregarAcido(); carregarRosto(); carregarChao();
-  const faltam = ZUMBIS_MAPA.filter(m => (m[2] !== 'lento' || m[5]) && !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
+  const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}
   }));
@@ -182,7 +187,8 @@ const VEL_TIPO = t => t === ZTIPOS.gordo ? 0.85 : 1.15;
 // (Léo, o mais lento, corre 5,7 m/s). m/s por onda; da 10 em diante fica o da 9.
 const ROBERTO_CORRE = [3.4, 3.5, 3.6, 3.8, 4.0, 4.2, 4.4, 4.7, 4.0];   // Carlos 21/12: na onda 9 corre igual à onda 5 (a 1ª em que ele aparece)
 const velRobertoCorrendo = () => Math.min(ROBERTO_CORRE[Math.min(Math.max(onda.n, 1), ROBERTO_CORRE.length) - 1], CFG.correr * 0.85 * 0.9);
-const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+const velOnda = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).vel) || 1;   // Carlos 23/12: +25% nas ondas 1-3, +10% da 4 em diante (menos na do chefão)
+const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda() * velOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
@@ -193,13 +199,13 @@ function prepararOnda(n) {
   let t = sorteio(0, 2) * junta;
   // Carlos 14/12: bem variado de onde surgem. Cada espécie tem a sua rodada de passagens (as 6, uma de cada vez, em ordem sorteada), então a mesma espécie
   // não repete a passagem até passar por todas; e nunca entra pela mesma passagem de um dos 3 últimos que entraram, de qualquer espécie
-  const bolsa = {}, recentes = [];
+  const bolsa = {}, recentes = [], PORTAS = D.ruas ? BAR.filter(b => D.ruas.includes(b.nome)) : BAR;   // ruas: só por essas passagens
   const porta = tipo => {
     if (tipo === 'gordo' && D.ladosGordo) {   // Robertos um de cada lado do mapa (Carlos 14/12): as 2 passagens mais longe uma da outra, alternando
       const par = BAR.flatMap(a => BAR.map(c => [a, c])).sort((p, q) => Math.hypot(q[0].mx - q[1].mx, q[0].my - q[1].my) - Math.hypot(p[0].mx - p[1].mx, p[0].my - p[1].my))[0];
       return par[fila.filter(f => f.tipo === 'gordo').length % 2];
     }
-    if (!bolsa[tipo] || !bolsa[tipo].length) bolsa[tipo] = embaralhar(BAR);
+    if (!bolsa[tipo] || !bolsa[tipo].length) bolsa[tipo] = embaralhar(PORTAS.length ? PORTAS : BAR);
     let i = bolsa[tipo].findIndex(b => !recentes.includes(b)); if (i < 0) i = 0;
     const b = bolsa[tipo].splice(i, 1)[0]; recentes.push(b); if (recentes.length > 3) recentes.shift(); return b;
   };
@@ -390,7 +396,7 @@ function atualizarUm(z, dt) {
       const via = passagem(z, z.ultimo), [tx, ty] = via, dx = tx - z.x, dy = ty - z.y, dd = Math.hypot(dx, dy);   // via: a porta da loja, se o Rafael está do outro lado da parede (lojas.js)
       const pare = via !== z.ultimo ? 0.05 : z.deFora || d < ZCFG.perde ? ZCFG.alcance : 0.3;
       if (dd > pare) {
-        const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * dt, dd - pare);
+        const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * (z.doChao ? CHAO.corre : 1) * dt, dd - pare);   // do chão: corre mais (chao.js)
         z.x += dx / dd * v; z.y += dy / dd * v; resolver(z, ZCFG.raio);
         [z.dir, z.espelho] = direcaoDoMundo(dx, dy);
         andou = Math.hypot(z.x - ax, z.y - ay);
