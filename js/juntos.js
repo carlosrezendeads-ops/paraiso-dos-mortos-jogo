@@ -275,6 +275,7 @@ function receberMundo(r) {
     if (!torres.some(t => t.id === r.id)) { const t = novaTorre({ id: r.id, de: r.de, x: r.x, y: r.y, balas: r.balas, ang: r.ang }); tocarSom('chute', 0.8, t, 0.6); }
   } else if (r.t === 'tg') { const t = torres.find(t => t.id === r.id && t.de); if (t) { torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1); } }   // guardou na mochila: some sem explodir
   else if (r.t === 'tb') { const t = torres.find(t => t.id === r.id && !t.de); if (t) baterNaTorre(t, null, r.n); }   // zumbi do anfitrião bateu na minha
+  else if (r.t === 'CB') barrilDoAmigo(r);   // finalização do especial de um amigo Carlos: a explosão do barril (carlos.js)
   else if (r.t === 'CU') cupulaDoAmigo(r);   // finalização do especial de um amigo Lucca: a cúpula (lucca.js)
   else if (r.t === 'G') {   // granada de um amigo: voa e explode aqui também (só o desenho e o som; quem mata é ele)
     const c = r.c, [x, y, z] = noCaminho(c, 0), [fimX, fimY] = noCaminho(c, c.tempo);

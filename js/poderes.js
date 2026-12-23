@@ -56,6 +56,17 @@ function matarTodosComOChefe(c) {
   for (const z of zumbis) if (z !== c && z.estado !== 'morto' && !ehChefe(z)) { z.dano = 1; z.acao = null; z.porta = null; z.creditado = true; if (ZTIPOS[z.tipo].poder) morrerLimpo(z); else morrerZumbi(z); }
   matandoTudo = antes;
 }
+// ESPECIAL QUE EXPLODE EM ESQUELETO (cúpula do Lucca, barril do Carlos): o zumbi espirra sangue, voa P.joga m pra longe de (cx, cy) em P.voa s
+// e cai virando esqueleto (zumbis.js viraEsq); o chefão só perde P.chefao da vida. Conta como golpe do especial (não enche a barra de novo).
+function jogarVirandoEsqueleto(z, cx, cy, P) {
+  z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];
+  if (T.chefe) { z.dano += P.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }
+  z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
+  const dx = z.x - cx, dy = z.y - cy, d = Math.hypot(dx, dy) || 1;
+  sangrar(z.x, z.y, dx, dy, true); sangrar(z.x, z.y, dx, dy, true); tocarSom('zmorte', 0.5, z);
+  if (usandoPoder(z) || z.estado === 'saindo' || z.estado === 'dormindo') { z.dano = 1; morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); return; }   // sem como voar: vira esqueleto ali mesmo
+  z.dano = 0.999; z.quadro = 0; z.acao = { tipo: 'apanha', empurra: P.joga / ZCFG.empurrao, dura: P.voa / ZCFG.tempoApanha, sobe: P.sobe, morteDepois: true, viraEsq: true, t: 0, nx: -dx / d, ny: -dy / d };
+}
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
   if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js

@@ -57,6 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
+  carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca();   // finalização do Carlos (carlos.js)
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -221,13 +222,7 @@ function atualizarCupulas(dt) {
     const R = C2.raio * raioDaCupula(c.t);   // quem a borda alcança vira esqueleto na hora
     for (const z of zumbis) {
       if (z.estado === 'morto' || c.pegos.has(z) || Math.hypot(z.x - c.x, z.y - c.y) > R) continue;
-      c.pegos.add(z); z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];   // golpe do especial: não enche a borda de novo (especial.js creditarMorte)
-      if (T.chefe) { z.dano += C2.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
-      z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
-      const dx = z.x - c.x, dy = z.y - c.y, d = Math.hypot(dx, dy) || 1;   // voa pra longe do centro e cai virando esqueleto (zumbis.js: viraEsq)
-      sangrar(z.x, z.y, dx, dy, true); sangrar(z.x, z.y, dx, dy, true); tocarSom('zmorte', 0.5, z);
-      if (usandoPoder(z) || z.estado === 'saindo' || z.estado === 'dormindo') { z.dano = 1; morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); continue; }   // sem como voar: vira esqueleto ali mesmo
-      z.dano = 0.999; z.quadro = 0; z.acao = { tipo: 'apanha', empurra: C2.joga / ZCFG.empurrao, dura: C2.voa / ZCFG.tempoApanha, sobe: C2.sobe, morteDepois: true, viraEsq: true, t: 0, nx: -dx / d, ny: -dy / d };
+      c.pegos.add(z); jogarVirandoEsqueleto(z, c.x, c.y, C2);   // poderes.js
     }
   }
 }
