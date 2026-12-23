@@ -11,7 +11,9 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   mordida: { dur: 1.2 / 1.5, bate: 0.5, pega: 2, tira: 0.2 },
   // especiais: um a cada 10 s, esteja onde estiver; ora ácido, ora garra
   garra: { dur: 1.3 / 1.5, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
-  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.6, tira: 0.5, infecta: 2 },   // infecta = veneno quantas vezes mais rápido
+  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.7, tira: 0.5, infecta: 2 },   // infecta = veneno quantas vezes mais rápido
+  // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
+  invocando: { dur: 1.8, sobe: 0.45, zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // sobe = em que parte do gesto saem; raio = m do círculo; cada = s entre uma e outra
   especialCada: 10,      // s
   socosPorMordida: 3,    // 3 socos, 1 mordida
   ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate
@@ -32,7 +34,8 @@ function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
 function golpeDoChefe(z, dt, d, dx, dy) {
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
-  if (tipo === 'cuspe') {
+  if (tipo === 'invocando') { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); if (passou(G.sobe)) invocarDoChao(z); }
+  else if (tipo === 'cuspe') {
     if (p < G.mira) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); }
     if (passou(G.solta)) {
       const [ux, uy] = z.frente, a = telaDe(0, 0), f = telaDe(ux, uy);
@@ -45,10 +48,23 @@ function golpeDoChefe(z, dt, d, dx, dy) {
   }
   if (p >= 1) { z.acao = null; z.quadro = 0; }
 }
+// os 8 zumbis do chão em círculo em volta do jogador (chao.js: buraco e 'saindo', depois caçam como os outros)
+function invocarDoChao(z) {
+  const I = CHEFE.invocando, giro = Math.random() * Math.PI * 2; carregarChao();
+  for (let i = 0; i < I.zumbis; i++) {
+    const a = giro + i / I.zumbis * Math.PI * 2;
+    for (const r of [I.raio, I.raio * 0.75, I.raio * 1.3]) {   // atrás de parede: tenta mais perto ou mais longe
+      const x = raf.x + Math.cos(a) * r, y = raf.y + Math.sin(a) * r;
+      if (dentroDeSolido(x, y) || !tipoPronto('esqueleto')) continue;
+      fila9.unshift({ x, y, chao: 'asfalto', tipo: 'esqueleto', t: relogio9 - 1 }); break;
+    }
+  }
+  tocarSom('zataque', 1, z, 0.5); tremor = Math.max(tremor, 0.35);
+}
 function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
   z.brilho = Math.max(0, (z.brilho || 0) - dt);
-  if (!b) z.relogio = (z.relogio || 0) + dt;   // conta desde que entrou
+  if (!b) { z.relogio = (z.relogio || 0) + dt; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
   z.quadro = 0; if (raf.morto) return;
   let tx = raf.x, ty = raf.y, pare = CHEFE.ate;
@@ -57,7 +73,8 @@ function atualizarChefe(z, dt, d) {
     if (fora <= -K.dentro + 0.1) { z.porta = null; z.estado = 'cacando'; return; }
     if (b.feitas && fora < 1.4 && fora > -0.3) return atacarChefe(z, 'garra', -b.n[0], -b.n[1]);
     [tx, ty] = naCerca(b, z.u, -K.dentro); pare = 0;
-  } else if (z.relogio >= CHEFE.especialCada) { z.relogio -= CHEFE.especialCada; z.especiais = (z.especiais || 0) + 1; return atacarChefe(z, z.especiais % 2 ? 'cuspe' : 'garra', dx, dy); }
+  } else if (z.invoca >= CHEFE.invocando.cada && d <= CHEFE.invocando.alcance && ZFOL[T.invocando] && ZFOL[T.invocando].img) { z.invoca = 0; return atacarChefe(z, 'invocando', dx, dy); }
+  else if (z.relogio >= CHEFE.especialCada) { z.relogio -= CHEFE.especialCada; z.especiais = (z.especiais || 0) + 1; return atacarChefe(z, z.especiais % 2 ? 'cuspe' : 'garra', dx, dy); }
   else if (d <= CHEFE.ataca && (z.pronto = (z.pronto || 0) + dt) >= CHEFE.preparo) {
     z.golpes = (z.golpes || 0) + 1; return atacarChefe(z, z.golpes % (CHEFE.socosPorMordida + 1) ? 'soco' : 'mordida', dx, dy);
   }
@@ -92,7 +109,7 @@ function atualizarAcidos(dt) {
 }
 function desenharAcido(a) {
   if (!ACIDO) return;
-  const [w, h] = ACIDO.spr.quadro, k = 1.9 * -EZ[1] / h, explode = a.parou && a.chao < 0.45, poca = a.parou && !explode;   // quadro = 1,9 m de altura
+  const [w, h] = ACIDO.spr.quadro, k = 1.9 * 1.15 * -EZ[1] / h, explode = a.parou && a.chao < 0.45, poca = a.parou && !explode;   // quadro = 1,9 m de altura
   const q = !a.parou ? Math.floor(a.t * 10) % 2 : explode ? 2 + Math.floor(a.chao / 0.15) : 5, [x, y] = telaDe(a.x, a.y, poca ? 0 : a.z);
   ctx.save(); ctx.globalAlpha = poca ? Math.min(1, CHEFE.poca - a.chao) : 1; ctx.translate(x, y);
   if (!a.parou) ctx.rotate(a.ang);
