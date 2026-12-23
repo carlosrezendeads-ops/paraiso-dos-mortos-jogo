@@ -32,6 +32,7 @@ const btLaser = document.getElementById('btLaser');
 
 function mostrarChave() {
   document.getElementById('reator').hidden = !ehLucca();   // o compartimento do reator na mochila (só o Lucca)
+  document.getElementById('bateriaHud').hidden = !ehLucca();   // a barrinha azul também só pro Lucca
   btLaser.hidden = !ehLucca(); btLaser.classList.toggle('ligado', lucca.laser);
   btLaser.setAttribute('aria-label', lucca.laser ? 'Laser ligado (toque pra socar)' : 'Soco (toque pra ligar o laser)');
 }

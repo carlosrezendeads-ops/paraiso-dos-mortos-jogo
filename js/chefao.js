@@ -1,6 +1,6 @@
 // Paraíso dos Mortos — CHEFÃO da onda 10 (Carlos 08/12)
 // 2x o Magrelo, um pouco mais lento que o João. Leva dano como os outros, mas NÃO recua: só brilha vermelho onde o soco pegou e continua vindo.
-// Golpes normais: 3 socos e 1 mordida. A cada 10 s, um especial. Com 10% da vida, corre.
+// Golpes normais: 3 socos e 1 mordida. A cada 10 s, um especial. Com 20% da vida, corre (2x) e ataca 20% mais rápido e mais vezes.
 // Garra: o braço estica e varre uma meia-lua na frente dele. Ácido: cospe em linha reta até bater em algo ou sair da tela.
 // Usa zumbis, raf, solidos, telaDe, ctx, ZCFG, rafaelApanha...
 'use strict';
@@ -11,7 +11,8 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   mordida: { dur: 1.2 / 1.5, bate: 0.5, pega: 2, tira: 0.2 },
   // especiais: um a cada 10 s, esteja onde estiver; ora ácido, ora garra
   garra: { dur: 1.3 / 1.5, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
-  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.7, tira: 0.5, infecta: 2 },   // infecta = veneno quantas vezes mais rápido
+  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.7, tira: 0.5, infecta: 2,
+           leque: { soltas: [0.4, 0.55, 0.7], graus: [-28, 0, 28] } },   // Carlos 22/12 (noite): na fúria cospe 3 ácidos seguidos, varrendo de um lado pro outro   // infecta = veneno quantas vezes mais rápido
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
   // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
@@ -21,7 +22,7 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   socosPorMordida: 3,    // 3 socos, 1 mordida
   ate: 1.4, ataca: 1.7,  // m: chega até aqui do Rafael / daqui já bate
   preparo: 0.5 / 1.5,    // s entre um golpe normal e outro
-  raiva: 0.1, correVezes: 2,   // com 10% da vida, corre: o dobro da velocidade
+  raiva: 0.2, correVezes: 2, furia: 1.2,   // Carlos 22/12 (noite): com 20% da vida corre (o dobro da velocidade) e ataca 20% mais rápido e mais vezes (golpes e especiais)
   brilho: 0.3,           // s do brilho vermelho ao levar golpe
   // Carlos 22/12 (noite): sem pose de apanhar (parece mais forte); golpe FORTE (dano no chefão >= forte: 12, granada, crítico...) só freia ele 'lentoDura' s
   forte: 60, lentoDura: 0.3, lentoVel: 0.45,
@@ -38,6 +39,7 @@ function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   [z.dir, z.espelho] = direcaoDoMundo(fx, fy); tocarSom('zataque', 1, z);
 }
 function golpeDoChefe(z, dt, d, dx, dy) {
+  if (z.correndo) dt *= CHEFE.furia;   // na fúria: golpes e especiais 20% mais rápidos
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
   if (tipo === 'invocando') {
@@ -46,11 +48,12 @@ function golpeDoChefe(z, dt, d, dx, dy) {
   }
   else if (tipo === 'cuspe') {
     if (p < G.mira) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); }
-    if (passou(G.solta)) {
-      const [ux, uy] = z.frente, a = telaDe(0, 0), f = telaDe(ux, uy);
+    const L = G.leque, soltas = z.correndo ? L.soltas : [G.solta];
+    soltas.forEach((s, i) => { if (!passou(s)) return;
+      const g = z.correndo ? L.graus[i] * Math.PI / 180 : 0, [fx, fy] = z.frente, ux = fx * Math.cos(g) - fy * Math.sin(g), uy = fx * Math.sin(g) + fy * Math.cos(g), a = telaDe(0, 0), f = telaDe(ux, uy);
       acidos.push({ x: z.x + ux, y: z.y + uy, z: G.boca, ux, uy, ang: Math.atan2(f[1] - a[1], f[0] - a[0]), foi: 0, t: 0, livre: false, parou: null, chao: 0 });
       tocarSom('zdor', 1, z, 0.6);
-    }
+    });
   } else if (passou(G.bate)) {   // garra: meia-lua toda na frente dele; soco e mordida: perto
     if (tipo === 'garra' && z.porta && z.porta.feitas) derrubarCerca(z.porta, z);
     if (!raf.morto && d <= (G.raio || G.pega) && dx * z.frente[0] + dy * z.frente[1] >= 0) { if (tipo !== 'mordida') tocarSom('soco', 1); rafaelApanha(z, G.tira); }
@@ -75,7 +78,8 @@ const presoPeloChefe = z => { const c = z.chefe, A = c && c.acao, I = CHEFE.invo
 function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
   z.brilho = Math.max(0, (z.brilho || 0) - dt); z.lento = Math.max(0, (z.lento || 0) - dt);
-  if (!b) { z.relogio = (z.relogio || 0) + dt; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt; }   // conta desde que entrou
+  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6; const fu = z.correndo ? CHEFE.furia : 1;   // fúria: os relógios dos ataques andam 20% mais rápido (ataca mais vezes)
+  if (!b) { z.relogio = (z.relogio || 0) + dt * fu; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt * fu; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
   z.quadro = 0; if (raf.morto) return;
   let tx = raf.x, ty = raf.y, pare = CHEFE.ate;
@@ -86,7 +90,7 @@ function atualizarChefe(z, dt, d) {
     [tx, ty] = naCerca(b, z.u, -K.dentro); pare = 0;
   } else if (z.invoca >= CHEFE.invocando.cada && d <= CHEFE.invocando.alcance && ZFOL[T.invocando] && ZFOL[T.invocando].img) { z.invoca = 0; return atacarChefe(z, 'invocando', dx, dy); }
   else if (z.relogio >= CHEFE.especialCada) { z.relogio -= CHEFE.especialCada; z.especiais = (z.especiais || 0) + 1; return atacarChefe(z, z.especiais % 2 ? 'cuspe' : 'garra', dx, dy); }
-  else if (d <= CHEFE.ataca && (z.pronto = (z.pronto || 0) + dt) >= CHEFE.preparo) {
+  else if (d <= CHEFE.ataca && (z.pronto = (z.pronto || 0) + dt * fu) >= CHEFE.preparo) {
     z.golpes = (z.golpes || 0) + 1; return atacarChefe(z, z.golpes % (CHEFE.socosPorMordida + 1) ? 'soco' : 'mordida', dx, dy);
   }
   const mx = tx - z.x, my = ty - z.y, dd = Math.hypot(mx, my) || 1;
