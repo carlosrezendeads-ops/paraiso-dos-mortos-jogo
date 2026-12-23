@@ -11,7 +11,8 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   mordida: { dur: 1.2 / 1.5, bate: 0.5, pega: 2, tira: 0.2 },
   // especiais: um a cada 10 s, esteja onde estiver; ora ácido, ora garra
   garra: { dur: 1.3 / 1.5, bate: 0.5, varre: [0.35, 0.6], raio: 3.4, tira: 0.5 },
-  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5, acerta: 0.7, tira: 0.5, infecta: 2,
+  cuspe: { dur: 1.2 / 1.5, mira: 0.35, solta: 0.5, boca: 2.7, vel: 8 * 1.5 * 1.5, acerta: 0.7 * 1.6,   // Carlos 23/12: bola quase o dobro do tamanho (desenho x1,9, acerta mais largo) e 50% mais rápida
+           tira: 0.5, infecta: 2,
            leque: { soltas: [0.4, 0.55, 0.7], graus: [-28, 0, 28] } },   // Carlos 22/12 (noite): na fúria cospe 3 ácidos seguidos, varrendo de um lado pro outro   // infecta = veneno quantas vezes mais rápido
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
@@ -38,6 +39,7 @@ function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
   [z.dir, z.espelho] = direcaoDoMundo(fx, fy); tocarSom('zataque', 1, z);
 }
+const ACIDO_TAM = 1.9;   // Carlos 23/12: tamanho da bola de veneno (quase o dobro)
 function golpeDoChefe(z, dt, d, dx, dy) {
   if (z.correndo) dt *= CHEFE.furia;   // na fúria: golpes e especiais 20% mais rápidos
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
@@ -124,7 +126,7 @@ function atualizarAcidos(dt) {
 }
 function desenharAcido(a) {
   if (!ACIDO) return;
-  const [w, h] = ACIDO.spr.quadro, k = 1.9 * 1.15 * -EZ[1] / h, explode = a.parou && a.chao < 0.45, poca = a.parou && !explode;   // quadro = 1,9 m de altura
+  const [w, h] = ACIDO.spr.quadro, k = 1.9 * 1.15 * ACIDO_TAM * -EZ[1] / h, explode = a.parou && a.chao < 0.45, poca = a.parou && !explode;   // quadro = 1,9 m de altura
   const q = !a.parou ? Math.floor(a.t * 10) % 2 : explode ? 2 + Math.floor(a.chao / 0.15) : 5, [x, y] = telaDe(a.x, a.y, poca ? 0 : a.z);
   ctx.save(); ctx.globalAlpha = poca ? Math.min(1, CHEFE.poca - a.chao) : 1; ctx.translate(x, y);
   if (!a.parou) ctx.rotate(a.ang);
