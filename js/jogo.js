@@ -355,6 +355,7 @@ function usarItem(i) { if (ARMAS[inv[i]]) alternarArma(inv[i], i); else if (inv[
 function abrirMochila(abrir = !painel.classList.contains('aberto')) { painel.classList.toggle('aberto', abrir); selecionado = null; desenharMochila(); }
 painel.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (e.target === painel && selecionado !== null && inv[selecionado]) { soltarItem(selecionado); selecionado = null; return abrirMochila(false); }   // Carlos 22/12 (noite): item escolhido + toque fora do quadro = solta no mapa (bau.js)
   if (e.target.id === 'fechar' || e.target === painel) return abrirMochila(false);
   const sl = e.target.closest('.slot'); if (!sl) return;
   const i = +sl.dataset.i;
@@ -438,7 +439,7 @@ const elMorte = document.getElementById('morte');
 function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
-  zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
+  zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; torresGuardadas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
   reiniciarCeu(); continuarJogo(ZERO); zerarEspecial(); prepararLucca();   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }

@@ -122,8 +122,8 @@ function reentrarZumbis() {
 
 // ---------- PODERES SOLTOS PELOS ZUMBIS (Carlos 13/12): Insta Kill e Nuke; Double Points (Carlos 16/12: 30 s com moedas em dobro por golpe) ----------
 // Num zumbi sorteado da onda, ao morrer, sai um ícone boiando. Insta Kill: ondas 2, 5, 8... (onda sim, pula 2). Nuke: ondas 5, 7, 9... (só da 5 em diante).
-const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMortes: [3, 8], dobroOndas: [3, 2], dobroMortes: [4, 9], duracao: 30, some: 40, pega: 0.9 };   // double points: ondas 3, 5, 7... (assumido)   // [a partir da onda, de quantas em quantas]; qual morte da onda (sorteio)
-const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false };
+const PODER = { instaOndas: [2, 3], nukeAPartir: 5, instaMortes: [2, 6], nukeMortes: [3, 8], dobroOndas: [3, 2], dobroMortes: [4, 9], duracao: 30, some: 40, pega: 0.9, longe: 25 };   // longe (Carlos 22/12 noite): m mínimos entre um Mega Kill e um Insta Kill no chão   // double points: ondas 3, 5, 7... (assumido)   // [a partir da onda, de quantas em quantas]; qual morte da onda (sorteio)
+const itensChao = [], estadoPoder = { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 };
 let matandoTudo = false;
 function talvezSoltarPoder(z) {   // chamado em morrerZumbi (poderes.js)
   if (matandoTudo || ZTIPOS[z.tipo].chefe || ehConvidado()) return;   // multiplayer: quem sorteia é o anfitrião, e cai pra todos
@@ -132,10 +132,15 @@ function talvezSoltarPoder(z) {   // chamado em morrerZumbi (poderes.js)
   if (P.onda !== onda.n) Object.assign(P, { onda: onda.n, mortes: 0, jaInsta: false, jaNuke: false, jaDobro: false, dobro: vez(PODER.dobroOndas, PODER.dobroMortes),
     insta: onda.n >= PODER.instaOndas[0] && (onda.n - PODER.instaOndas[0]) % PODER.instaOndas[1] === 0 ? sortear(0, ...PODER.instaMortes) : 0,
     nuke: onda.n >= PODER.nukeAPartir && onda.n % 2 === 1 ? sortear(0, ...PODER.nukeMortes) : 0 });
+  if (P.onda === onda.n && P.mortes === 0) {   // Carlos 22/12 (noite): Mega Kill e Insta Kill nunca na mesma onda, nem um na onda logo depois do outro (o Double Points pode vir junto)
+    if (P.insta && P.nuke) { if (P.ultimoForte === 'instakill') P.insta = 0; else P.nuke = 0; }   // os dois na mesma onda: vem o que não veio por último (vão alternando)
+    if (P.ultimoForte === 'instakill' && P.ultimaForte === onda.n - 1) P.nuke = 0;   // Mega Kill não vem na onda logo depois do Insta Kill
+  }
   P.mortes++;
   const cai = tipo => { const it = { id: novoId(), x: z.x, y: z.y, tipo, t: 0 }; itensChao.push(it); avisarMundo({ t: 'pc', id: it.id, x: it.x, y: it.y, tipo }); };
-  if (P.insta && !P.jaInsta && P.mortes >= P.insta) { P.jaInsta = true; cai('instakill'); }
-  else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke) { P.jaNuke = true; cai('nuke'); }
+  const longeDo = rival => !itensChao.some(o => o.tipo === rival && Math.hypot(o.x - z.x, o.y - z.y) < PODER.longe);   // perto do outro no chão: espera um zumbi que morra mais longe
+  if (P.insta && !P.jaInsta && P.mortes >= P.insta && longeDo('nuke')) { P.jaInsta = true; P.ultimoForte = 'instakill'; P.ultimaForte = onda.n; cai('instakill'); }
+  else if (P.nuke && !P.jaNuke && P.mortes >= P.nuke && longeDo('instakill')) { P.jaNuke = true; P.ultimoForte = 'nuke'; P.ultimaForte = onda.n; cai('nuke'); }
   else if (P.dobro && !P.jaDobro && P.mortes >= P.dobro) { P.jaDobro = true; cai('dobro'); }
 }
 const elInsta = document.createElement('div'); elInsta.id = 'instaKill'; elInsta.hidden = true; elInsta.innerHTML = '<img alt=""><b></b>'; document.body.appendChild(elInsta);
@@ -146,6 +151,12 @@ function atualizarPoderes(dt) {
   if (raf.dobroT > 0) { raf.dobroT -= dt; if (raf.dobroT <= 0) { raf.dobroT = 0; elDobro.hidden = true; } else elDobro.querySelector('b').textContent = Math.ceil(raf.dobroT) + ' s'; }
   for (let i = itensChao.length - 1; i >= 0; i--) {
     const it = itensChao[i]; it.t += dt;
+    if (it.solto) {   // item que alguém soltou da mochila: não some; quem soltou só pega de volta depois de se afastar
+      const d = Math.hypot(it.x - raf.x, it.y - raf.y); if (!it.longe) { if (d > PODER.pega + 0.4) it.longe = true; continue; }
+      if (raf.morto || d >= PODER.pega) continue;
+      if (!devolverItem(it.pacote ? { nome: it.nome, ...it.pacote } : it)) { if (!it.avisou) { it.avisou = true; popups.push({ x: raf.x, y: raf.y, txt: it.nome === 'mapa' ? 'só 1 mapa por jogador' : 'mochila cheia', t: 0, cor: '#ff8a5a' }); } continue; }
+      itensChao.splice(i, 1); tocarSom('pegar', 0.8); avisarMundo({ t: 'pp', id: it.id, tipo: 'item' }); continue;
+    }
     if (it.t > PODER.some) { itensChao.splice(i, 1); continue; }
     if (!raf.morto && Math.hypot(it.x - raf.x, it.y - raf.y) < PODER.pega) { itensChao.splice(i, 1); avisarMundo({ t: 'pp', id: it.id, tipo: it.tipo }); ({ nuke: usarNuke, dobro: usarDobro, instakill: usarInstaKill })[it.tipo](); }   // vale pro time todo
   }
@@ -174,6 +185,7 @@ function usarNuke() {
   matandoTudo = false;
 }
 const ICI = {};
+const imgItem = n => { const k = 'item:' + n, src = iconeDoItem(n); if (!ICI[k] && src) { ICI[k] = new Image(); ICI[k].src = src; } return ICI[k]; };   // ícone do item solto (o mesmo da mochila)
 const imgIcone = n => { if (!ICI[n] && IC[n]) { ICI[n] = new Image(); ICI[n].src = IC[n]; } return ICI[n]; };
 // brilho pulsando em volta do que está no chão pra pegar (Carlos 16/12: insta-kill, nuke e as balas da metralhadora), pra ninguém esquecer
 function brilhoPulsando(x, y, r, cor) {
@@ -185,8 +197,8 @@ function brilhoPulsando(x, y, r, cor) {
 function desenharPoderes() {   // por cima de tudo, boiando pra cima e pra baixo, com brilho
   const t = performance.now() / 1000, m = C.px_por_metro;
   for (const it of itensChao) {
-    const ICP = { nuke: ['nuke', '255,150,40'], dobro: ['dobro', '255,215,60'], instakill: ['caveira', '255,255,255'] }[it.tipo], img = imgIcone(ICP[0]); if (!img || !img.complete) continue;
-    if (it.t > PODER.some - 8 && Math.sin(t * 14) > 0) continue;   // pisca antes de sumir
+    const ICP = it.solto ? [it.nome, '170,230,255'] : { nuke: ['nuke', '255,150,40'], dobro: ['dobro', '255,215,60'], instakill: ['caveira', '255,255,255'] }[it.tipo], img = it.solto ? imgItem(it.nome) : imgIcone(ICP[0]); if (!img || !img.complete) continue;
+    if (!it.solto && it.t > PODER.some - 8 && Math.sin(t * 14) > 0) continue;   // pisca antes de sumir (o item solto não some)
     const [sx, sy] = telaDe(it.x, it.y), alto = (1.15 + 0.18 * Math.sin(t * 3 + it.x)) * m, r = 0.5 * m, cor = ICP[1];
     ctx.fillStyle = '#0004'; ctx.beginPath(); ctx.ellipse(sx, sy, 0.3 * m, 0.15 * m, 0, 0, 7); ctx.fill();
     brilhoPulsando(sx, sy - alto, r, cor);

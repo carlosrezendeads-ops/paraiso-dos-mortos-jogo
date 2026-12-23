@@ -38,6 +38,7 @@ const TORRE = {
   pega: 0.8,         // m: o jogador perto assim das balas soltas pega elas
 };
 let metralhadoras = 0;       // quantas o jogador tem pra colocar
+const torresGuardadas = [];  // Carlos 22/12 (noite): as que voltaram pra mochila guardam [balas, vida] (colocar de novo não enche de graça)
 const torres = [];           // colocadas: { x, y, balas, vida, t, alvo, clarao, ang (pra onde o cano aponta, ângulo na tela), solido }
 const caindoTorres = [];     // destruídas: destroços no chão por TORRE.restos s ({ x, y, ang, caindo })
 const balasSoltas = [];      // as balas de uma destruída, flutuando até alguém pegar ({ x, y, balas, t })
@@ -60,7 +61,8 @@ function cabeTorre(x, y) {
 // soltou o botão (granada.js): coloca
 function colocarTorre(M) {
   if (metralhadoras <= 0 || !M.ok) { if (M && !M.ok) popups.push({ x: raf.x, y: raf.y, txt: 'não cabe aqui', t: -0.4, cor: '#ff8a6a' }); return; }
-  const t = novaTorre({ id: novoId(), x: M.bx, y: M.by, balas: TORRE.carga, ang: angTela(M.fx, M.fy) }); tocarSom('chute', 0.8, t, 0.6);
+  const [b0, v0] = torresGuardadas.pop() || [TORRE.carga, TORRE.vida];
+  const t = novaTorre({ id: novoId(), x: M.bx, y: M.by, balas: b0, vida: v0, ang: angTela(M.fx, M.fy) }); tocarSom('chute', 0.8, t, 0.6);
   avisarMundo({ t: 'T', id: t.id, x: t.x, y: t.y, ang: t.ang, balas: t.balas });   // os outros ganham uma cópia (juntos.js) tremor = Math.max(tremor, 0.08);
   metralhadoras--; mostrarMunicao();
   if (metralhadoras <= 0) { const i = inv.indexOf('metralhadora'); if (i >= 0) inv[i] = null; if (raf.naMao === 'metralhadora') raf.naMao = null; desenharMochila(); }
@@ -95,6 +97,7 @@ elPainelTorre.addEventListener('pointerdown', e => {
   e.preventDefault();
   if (e.target.id === 'fecharTorre' || e.target === elPainelTorre) return abrirPainelTorre(null);
   const t = torreAberta; if (!t) return;
+  if (e.target.closest('#guardarTorre')) return guardarTorre(t);
   if (e.target.closest('#suaMunicao')) municaoNaMao = balas.metralhadora > 0 && !municaoNaMao;
   else if (e.target.closest('#slotTorre') && municaoNaMao) {
     const n = Math.min(balas.metralhadora, TORRE.carga - t.balas);   // até encher; o resto continua com o jogador
@@ -103,6 +106,14 @@ elPainelTorre.addEventListener('pointerdown', e => {
   }
   mostrarPainelTorre();
 });
+// GUARDAR NA MOCHILA (Carlos 22/12 noite): o botão do quadro tira ela do chão e volta pra mochila, com as balas e a vida que tinha
+function guardarTorre(t) {
+  if (!t || t.de) return;
+  const i = torres.indexOf(t); if (i < 0) return; torres.splice(i, 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1);
+  torresGuardadas.push([t.balas, t.vida]); metralhadoras++; mostrarMunicao(); porNaMochila('metralhadora'); desenharMochila();
+  avisarMundo({ t: 'tg', id: t.id });   // os outros tiram a cópia sem explosão (juntos.js)
+  tocarSom('pegar', 0.9); popups.push({ x: raf.x, y: raf.y, txt: 'metralhadora guardada', t: -0.3, cor: '#7dff6a' }); abrirPainelTorre(null);
+}
 // tocou na tela em cima de uma metralhadora (jogo.js): longe = avisa pra chegar perto; perto = abre o quadro
 function tocouNaTorre(cx, cy) {
   if (!FOLTORRE) return false;

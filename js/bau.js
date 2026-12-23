@@ -180,6 +180,33 @@ function pegarItem(b, i) {
   return true;
 }
 
+// SOLTAR NO MAPA (Carlos 22/12 noite): o item escolhido na mochila sai inteiro (a pilha, as granadas, as metralhadoras com as balas delas, a arma com a vida útil)
+// e fica flutuando no chão (suprimentos.js itensChao, tipo 'item') até alguém passar por cima. Não some sozinho.
+function soltarItem(i) {
+  const nome = inv[i]; if (!nome) return;
+  guardarUso(); if (raf.slotMao === i || (raf.naMao === nome && raf.slotMao == null)) tirarDaMao();
+  const it = { id: novoId(), tipo: 'item', nome, n: 1, uso: usoSlot[i] || 0, x: raf.x + 0.5, y: raf.y + 0.5, t: 0, solto: true, longe: false };
+  if (nome === 'granada') { it.n = granadas; granadas = 0; }
+  else if (nome === 'barricada') { it.n = barreiras; barreiras = 0; }
+  else if (nome === 'metralhadora') { it.n = metralhadoras; metralhadoras = 0; it.cargas = torresGuardadas.splice(0).flat(); }
+  else if (pilha[nome]) { it.n = pilha[nome]; delete pilha[nome]; }
+  const p = { x: it.x, y: it.y }; resolver(p, 0.3); it.x = p.x; it.y = p.y;   // não cai dentro de parede
+  inv[i] = null; usoSlot[i] = 0; itensChao.push(it); mostrarMunicao(); desenharMochila(); if (nome === 'mapa') mostrarMapa();
+  avisarMundo({ t: 'pc', id: it.id, x: it.x, y: it.y, tipo: 'item', nome, pacote: { n: it.n, uso: it.uso, cargas: it.cargas || [] } });
+  tocarSom('chute', 0.5, null, 1.4);
+}
+// passou por cima de um item solto: volta pra mochila do jeito que saiu (false = não coube)
+function devolverItem(it) {
+  const { nome } = it, n = it.n || 1;
+  if (nome === 'granada') { ganharGranadas(n); return true; }
+  if (nome === 'barricada') { ganharBarreiras(n); return true; }
+  if (nome === 'metralhadora') { const c = it.cargas || []; for (let k = 0; k < c.length; k += 2) torresGuardadas.push([c[k], c[k + 1]]); metralhadoras += n; mostrarMunicao(); porNaMochila('metralhadora'); return true; }
+  if (nome === 'mapa' && inv.includes('mapa')) return false;
+  if (inv.includes(nome) && !armaSolta(nome)) { pilha[nome] = (pilha[nome] || 1) + n; desenharMochila(); return true; }
+  const livre = [...Array(24).keys()].map(k => (k + BARRA) % 24).find(k => !inv[k]); if (livre === undefined) return false;
+  inv[livre] = nome; usoSlot[livre] = it.uso || 0; if (n > 1) pilha[nome] = n; desenharMochila(); mostrarMapa(); return true;
+}
+
 function desenharBau(b) {
   if (!FOLBAU) return;
   const F = b.grande ? FOLBAU.grande : FOLBAU, S = F.spr, k = (b.grande ? BAU.grande.largura : BAU.largura * (b.escala || 1)) * C.px_por_metro / S.quadro[0], alto = (b.queda || 0) * C.px_por_metro;

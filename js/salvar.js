@@ -45,7 +45,7 @@ function fotoDoJogo() {
   return {
     versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas, placar: { ...placar, dano: { ...placar.dano } },
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
-    inv: [...inv], usoSlot: [...usoSlot], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
+    inv: [...inv], usoSlot: [...usoSlot], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, guardadas: torresGuardadas.flat(), torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
@@ -95,7 +95,7 @@ function continuarJogo(s) {
   Object.assign(raf, { x: s.pos[0], y: s.pos[1], vida: s.vida, naMao: s.naMao });
   moedas = s.moedas; elMoedas.textContent = moedas; cronometro = s.cronometro; zerarPlacar(s.placar);   // placar da partida (fase.js) sorteLanca.saiu = s.lancas || 0;
   inv.splice(0, inv.length, ...s.inv); usoSlot.fill(0); if (s.usoSlot) s.usoSlot.forEach((u, k) => { usoSlot[k] = u || 0; }); else inv.forEach((it, k) => { if (it && ARMAS[it] && ARMAS[it].usos) usoSlot[k] = usoArma[it] || usosDe(it); }); for (const k in pilha) delete pilha[k]; Object.assign(pilha, s.pilha || {}); Object.assign(usoArma, s.usoArma); for (const k in balas) balas[k] = (s.balas || {})[k] || 0; if (typeof s.municao === 'number') balas.pistola = s.municao;   // jogo salvo antes da munição separada (16/12): ia tudo pra pistola
-  granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
+  granadas = s.granadas || 0; barreiras = s.barreiras || 0; restaurarMuros(s.muros || []); metralhadoras = s.metralhadoras || 0; torresGuardadas.length = 0; for (let k = 0; k < (s.guardadas || []).length; k += 2) torresGuardadas.push([s.guardadas[k], s.guardadas[k + 1]]); restaurarTorres(s.torres || []); kitsGuardados = s.kits || 0; mostrarKits();
   (s.cercas || []).forEach((f, i) => { if (BAR[i]) BAR[i].feitas = f; });
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens], roda: null, fecha: 0 }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)

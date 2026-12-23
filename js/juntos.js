@@ -257,7 +257,7 @@ function receberMundo(r) {
     baus.push({ id: r.id, x: r.x, y: r.y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: r.itens });
   } else if (r.t === 'k') kits.push({ id: r.id, x: r.x, y: r.y, t: 0, kit: true });   // caiu caixinha de remédio
   else if (r.t === 'kp') { const i = kits.findIndex(k => k.id === r.id); if (i >= 0) kits.splice(i, 1); }
-  else if (r.t === 'pc') itensChao.push({ id: r.id, x: r.x, y: r.y, tipo: r.tipo, t: 0 });   // caiu Insta Kill / Nuke / Double Points
+  else if (r.t === 'pc') itensChao.push({ id: r.id, x: r.x, y: r.y, tipo: r.tipo, t: 0, nome: r.nome, pacote: r.pacote, solto: !!r.nome });   // caiu Insta Kill / Nuke / Double Points, ou um item que alguém soltou da mochila
   else if (r.t === 'pp') {   // um amigo pegou: vale pra mim também
     const i = itensChao.findIndex(it => it.id === r.id); if (i >= 0) itensChao.splice(i, 1);
     const o = juntos.outros[r.de]; if (o) popups.push({ x: raf.x, y: raf.y - 0.5, txt: `${o.nick} pegou`, t: -0.3, cor: o.cor });
@@ -273,7 +273,8 @@ function receberMundo(r) {
     if (r.v <= 0) quebrarMuro(m); else { if (r.v < m.vida) { m.treme = 0.25; tocarSom('chute', 0.6, m, 0.6); } m.vida = r.v; }
   } else if (r.t === 'T') {   // metralhadora de um amigo: aqui é uma cópia (quem atira de verdade é o aparelho dele)
     if (!torres.some(t => t.id === r.id)) { const t = novaTorre({ id: r.id, de: r.de, x: r.x, y: r.y, balas: r.balas, ang: r.ang }); tocarSom('chute', 0.8, t, 0.6); }
-  } else if (r.t === 'tb') { const t = torres.find(t => t.id === r.id && !t.de); if (t) baterNaTorre(t, null, r.n); }   // zumbi do anfitrião bateu na minha
+  } else if (r.t === 'tg') { const t = torres.find(t => t.id === r.id && t.de); if (t) { torres.splice(torres.indexOf(t), 1); const j = solidos.indexOf(t.solido); if (j >= 0) solidos.splice(j, 1); } }   // guardou na mochila: some sem explodir
+  else if (r.t === 'tb') { const t = torres.find(t => t.id === r.id && !t.de); if (t) baterNaTorre(t, null, r.n); }   // zumbi do anfitrião bateu na minha
   else if (r.t === 'CU') cupulaDoAmigo(r);   // finalização do especial de um amigo Lucca: a cúpula (lucca.js)
   else if (r.t === 'G') {   // granada de um amigo: voa e explode aqui também (só o desenho e o som; quem mata é ele)
     const c = r.c, [x, y, z] = noCaminho(c, 0), [fimX, fimY] = noCaminho(c, c.tempo);

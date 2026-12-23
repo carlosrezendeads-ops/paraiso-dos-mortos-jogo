@@ -149,6 +149,8 @@
   #painelTorre .barraTorre { position: relative; width: 240px; height: 22px; border: 2px solid #fff3; border-radius: 5px; background: #0006; overflow: hidden; }
   #painelTorre .barraTorre i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#e8c25a, #b8892a); }
   #painelTorre .barraTorre span { position: relative; display: block; text-align: center; line-height: 22px; font-size: 13px; font-weight: bold; color: #fff; text-shadow: 0 1px 2px #000; }
+  #guardarTorre { display: flex; align-items: center; gap: 8px; margin: 2px auto 0; padding: 7px 14px; border-radius: 8px; border: 2px solid #7dff6a; background: #183a1ccc; color: #b9ffb0; font: bold 13px sans-serif; letter-spacing: .5px; cursor: pointer; }
+  #guardarTorre svg { width: 22px; height: 22px; }
   #painelTorre .linhaTorre { display: flex; gap: 40px; justify-content: center; }
   #painelTorre .barraTorre { margin-top: 10px; }
   #painelTorre .slot { position: relative; display: flex; align-items: center; justify-content: center; cursor: pointer; }
@@ -479,6 +481,7 @@
   <div><div class="sep">Sua munição</div><div class="slot" id="suaMunicao"></div></div></div>
   <div class="barraTorre"><i id="cheioTorre"></i><span id="balasTorre"></span></div>
   <div class="sep" id="dicaTorre"></div>
+  <button id="guardarTorre"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7V5a4 4 0 0 1 8 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="7" width="16" height="15" rx="4" fill="currentColor" opacity=".25" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5v8m-3.5-3.5L12 17.5l3.5-3.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>GUARDAR NA MOCHILA</button>   <!-- Carlos 22/12 noite -->
 </div></div>
 <div id="hud"><img id="retrato" src="assets/ui/retrato-rafael.webp" alt="Rafael"><div><b id="nomePersonagem">RAFAEL</b><span id="info" hidden></span><div class="medidor"><img src="assets/ui/vida.webp" alt="Vida"><div id="vida"><i></i></div></div><div class="medidor"><img src="assets/ui/energia.webp" alt="Energia"><div id="estamina"><i></i></div></div><div class="medidor" id="bateriaHud" hidden><svg viewBox="0 0 16 14" aria-label="Bateria do laser"><rect x="1" y="3" width="12" height="8" rx="1.5" fill="none" stroke="#5fd4ff" stroke-width="1.6"/><rect x="13.4" y="5.5" width="1.8" height="3" fill="#5fd4ff"/><path d="M8 4.2 5 7.6h2.4L6.6 10 9.6 6.4H7.2z" fill="#fff"/></svg><div id="bateria"><i></i></div></div><div id="escudoHud" hidden><img src="assets/ui/escudo.webp" alt="Invencibilidade"><span></span></div></div></div>
 <div id="joy"><i></i></div>
