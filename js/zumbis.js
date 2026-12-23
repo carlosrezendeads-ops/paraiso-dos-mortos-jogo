@@ -29,7 +29,8 @@ const ZTIPOS = {
   bebe: { golpes: { soco: 1, cano: 1, pistola: 3 }, ataque: 2, chutar: true, raio: 0.2, voz: 1.6, morre: 'zumbi-bebe-morrendo', vel: 0.977 * 2, passo: 0.16, anda: 'zumbi-bebe-correndo', bate: 'zumbi-bebe-batendo' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo (Carlos 22/12 noite: +10%)
   // Carlos 22/12: chefão com 10x mais vida (10 -> 100) e 60% mais rápido (vel 0,805 -> 1,288)
-  chefao: { vida: 100, chefe: true, escala: 1.95 * 1.1, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', invocando: 'chefao-invocando', cotovelada: 'chefao-cotovelada', vel: 0.805 * 1.6 * 1.5, passo: 0.5, passoCorre: 0.7 },   // Carlos 22/12 (noite): +50% de novo
+  chefao: { vida: 300,   // Carlos 23/12: o triplo (era 100 = 100 vezes a vida do personagem)
+    chefe: true, escala: 1.95 * 1.1, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', invocando: 'chefao-invocando', cotovelada: 'chefao-cotovelada', vel: 0.805 * 1.6 * 1.5, passo: 0.5, passoCorre: 0.7 },   // Carlos 22/12 (noite): +50% de novo
   // DO CHÃO (Carlos 21/12, chao.js): meio esqueleto que corre 50% mais que João e Maria; o de meio corpo se arrasta na velocidade deles.
   // Só correm/arrastam: bater e apanhar usam a mesma folha; saiConcreto/saiTerra = saindo do buraco (1 linha, 10 quadros); morrendo: 1 linha, 10 quadros
   esqueleto: { golpes: { soco: 6, cano: 3, pistola: 3 }, voz: 0.85, morre: 'zumbi-esqueleto-morrendo', quadrosMorte: 10, anda: 'zumbi-esqueleto-correndo', bate: 'zumbi-esqueleto-correndo', apanha: 'zumbi-esqueleto-correndo', saiConcreto: 'zumbi-esqueleto-saindo-concreto', saiTerra: 'zumbi-esqueleto-saindo-terra', vel: 0.977 * 1.5, passo: 0.42 },
@@ -56,7 +57,7 @@ const ARMAS = {
 ARMAS.barricada = { barreira: true, quantidade: 6, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: barricada que o jogador coloca (barricada.js); folha: até ter as poses segurando ela
 ARMAS.metralhadora = { torre: true, quantidade: 1, danoChefe: 0, tempo: 0.4, alcance: 0, perto: 0, folha: 'soco' };   // Carlos 15/12: metralhadora automática que se coloca no chão (metralhadora.js)
 // LASER do Lucca (Carlos 22/12, lucca.js): não gasta munição; mata igual a pistola do Carlos (passivas.js golpe.laser) e acerta de mais longe. boca = o bico no pulso do braço robô (ele é menor)
-ARMAS.laser = { tiro: true, laser: true, infinito: true, chance: 0.25, vezes: 3, critico: 'HEADSHOT!', danoChefe: 45, tempo: 0.32, alcance: 15, perto: 0, uso: 'tiro', golpesComo: 'pistola', boca: { frente: 0.5, altura: 1.1, agachado: 0.72 }, folha: 'atirando-laser' };
+ARMAS.laser = { tiro: true, laser: true, infinito: true, chance: 0.1, vezes: 3, critico: 'CRÍTICO!', danoChefe: 45, tempo: 0.32, alcance: 15, perto: 0, uso: 'tiro', golpesComo: 'pistola', boca: { frente: 0.5, altura: 1.1, agachado: 0.72 }, folha: 'atirando-laser' };
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino']) ZTIPOS[t].queima = `zumbi-${t}-queimando`;   // morte queimada (lancachamas.js)
@@ -493,11 +494,12 @@ function golpearUm(fx, fy, mirado, arma) {
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
   golpeAgora = { critico };   // fase.js: o tipo do golpe no placar de dano
   const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? ESP_CFG.leo.dano : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
-  alvo.dano += critico ? ((R.mata || insta || T.poder) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata
+  alvo.dano += critico ? ((R.mata || insta || T.poder && !arma.laser || arma.laser && arma.doEspecial) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata (o do laser do Lucca não: só dano triplo; Carlos 23/12); no especial do Lucca, os 40% matam com 1
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)
   // Carlos 17/12: o Magrelo também morre SEM jogar a cabeça com crítico ou 12 de perto (lança-chamas e granada: lancachamas.js, granada.js)
-  const limpo = T.poder && !T.chefe && !alvo.correndo && (critico || (arma.mult || 0) >= 3 || (T.poder === 'explode' && combo && Math.random() < (CB.robertoLimpo || 0)));
+  const limpo = T.poder && !T.chefe && !alvo.correndo && (critico && !(arma.laser && !arma.doEspecial) ||   // crítico do laser do Lucca não mata na hora (Carlos 23/12)
+    (arma.mult || 0) >= 3 || (T.poder === 'explode' && combo && Math.random() < (CB.robertoLimpo || 0)));
   if (limpo) alvo.dano = 1;
   if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }

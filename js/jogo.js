@@ -15,7 +15,8 @@ const CFG = {
   escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
   agachado: 1.5,         // m/s andando agachado
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
-  vida: 100, golpesPraMorrer: 6,   // 6 golpes de zumbi matam o Rafael (Carlos 07/12); o veneno tira mais um pouco (EFE)
+  vida: 100, golpesPraMorrer: 6, vidaExtra: 1.5,   // vidaExtra: Carlos 23/12, todos os personagens com 50% a mais de vida (todo dano dividido por 1,5: 9 golpes de zumbi)
+    // 6 golpes de zumbi matam o Rafael (Carlos 07/12); o veneno tira mais um pouco (EFE)
   tempoMorre: 1.3,       // s caindo; a tela de morte aparece um pouco depois
   guarda: 3,             // s em posição de luta depois de socar (se ficar parado)
   passoAgachado: 0.3,    // metros por quadro agachado
@@ -428,7 +429,7 @@ function mostrarTempo() {
 function perderVida(n) {
   if (raf.morto) return;
   if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
-  raf.vida -= n / (passiva().vida || 1); if (raf.vida > 0.01) return;
+  raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra); if (raf.vida > 0.01) return;
   const volta = gastarSegundaVida();   // coração 2 (suprimentos.js): cai morto, depois levanta e continua
   if (!volta && juntos.ativo) return cair();   // multiplayer: cai e espera um amigo reanimar (juntos.js)
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0, volta }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); if (!volta) { mostrarTempo(); perfil.perdidas++; salvarPerfil(); }

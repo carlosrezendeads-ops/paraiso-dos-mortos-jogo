@@ -179,7 +179,7 @@ function luccaEspecial(A, dt) {
   clarao = TIRO.clarao; const [bx, by, bz] = bocaDaArma(L);
   luccaRaio(bx, by, bz, z, true, false, z ? () => {   // quando a barra chega: golpe; se morreu, vira sangue
     if (z.estado === 'morto') return; const f0 = figuraZumbi(z);
-    golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: K.mata, critico: 'HEADSHOT!' });
+    golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: z.tipo === 'gordo' ? 0 : K.mata, critico: 'CRÍTICO!' });   // Carlos 23/12: 40% de matar com 1 tiro (o Roberto não: 3 tiros)
     if (z.estado === 'morto') explodirEmSangue(z, f0, 0);
   } : null);
   contarTiro(L); somLaserEspecial(); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));

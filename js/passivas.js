@@ -37,12 +37,12 @@ const PASSIVAS = {
     historia: 'O Léo sempre foi apaixonado por musculação. Acordava pensando em supino, dormia pensando em agachamento e nunca, jamais, pulou um dia de perna. Aí veio o apocalipse e fechou todas as academias da cidade. Para muita gente, foi o fim do mundo; para o Léo, foi o fim do treino, o que era muito pior. Sem anilha, sem halter e sem espelho pra conferir o bíceps, ele precisou improvisar: hoje o único exercício dele é socar crânio de zumbi. Ele conta cada soco como repetição, chama os zumbis gordos de “carga extra” e garante que nunca esteve tão em forma. Arma? Pra quê, se ele tem dois braços?',
     video: 'assets/ui/video-leo.mp4',
     jogo: 'O Léo resolve tudo na mão. O soco dele é uma marreta: derruba zumbi sem precisar de arma nenhuma, e no terceiro soco seguido no mesmo zumbi, o coitado sai voando longe. Ele aguenta mais pancada que todo mundo, mas por ser grandão é o mais lento do grupo e cansa mais rápido correndo. No especial, entra na Fúria: os olhos pegam fogo, ele corre tão rápido quanto o Carlos e cada soco vira bomba (zumbi vira bola de boliche e o bebê vira foguete). Como ele mesmo diz: “hoje é dia de braço… e de cabeça de zumbi”.' },   // Carlos 16/12: +10% de resistência (cansava 1,15; agora 1,15 / 1,1)
-  // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser: 3 tiros matam (Roberto 5), 25% de headshot;
+  // Carlos 22/12: o menino ciborgue (lucca.js). Soco um pouco pior que o do Carlos (bracos 1,2 contra 1,33); laser: 4 tiros matam (Roberto 7), 10% de crítico (Carlos 23/12);
   // velocidade 76 = corre 0,75% por ponto acima de 65; resistência 80 = cansa como o Carlos
   lucca: { forca: 46, velocidade: 76, resistencia: 80,
     lista: ['Braço robô: atira laser sem gastar munição e acerta zumbi lá longe (a chavinha troca pro soco)', 'Drone parceiro: segue o Lucca pra todo lado e atira sozinho nos zumbis'],
     especial: { nome: 'SOBRECARGA', texto: 'O braço robô fica laranja e o laser dispara muito mais rápido (é só apertar o atacar): zumbi atingido vira chuva de sangue. No fim, ele carrega uma bola de energia no punho, pula e soca o chão: uma cúpula gigante transforma os zumbis em esqueleto.' },
-    golpe: { laser: { chance: 0.25, mata: true, tiros: { gordo: 5, outro: 3 } } },   // Carlos 22/12: 3 tiros matam qualquer zumbi, o Roberto 5 (laser e drone)
+    golpe: { laser: { chance: 0.1, tiros: { gordo: 7, outro: 4 }, especial: { chance: 0, tiros: { gordo: 3, outro: 2 } } } },   // Carlos 23/12: 4 tiros matam (Roberto 7), 10% de CRÍTICO (dano triplo, não mata na hora); no especial 2 tiros (Roberto 3), com 40% de matar com 1 (lucca.js)
     bracos: 1.2, corrida: 1.08, cansaco: 0.875, andar: 0.93,   // Carlos 22/12 (noite): anda e corre um pouco mais devagar que o Carlos
     // Carlos 22/12: quadros da escolha (capa.js): história + skin, e o vídeo com o "como ele joga"
     skin: 'Garoto Ciborgue',
@@ -53,7 +53,7 @@ const PASSIVAS = {
 const passiva = () => PASSIVAS[personagem] || {};
 // regra do golpe de uma arma: chance de crítico, se mata na hora, força do golpe normal
 function regraDoGolpe(arma) {
-  const g = passiva().golpe || {}, r = g[arma.nome] || (arma.tiro && g.tiro) || {};
+  const g = passiva().golpe || {}; let r = g[arma.nome] || (arma.tiro && g.tiro) || {}; if (arma.doEspecial && r.especial) r = { ...r, ...r.especial };   // especial.js: regra própria no especial
   return { chance: r.chance ?? arma.chance ?? 0, mata: !!r.mata, forca: (r.forca || 1) * (arma.tiro ? 1 : passiva().bracos || 1), recuo: r.recuoCritico || 0, tiros: r.tiros, texto: arma.critico || 'CRÍTICO!' };
 }
 const usosDe = n => Math.round(ARMAS[n].usos * ((passiva().usos || {})[n] || 1));

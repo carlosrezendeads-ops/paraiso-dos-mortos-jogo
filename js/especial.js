@@ -19,7 +19,7 @@ const ESP_CFG = {
   rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
   carlos: { dura: 10, cada: 0.32 / 1.3,   // s entre tiros: Carlos 23/12, 30% mais rápido que a pistola normal (0,32 s); era 15%
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
-  lucca: { dura: 10, ritmo: 2.6, mata: 0.7, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 2,6x mais rápido (noite: era 3x), 70% de matar na hora, fogo 2x maior; anda na velocidade do Carlos correndo (jogo.js); no fim a cúpula
+  lucca: { dura: 10, ritmo: 2.6, mata: 0.4, fogo: 2 },   // Carlos 22/12 (lucca.js): laser 2,6x mais rápido (noite: era 3x), 40% de matar com 1 tiro (Carlos 23/12; era 70%), fogo 2x maior; anda na velocidade do Carlos correndo (jogo.js); no fim a cúpula
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#ff9a2a' },
 };
 const esp = { carga: 0, ativo: null, toque: -1e9 };   // ativo = { quem, t, ... }; toque = quando apertou atacar

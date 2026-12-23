@@ -19,7 +19,7 @@ function somarDano(pts, tipo) { if (pts > 0) placar.dano[tipo] = (placar.dano[ti
 // golpe meu (golpearZumbis): de que tipo foi
 function tipoDoGolpe(arma, critico) {
   if (golpeDoEspecial(arma)) return 'Especial';
-  if (critico) return arma.tiro ? 'Headshot' : 'Crítico';
+  if (critico) return arma.tiro && !arma.laser ? 'Headshot' : 'Crítico';   // Carlos 23/12: o Lucca não tem headshot, tem crítico
   if (arma.nome === 'calibre12') return (arma.mult || 0) >= 3 ? '12 de perto' : 'Calibre 12';
   return arma.tiro ? 'Tiro' : 'Corpo a corpo';
 }
