@@ -17,11 +17,11 @@ function carregarChao() {
   for (const k of ['asfalto', 'terra']) if (!IMG_BURACO[k]) carregar(`assets/zumbis/buraco-${k}.${EXT_DESENHO}`).then(im => IMG_BURACO[k] = im).catch(() => {});
 }
 
-function lugaresDoChao(total) {
+function lugaresDoChao(total, area = CHAO.area, entreSi = CHAO.entreSi) {   // area/entreSi: a onda pode escolher (Carlos 23/12: onda 9 no meio do mapa)
   const C9 = CHAO.canteiro, L = [];
-  const ok = (x, y) => !dentroDeSolido(x, y) && !lojaDe({ x, y }) && Math.hypot(x - raf.x, y - raf.y) > CHAO.longeDoJogador && L.every(p => Math.hypot(p.x - x, p.y - y) > CHAO.entreSi);
-  const terra = C9.y.map((y, i) => ({ x: C9.x, y, chao: 'terra', tipo: i % 2 ? 'arrasta' : 'esqueleto' })).filter(p => !dentroDeSolido(p.x, p.y));
-  const [x0, x1, y0, y1] = CHAO.area, F = CHAO.faixas, conc = [];
+  const ok = (x, y) => !dentroDeSolido(x, y) && !lojaDe({ x, y }) && Math.hypot(x - raf.x, y - raf.y) > CHAO.longeDoJogador && L.every(p => Math.hypot(p.x - x, p.y - y) > entreSi);
+  const terra = C9.y.map((y, i) => ({ x: C9.x, y, chao: 'terra', tipo: i % 2 ? 'arrasta' : 'esqueleto' })).filter(p => p.y >= area[2] - 3 && p.y <= area[3] + 3 && !dentroDeSolido(p.x, p.y));
+  const [x0, x1, y0, y1] = area, F = CHAO.faixas, conc = [];
   for (let i = 0, tent = 0; conc.length < total - terra.length && tent < 4000; tent++) {
     const f = i % F, x = x0 + Math.random() * (x1 - x0), y = y0 + (f + Math.random()) * (y1 - y0) / F;
     if (Math.abs(x - C9.x) < 2.5) continue;   // o canteiro é só dos de terra
@@ -35,7 +35,7 @@ function lugaresDoChao(total) {
 
 function soltarDoChao(D, mult = 1) {
   carregarChao(); relogio9 = 0; fila9.length = 0;
-  lugaresDoChao(Math.round(D.total * mult)).forEach((p, i) => fila9.push({ ...p, t: i * D.cada }));
+  lugaresDoChao(Math.round(D.total * mult), D.area, D.entreSi).forEach((p, i) => fila9.push({ ...p, t: i * D.cada }));
 }
 
 function atualizarChao(dt) {

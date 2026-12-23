@@ -116,14 +116,17 @@ const ONDAS = [
   { joao: 60, maria: 50, menino: 35, magro: 30, gordo: 20, gravida: 25, ritmo: 1.3, vel: 1.1 },
   // Carlos 21/12: onda 9 em duas partes. 1ª: 10 Robertos andando, um de cada vez (robertoCada s), cada um por uma passagem.
   // 2ª (depois = só quando morrer todo mundo da 1ª): 30 grávidas juntas, espalhadas pelas passagens, e os zumbis do chão (doChao, chao.js)
-  { joao: 65, maria: 70, menino: 50, magro: 30, gordo: 20, robertoCada: 3, ritmo: 1.2, vel: 1.1, depois: { gravida: 20 }, depoisCada: 6, doChao: { total: 30, cada: 2 } },   // Carlos 23/12: as 20 grávidas na 2ª parte   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
+  // Carlos 23/12: 30 Robertos, 3 de cada vez a cada 3 s, 50% mais rápidos SÓ nesta onda (robertoVel); 30 s depois do começo, 50 saem do chão
+  // no meio do mapa (area), 1 a cada meio segundo; as 20 grávidas na 2ª parte
+  { joao: 65, maria: 70, menino: 50, magro: 30, gordo: 30, robertoCada: 3, robertoJuntos: 3, robertoVel: 1.5, ritmo: 1.2, vel: 1.1, depois: { gravida: 20 }, depoisCada: 6,
+    doChao: { total: 50, cada: 0.5, aos: 30, area: [-22, 6, 2, 40], entreSi: 2.2 } },   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
   { chefoes: 1, reforco: 5 },   // Carlos 22/12 (noite): um zumbi a cada 5 s enquanto o chefão vive (chefao.js reforcarChefao)
 ];
 const TIPOS_ONDA = { joao: 'lento', maria: 'mulher', menino: 'menino', magro: 'magro', gordo: 'gordo', gravida: 'gravida' };
 function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual à 9 com 10% a mais de cada tipo a cada onda; chefão de novo na 20, 30...
   if (n <= ONDAS.length) return ONDAS[n - 1];
   if (n % 10 === 0) return ONDAS[9];
-  const D = { ...ONDAS[8] }; for (const k in TIPOS_ONDA) D[k] = Math.round(ONDAS[8][k] * (1 + 0.1 * (n - ONDAS.length))); return D;
+  const D = { ...ONDAS[8] }; delete D.robertoVel; for (const k in TIPOS_ONDA) D[k] = Math.round(ONDAS[8][k] * (1 + 0.1 * (n - ONDAS.length))); return D;
 }
 // onde dormem: [x, y, tipo, direção da folha (0 baixo, 1 baixo-dir, 2 dir, 3 cima-dir, 4 cima), espelho, em pé?]
 const ZUMBIS_MAPA = [   // Carlos 23/12: 4 dormindo, 2 em pé e 2 deitados, espalhados (eram 2)
@@ -188,7 +191,8 @@ const VEL_TIPO = t => t === ZTIPOS.gordo ? 0.85 : 1.15;
 const ROBERTO_CORRE = [3.4, 3.5, 3.6, 3.8, 4.0, 4.2, 4.4, 4.7, 4.0];   // Carlos 21/12: na onda 9 corre igual à onda 5 (a 1ª em que ele aparece)
 const velRobertoCorrendo = () => Math.min(ROBERTO_CORRE[Math.min(Math.max(onda.n, 1), ROBERTO_CORRE.length) - 1], CFG.correr * 0.85 * 0.9);
 const velOnda = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).vel) || 1;   // Carlos 23/12: +25% nas ondas 1-3, +10% da 4 em diante (menos na do chefão)
-const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda() * velOnda();   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+const velRoberto = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).robertoVel) || 1;   // Carlos 23/12: Roberto 50% mais rápido só na onda 9
+const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda() * velOnda() * (T === ZTIPOS.gordo ? velRoberto() : 1);   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
@@ -209,10 +213,10 @@ function prepararOnda(n) {
     let i = bolsa[tipo].findIndex(b => !recentes.includes(b)); if (i < 0) i = 0;
     const b = bolsa[tipo].splice(i, 1)[0]; recentes.push(b); if (recentes.length > 3) recentes.shift(); return b;
   };
-  let nr = 0;   // robertoCada: os Robertos entram um de cada vez, fora da conta dos outros
-  for (const tipo of lista) { if (D.robertoCada && tipo === 'gordo') { fila.push({ t: sorteio(2, 4) + nr++ * D.robertoCada, b: porta(tipo), tipo }); continue; } fila.push({ t, b: porta(tipo), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
+  let nr = 0; const rodaRoberto = embaralhar(PORTAS.length ? PORTAS : BAR);   // os Robertos que vêm juntos: cada um por uma passagem; robertoCada: os Robertos entram um de cada vez, fora da conta dos outros
+  for (const tipo of lista) { if (D.robertoCada && tipo === 'gordo') { fila.push({ t: 2 + Math.floor(nr / (D.robertoJuntos || 1)) * D.robertoCada + Math.random() * 0.4, b: rodaRoberto[nr++ % rodaRoberto.length], tipo }); continue; } fila.push({ t, b: porta(tipo), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
   for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta('chefao'), tipo: 'chefao' });
-  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] || (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false, parte2: false });
+  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] || (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false, parte2: false, chao9: false });
   sortearKits(n, fila.length);
 }
 // zumbi que volta a valer de onde estava (multiplayer: assumi a partida; jogo salvo: continuar): sem golpe pela metade
@@ -236,6 +240,9 @@ function chegarZumbis(dt) {
   if (!onda.comecou) { if ((onda.t -= dt) > 0) return; onda.comecou = true; if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); return; }
   onda.tempo += dt;
   reforcarChefao(dt);
+  const DC = dadosDaOnda(onda.n).doChao;   // Carlos 23/12: os do chão saem 'aos' s depois do começo da onda (não esperam a 2ª parte)
+  if (DC && DC.aos && !onda.chao9 && onda.tempo >= DC.aos && typeof soltarDoChao === 'function') { onda.chao9 = true; soltarDoChao(DC, typeof juntos !== 'undefined' ? juntos.mult : 1); }
+  const chaoFalta = DC && DC.aos && !onda.chao9;   // a onda não acaba antes deles saírem
   // zumbi da onda preso atrás de algo fora da tela chega de novo pela passagem mais perto (senão a onda nunca acabaria)
   for (let i = zumbis.length - 1; i >= 0; i--) {
     const z = zumbis[i]; if (!z.deFora || z.porta || z.estado === 'morto' || (usandoPoder(z) && !z.correndo)) continue;
@@ -252,13 +259,13 @@ function chegarZumbis(dt) {
     if (correndo && tipoPronto(tipo)) Object.assign(zumbis[zumbis.length - 1], { estado: 'furioso', correndo: true, t: POD.explode.raiva, incha: null, pisca: 0, acao: null });
   }
   const D9 = dadosDaOnda(onda.n);
-  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && D9.depois && !onda.parte2) {   // 2ª parte da onda: todas juntas, uma passagem pra cada
+  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta && D9.depois && !onda.parte2) {   // 2ª parte da onda: todas juntas, uma passagem pra cada
     onda.parte2 = true; const mult = typeof juntos !== 'undefined' ? juntos.mult : 1; let i = 0; const bs = embaralhar(BAR);
     for (const [k, q] of Object.entries(D9.depois)) for (let j = 0; j < Math.round(q * mult); j++) onda.fila.push({ t: onda.tempo + j * (D9.depoisCada || 0.15), b: bs[i++ % bs.length], tipo: TIPOS_ONDA[k] });
-    if (D9.doChao && typeof soltarDoChao === 'function') soltarDoChao(D9.doChao, mult);   // chao.js: começa junto com a 1ª grávida
+    if (D9.doChao && !D9.doChao.aos && typeof soltarDoChao === 'function') soltarDoChao(D9.doChao, mult);   // chao.js: começa junto com a 1ª grávida (se não tiver hora marcada)
     return;
   }
-  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente()) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); }   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
+  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); }   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
 }
 // TÁBUA ARRANCADA (Carlos 08/12): é a MESMA da cerca (madeira, cor e tamanho), na mão e voando. Vale pra todo zumbi, de agora e do futuro.
 const soltas = [];   // tábuas voando ou caídas no chão
