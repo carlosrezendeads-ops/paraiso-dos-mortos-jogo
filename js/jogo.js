@@ -545,6 +545,7 @@ function quadro(t) {
     if (e.correr && raf.agachado && !raf.cansado) alternarAgachar();          // mandou correr: levanta
     const corre = e.correr && !raf.cansado && !raf.agachado;
     const v = (sobrecarga() && !raf.agachado ? CFG.correr * PASSIVAS.carlos.corrida   // Carlos 22/12 (noite): no especial o Lucca vai sempre na velocidade do Carlos correndo
+    : furia() && corre && !raf.agachado ? CFG.correr * PASSIVAS.carlos.corrida / ESP_CFG.leo.vel   // Carlos 23/12: o Léo correndo na fúria = o Carlos correndo normal (o / vel desfaz o x vel do fim)
     : (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar * (passiva().andar || 1))) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : 1);   // Tornado e Fúria (especial.js): mais rápido
     const ax = raf.x, ay = raf.y;
     raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
