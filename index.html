@@ -61,6 +61,7 @@
   /* Lucca (Carlos 22/12): chavinha do laser em cima do botão de atacar; ligada = azul acesa, desligada = cinza (soco) */
   #btLaser { width: 54px; height: 30px; right: calc(37px + env(safe-area-inset-right)); bottom: calc(5px + env(safe-area-inset-bottom));   /* Carlos 22/12: embaixo do botão de atacar (laser/soco), sem cobrir nenhum botão; em cima fica o kit */
     padding: 3px; border-radius: 15px; border: 2px solid #ffffff55; background: #222c; }
+  #btLaser[hidden] { display: none !important; }   /* só o Lucca tem a chavinha (o estilo do toque mostrava pra todos) */
   #btLaser i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #888; transition: transform .15s, background .15s; }
   #btLaser.ligado { background: #0b3a55cc; border-color: #5ae8ff; box-shadow: 0 0 10px #5ae8ff88; } #btLaser.ligado i { transform: translateX(24px); background: #5ae8ff; box-shadow: 0 0 8px #5ae8ff; }
   #btEspecial { width: 78px; height: 78px; right: calc(112px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); border: 0; padding: 5px; overflow: visible;
