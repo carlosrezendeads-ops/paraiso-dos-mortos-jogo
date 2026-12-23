@@ -114,15 +114,15 @@ function desenharIsca() {
   if (pisca || (I.pousou && Math.random() < 0.3)) { const [px, py] = telaDe(I.x, I.y, 1.0); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,200,80,.9)'; ctx.beginPath(); ctx.arc(px, py, 3 + Math.random() * 3, 0, 7); ctx.fill(); ctx.restore(); }
 }
 // manchas redondas prontas (feitas uma vez): fumaça, as camadas da bola de fogo e a marca queimada; a cada quadro só drawImage
-const BOLAS = {};
+const BOLAS_FIM = {};
 function bola(nome, cores) {
-  if (BOLAS[nome]) return BOLAS[nome];
+  if (BOLAS_FIM[nome]) return BOLAS_FIM[nome];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  cores.forEach(([p, cor]) => gr.addColorStop(p, cor)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return BOLAS[nome] = c;
+  cores.forEach(([p, cor]) => gr.addColorStop(p, cor)); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return BOLAS_FIM[nome] = c;
 }
 const FUMACA = () => bola('fumaca', [[0, 'rgba(60,52,48,1)'], [1, 'rgba(60,52,48,0)']]);
 const MARCA = () => bola('marca', [[0, 'rgba(10,6,4,1)'], [0.5, 'rgba(25,15,10,.7)'], [1, 'rgba(30,20,10,0)']]);
-const FOGO = [[1, '255,80,20'], [0.72, '255,150,40'], [0.45, '255,220,120'], [0.22, '255,255,240']].map(([k, c]) => [k, bola('fogo' + k, [[0, `rgba(${c},.95)`], [1, `rgba(${c},0)`]])]);
+const FOGO_BARRIL = [[1, '255,80,20'], [0.72, '255,150,40'], [0.45, '255,220,120'], [0.22, '255,255,240']].map(([k, c]) => [k, bola('fogo' + k, [[0, `rgba(${c},.95)`], [1, `rgba(${c},0)`]])]);
 // marca queimada no chão (camada do chão, jogo.js)
 function desenharMarcasCarlos() {
   for (const k of carlosFim.marcas) {
@@ -148,7 +148,7 @@ function desenharExplosoesCarlos() {
     // bola de fogo
     if (t < 1.1) { const u = Math.min(1, t / 0.3), fade = t < 0.5 ? 1 : 1 - (t - 0.5) / 0.6, R = 6 * m * (0.25 + 0.75 * u), [bx, by] = telaDe(e.x, e.y, 1.5 + t * 2);
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = fade; for (const [k, im] of FOGO) ctx.drawImage(im, bx - R * k, by - R * k, 2 * R * k, 2 * R * k);
+      ctx.globalAlpha = fade; for (const [k, im] of FOGO_BARRIL) ctx.drawImage(im, bx - R * k, by - R * k, 2 * R * k, 2 * R * k);
       ctx.restore();
       if (EXPL && t < 1.2) { const F = EXPL.normal, S = F.spr, q = Math.min(3, Math.floor(t / 0.3)), [qx, qy, w, h, px, py] = S.quadros[q];   // o desenho da explosão da granada, do tamanho de 9 m de raio, por cima
         const [ax] = telaDe(-9, 0), [bx] = telaDe(9, 0), k = Math.abs(bx - ax) * GRA.tamanhoFogo / S.largura_ref;
