@@ -168,6 +168,7 @@ function atualizarDrone(dt) {
 // (ninguém no alcance: pra frente); dá pra andar 1,6x mais rápido ATIRANDO (folha andando-laser, Carlos 22/12)
 function luccaEspecial(A, dt) {
   const K = ESP_CFG.lucca, L = ARMAS.laser, cada = L.tempo / K.ritmo;
+  if (A.t >= K.dura - 0.5 && !A.somFim) { A.somFim = true; tocarArquivo('finalizacao', 0.7); }   // volume 70   // Carlos 22/12 (noite): o som da finalização (nave caindo) começa 0,5 s antes de ele erguer o punho
   if (A.t >= K.dura) { terminarEspecial(); comecarFinalizacao(); return; }
   const m = lucca.mira; if (raf.andando && m && m.estado !== 'morto' && performance.now() / 1000 - lucca.miraT < 0.5) virarPro(m);   // andando atirando: o corpo fica virado pro zumbi (as pernas andam)
   if (A.g < A.prox || !(apertandoAtaque() || A.pedido)) return;
@@ -201,6 +202,7 @@ function atualizarFinalizacao(dt) {
     F.socou = true; abrirCupula(raf.x, raf.y, false);
     if (typeof juntos !== 'undefined' && juntos.ativo) avisarMundo({ t: 'CU', x: cm(raf.x), y: cm(raf.y) });
   }
+  if (F.socou && !F.somImpacto && F.t >= P.soco + 0.2) { F.somImpacto = true; tocarArquivo('impacto', 1); }   // Carlos 22/12 (noite): a explosão 0,2 s depois do soco, volume 100, junto com o som da nave
   if (F.t >= P.dura) { lucca.fim = null; raf.sobe = 0; }
 }
 function zumbidoCarga(u) { tocarSom('vento', 0.25 + 0.35 * u, null, 0.6 + u); }   // a bola carregando: um zumbido que vai subindo

@@ -19,7 +19,7 @@ const carregarVozes = () => Promise.all(Object.keys(VOZES).map(async n => { try 
 function abrirVozes() { if (!actx) return; for (const n in vozesBrutas) { const b = vozesBrutas[n]; delete vozesBrutas[n]; actx.decodeAudioData(b, r => { VOZES[n] = r; }, () => {}); } }
 function tocarVoz(n) { if (!VOZES[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return; const s = actx.createBufferSource(); s.buffer = VOZES[n]; s.connect(actx.destination); s.start(); }
 async function carregarSons() {
-  carregarVozes(); carregarBlaster();
+  carregarVozes(); carregarArquivos();
   try {
     const [a, t] = await Promise.all(['mp3', 'json'].map(e => fetch('assets/sons/sons.' + e))); if (!a.ok || !t.ok) return;
     sonsTab = await t.json(); sonsBruto = await a.arrayBuffer(); abrirSons();
@@ -28,7 +28,7 @@ async function carregarSons() {
 // o navegador só libera som depois de um toque: ligarSons() é chamado no JOGAR
 function ligarSons() {
   const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); abrirVozes(); abrirBlaster(); }
+  if (!actx) { actx = new A(); saida = actx.createGain(); saida.connect(actx.destination); volumeSons(); abrirSons(); abrirVozes(); abrirArquivos(); }
   actx.resume().catch(() => {});
 }
 function abrirSons() {
@@ -139,15 +139,17 @@ function atualizarSons(dt, forca) {   // forca = quanto o direcional está empur
 }
 
 // SONS DO LUCCA (Carlos 22/12), feitos na hora pelo navegador (não baixam nada): o "piu" do laser e o zumbido do drone
-// Carlos 22/12: o tiro simples do laser do Lucca é o arquivo assets/sons/laser.mp3 (blaster); baixa depois do JOGAR junto com os outros sons
-let BLASTER = null, blasterBruto = null;
-const carregarBlaster = () => fetch('assets/sons/laser.mp3').then(r => r.ok ? r.arrayBuffer() : null).then(b => { blasterBruto = b; abrirBlaster(); }).catch(() => {});
-function abrirBlaster() { if (!actx || !blasterBruto) return; const b = blasterBruto; blasterBruto = null; actx.decodeAudioData(b, r => { BLASTER = r; }, () => {}); }
-function somBlaster(vol = 1) {
-  if (!BLASTER) return somLaser();
-  if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
-  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = BLASTER; s.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = 0.55 * vol; s.connect(g); g.connect(saida); s.start();
+// SONS DO LUCCA em arquivo (Carlos 22/12), baixam depois do JOGAR junto com os outros e passam pelo volume do menu:
+// laser = o tiro simples (blaster); finalizacao = a nave caindo, começa 0,5 s antes de ele erguer o punho (volume 70); impacto = explosão, 0,2 s depois do soco no chão (volume 100) (lucca.js)
+const ARQ = { laser: null, finalizacao: null, impacto: null }, arqBruto = {};
+const ARQ_NOME = { laser: 'laser', finalizacao: 'finalizacao-lucca', impacto: 'impacto-lucca' };
+const carregarArquivos = () => Promise.all(Object.keys(ARQ).map(n => fetch(`assets/sons/${ARQ_NOME[n]}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) { arqBruto[n] = b; abrirArquivos(); } }).catch(() => {})));
+function abrirArquivos() { if (!actx) return; for (const n in arqBruto) { const b = arqBruto[n]; delete arqBruto[n]; actx.decodeAudioData(b, r => { ARQ[n] = r; }, () => {}); } }
+function tocarArquivo(n, vol = 1, tom = 1) {
+  if (!ARQ[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return false;
+  const s = actx.createBufferSource(), g = actx.createGain(); s.buffer = ARQ[n]; s.playbackRate.value = tom; g.gain.value = vol; s.connect(g); g.connect(saida); s.start(); return true;
 }
+const somBlaster = (vol = 1) => { if (!ARQ.laser) return somLaser(); tocarArquivo('laser', 0.55 * vol, 0.96 + Math.random() * 0.08); };
 function somLaser(forte = false) {
   if (!actx || !sonsCfg.ativa || actx.state !== 'running') return;
   const t = actx.currentTime, d = forte ? 0.16 : 0.12, o = actx.createOscillator(), o2 = actx.createOscillator(), g = actx.createGain(), f = actx.createBiquadFilter();
