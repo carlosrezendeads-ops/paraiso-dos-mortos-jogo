@@ -1,5 +1,5 @@
 // Paraíso dos Mortos — FINALIZAÇÃO DO ESPECIAL DO CARLOS (Carlos 23/12), como a do Lucca: acabou o Velho Oeste, ele joga pra cima e pra frente
-// (FIM.dist m) um boneco de pano amarrado num barril de pólvora (a ISCA). Os zumbis até FIM.atrai m largam tudo e se amontoam em volta dela.
+// (FIM.dist m) um boneco de pano amarrado num barril de pólvora (a ISCA). Todos os zumbis do mapa largam tudo e correm pra ela, cada segundo mais rápido (pressaDaIsca).
 // O barril tem um pavio longo em curva: FIM.ate - FIM.pavio s depois do arremesso, o Carlos atira na ponta dele; a faísca corre FIM.pavio s pelo pavio
 // (chiado e faíscas) e, chegando no barril (5 s depois do arremesso), EXPLOSÃO enorme, e todo zumbi até FIM.raio m espirra sangue,
 // voa e cai virando esqueleto (poderes.js jogarVirandoEsqueleto, igual à cúpula do Lucca); o chefão perde FIM.chefao da vida. Não pega no Carlos
@@ -14,7 +14,7 @@ const FIM = {
   pavio: 1.8,         // s da faísca correndo pelo pavio, do tiro até o barril
   mira: 0.45,         // s apontando antes do tiro
   depois: 0.7,        // s parado depois da explosão (ainda intocável)
-  atrai: 30,          // m: zumbi até essa distância vai pra isca
+  acelera: 0.08, maxAcelera: 4,   // Carlos 23/12: jogou o boneco, TODOS os zumbis do mapa correm pra onde ele cai; depois que ele cai, +8% a cada segundo (até +32%)
   raio: 15,           // m da explosão
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // como a cúpula do Lucca: chefão perde 8%; o zumbi voa 2,5 m
   marca: 25,          // s da marca queimada no chão
@@ -41,8 +41,9 @@ function comecarFimCarlos() {
   raf.soco = null; raf.chute = null; raf.fimRajada = null; raf.naMao = null; virarPro({ x: raf.x + fx, y: raf.y + fy });
   tocarSom('grito', 0.7, null, 1.1); aquecerMortes();
 }
-// a isca no chão (os zumbis vão pra ela: zumbis.js)
-const iscaDoCarlos = () => { const A = carlosFim.ativo; return A && A.isca && A.isca.pousou && !A.explodiu ? A.isca : null; };
+// pra onde os zumbis correm (zumbis.js): desde que o boneco sai da mão, o lugar onde ele cai; até a explosão
+const pressaDaIsca = () => { const A = carlosFim.ativo, I = A && A.isca; return I && I.pousou ? 1 + FIM.acelera * Math.min(FIM.maxAcelera, Math.floor(A.t - I.chao)) : 1; };
+const iscaDoCarlos = () => { const A = carlosFim.ativo, I = A && A.isca; return I && !A.explodiu ? (I.alvo || (I.alvo = { x: I.ax, y: I.ay })) : null; };
 
 function atualizarFimCarlos(dt) {
   for (let i = carlosFim.explosoes.length - 1; i >= 0; i--) { const e = carlosFim.explosoes[i]; e.t += dt; for (const p of e.pedacos) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vz -= 14 * dt; p.z = Math.max(0, p.z + p.vz * dt); } if (e.t > 4) carlosFim.explosoes.splice(i, 1); }
@@ -55,7 +56,7 @@ function atualizarFimCarlos(dt) {
   if (I && !I.pousou) {
     I.t += dt; const u = Math.min(1, I.t / FIM.voo);
     I.x = I.x0 + (I.ax - I.x0) * u; I.y = I.y0 + (I.ay - I.y0) * u; I.z = FIM.mao * (1 - u) + FIM.arco * 4 * u * (1 - u);
-    if (u >= 1) { const dx = raf.x - I.x, dy = raf.y - I.y, d = Math.hypot(dx, dy) || 1; I.ux = dx / d; I.uy = dy / d; I.pousou = true; I.z = 0; I.chao = A.t; tocarSom('chute', 0.9, I, 0.6); tremor = Math.max(tremor, 0.15); fazerBarulho(I.x, I.y, FIM.atrai); }
+    if (u >= 1) { const dx = raf.x - I.x, dy = raf.y - I.y, d = Math.hypot(dx, dy) || 1; I.ux = dx / d; I.uy = dy / d; I.pousou = true; I.z = 0; I.chao = A.t; tocarSom('chute', 0.9, I, 0.6); tremor = Math.max(tremor, 0.15); fazerBarulho(I.x, I.y, 30); }
   }
   if (I && I.pousou && !A.explodiu) {
     const r = A.t - I.solta, tiro = FIM.ate - FIM.pavio;   // Carlos 23/12: atira na ponta do pavio; a faísca corre até o barril e aí explode, 5 s depois do arremesso
@@ -89,7 +90,7 @@ function barrilDoAmigo(r) {   // recado 'CB' (juntos.js): só o desenho, o tremo
 function andarAteIsca(z, I, dt, T) {
   const dx = I.x - z.x, dy = I.y - z.y, d = Math.hypot(dx, dy) || 1, para = 0.6 + ((z.x * 7.13 + z.y * 3.7) % 1 + 1) % 1 * 1.6;
   z.estado = 'cacando'; z.pronto = 0; let andou = 0;
-  if (d > para) { const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * (z.doChao ? CHAO.corre : 1) * dt, d - para); z.x += dx / d * v; z.y += dy / d * v; resolver(z, ZCFG.raio); andou = Math.hypot(z.x - ax, z.y - ay); }
+  if (d > para) { const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * (z.doChao ? CHAO.corre : 1) * pressaDaIsca() * dt, d - para); z.x += dx / d * v; z.y += dy / d * v; resolver(z, ZCFG.raio); andou = Math.hypot(z.x - ax, z.y - ay); }
   [z.dir, z.espelho] = direcaoDoMundo(dx, dy); z.encarando = andou === 0;
   z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
 }

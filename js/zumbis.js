@@ -380,7 +380,7 @@ function atualizarUm(z, dt) {
       return;
     }
     if (z.porta) { zumbiNaPassagem(z, dt, d); return; }
-    const isca = iscaDoCarlos(); if (isca && Math.hypot(isca.x - z.x, isca.y - z.y) < FIM.atrai) { andarAteIsca(z, isca, dt, T); return; }   // Carlos 23/12: o boneco do Carlos chama todo mundo (carlos.js)
+    const isca = iscaDoCarlos(); if (isca) { andarAteIsca(z, isca, dt, T); return; }   // Carlos 23/12: o boneco do Carlos chama todo mundo do mapa, 20% mais rápidos (carlos.js)
     if (z.espera > 0) z.espera -= dt;
     // chegou no Rafael: fica parado de braços estendidos olhando pra ele; depois de ZCFG.preparo s, ataca
     z.encarando = z.estado === 'cacando' && d <= ZCFG.alcance + 0.08;
