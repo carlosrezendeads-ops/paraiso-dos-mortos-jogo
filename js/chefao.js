@@ -44,8 +44,8 @@ function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
   [z.dir, z.espelho] = direcaoDoMundo(fx, fy); if (tipo !== 'grito') tocarSom('zataque', 1, z);
 }
-// ONDAS DO GRITO (Carlos 24/12): saem da boca pra frente num leque de 100°, até 10 m; quem estiver MUITO perto (até 5 m) dentro do leque perde 15% da vida
-const ONDA_GRITO = { alcance: 10, fere: 5, abre: 100, tira: 0.15, vel: 12, aneis: 4, entre: 0.22, altura: 2.4 };   // m; m; graus; parte da vida; m/s; quantos anéis; s entre eles; m do chão (boca)
+// ONDAS DO GRITO (Carlos 24/12): 3 riscos que saem da boca pra frente num leque de 100°, até 8 m; quem estiver MUITO perto (até 5 m) dentro do leque perde 15% da vida
+const ONDA_GRITO = { alcance: 8, fere: 5, abre: 100, tira: 0.15, vel: 12, aneis: 3, entre: 0.22, altura: 2.4 };   // m; m; graus; parte da vida; m/s; quantos anéis; s entre eles; m do chão (boca)
 const ondasChefe = [];
 function atualizarOndasChefe(dt) {
   const O = ONDA_GRITO;
@@ -62,7 +62,7 @@ function desenharOndasChefe() {
   if (!ondasChefe.length) return; const O = ONDA_GRITO, meio = O.abre / 2 * Math.PI / 180;
   ctx.save(); ctx.lineCap = 'round';
   for (const w of ondasChefe) { const a0 = Math.atan2(w.fy, w.fx);
-    for (let k = 0; k < O.aneis; k++) { const r = (w.t - k * O.entre) * O.vel; if (r <= 0.4 || r > O.alcance) continue; const u = r / O.alcance;
+    for (let k = 0; k < O.aneis; k++) { const r = (w.t - k * O.entre) * O.vel; if (r <= 0.15 || r > O.alcance) continue; const u = r / O.alcance;
       ctx.globalAlpha = (1 - u) * 0.85; ctx.strokeStyle = k % 2 ? '#ffd9c2' : '#ffffff'; ctx.lineWidth = 7 * (1 - u) + 2; ctx.beginPath();
       for (let j = 0; j <= 18; j++) { const a = a0 - meio + 2 * meio * j / 18, [x, y] = telaDe(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, O.altura * (1 - u * 0.6)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
       ctx.stroke(); } }
