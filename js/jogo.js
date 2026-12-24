@@ -589,7 +589,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) / (furia() ? ESP_CFG.leo.resiste : 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -813,7 +813,7 @@ function desenhar(px, py) {
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
   desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
-  desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharExplosoesCarlos();   // faíscas do pavio e explosão do barril do Carlos (carlos.js)
+  desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharPersonagemArdendo(); desenharExplosoesCarlos();   // faíscas do pavio e explosão do barril do Carlos (carlos.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   desenharArenaNoAr();   // fumaça e faíscas da arena do chefão (arena.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)

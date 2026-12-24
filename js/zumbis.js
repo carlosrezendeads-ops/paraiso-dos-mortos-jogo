@@ -363,7 +363,7 @@ function atualizarUm(z, dt) {
       const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() / (T.ataque || 1) : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) (z.acao.muro.balas !== undefined ? baterNaTorre : baterNoMuro)(z.acao.muro, z); }   // batendo na barricada (barricada.js) ou na metralhadora (metralhadora.js)
-      else if (z.acao.tipo === 'bate' && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
+      else if (z.acao.tipo === 'bate' && !z.acao.isca && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha' && !z.porta) { const F = u => { u = Math.min(1, u / dur); return 2 * u - u * u; }, e = (z.acao.exato ? F(z.acao.t) - F(antes) : (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * dt) * ZCFG.empurrao * (z.acao.empurra || 1); z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)   // exato: a metralhadora (recua certinho 1 m)
       if (z.acao.sobe && !z.acao.some) derrubarNoCaminho(z, dur);   // voando (soco do Léo): leva junto quem estiver no caminho
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado

@@ -69,16 +69,30 @@ function soltarCaixaDoCeu() {
 function atualizarCeu(dt) {
   atualizarPoderes(dt); atualizarArena(dt);   // arena do chefão (arena.js)
   if (raf.invulneravel > 0) raf.invulneravel -= dt;
+  for (const b of baus) if (b.aereo && b.solo != null) b.solo += dt;   // s desde que pousou (o paraquedas murcha e cai)
   for (const b of baus) if (b.aereo && b.queda > 0) {
     b.queda = Math.max(0, b.queda - CEU.vel * dt);
-    if (b.queda === 0) { tocarSom('chute', 1, null, 0.8); tremor = Math.max(tremor, 0.3); popups.push({ x: b.x, y: b.y, txt: 'caixa pousou!', t: 0, cor: '#ffe28a' }); }
+    if (b.queda === 0) { b.solo = 0; tocarSom('chute', 1, null, 0.8); tremor = Math.max(tremor, 0.3); popups.push({ x: b.x, y: b.y, txt: 'caixa pousou!', t: 0, cor: '#ffe28a' }); }
   }
 }
 // desenho: a caixa na altura em que está; paraquedas (feito no código) enquanto cai; anel piscando depois de pousar, até abrir
+// PARAQUEDAS (Carlos 24/12): desenho (assets/objetos/paraquedas, 10 quadros): descendo balança (0-2); a caixa pousou: murcha (3-5) e cai no chão do lado dela (6-9)
+const PARA = { copa: 3.0, topo: 0.75, balanca: 1.5, murcha: 0.22, some: [40, 3] };   // m de largura da copa; m: tampa da caixa (onde as cordas se juntam); trocas/s balançando; s por quadro murchando; [s no chão até sumir, s sumindo]
+let FOLPARA = null, pedindoPara = false;
+function desenharParaquedas(b, x, y, m, h, t) {
+  if (!FOLPARA) { if (!pedindoPara) { pedindoPara = true; Promise.all([buscar('assets/objetos/paraquedas.json', 'json'), carregar(`assets/objetos/paraquedas.${EXT_DESENHO}`)]).then(([spr, img]) => { FOLPARA = { spr, img }; }).catch(() => {}); } return false; }
+  const S = FOLPARA.spr, k = PARA.copa * m / S.largura_copa, s = b.solo;
+  if (s != null && s > PARA.some[0] + PARA.some[1]) return true;
+  const q = s == null ? [0, 1, 2, 1][Math.floor(t * PARA.balanca) % 4] : Math.min(9, 3 + Math.floor(s / PARA.murcha));
+  const alto = h + PARA.topo * m * (q < 3 ? 1 : Math.max(0, 1 - (q - 3) / 3));   // murchando, desce até o chão
+  ctx.globalAlpha = s == null ? 1 : Math.max(0, Math.min(1, (PARA.some[0] + PARA.some[1] - s) / PARA.some[1]));
+  ctx.drawImage(FOLPARA.img, q % 5 * S.quadro[0], Math.floor(q / 5) * S.quadro[1], S.quadro[0], S.quadro[1], x - S.pe[0] * k, y - alto - S.pe[1] * k, S.quadro[0] * k, S.quadro[1] * k);
+  ctx.globalAlpha = 1; return true;
+}
 function desenharCeu(b, x, y) {
   const m = C.px_por_metro, h = b.queda * m, t = performance.now() / 1000;
-  if (b.queda > 0) {
-    ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(x, y, 0.5 * m, 0.25 * m, 0, 0, 7); ctx.fill();   // sombra no chão
+  if (b.queda > 0) ctx.fillStyle = '#0005', ctx.beginPath(), ctx.ellipse(x, y, 0.5 * m, 0.25 * m, 0, 0, 7), ctx.fill();   // sombra no chão
+  if (!desenharParaquedas(b, x, y, m, h, t) && b.queda > 0) {   // até o desenho chegar: o paraquedas feito no código
     const cx = x, cy = y - h - 1.0 * m, r = 1.5 * m;   // copa do paraquedas acima da caixa
     ctx.strokeStyle = '#e8e2cf'; ctx.lineWidth = 1.5; ctx.beginPath();
     for (const dx of [-1, -0.5, 0.5, 1]) { ctx.moveTo(cx + dx * r, cy); ctx.lineTo(x + dx * 0.3 * m, y - h - 0.7 * m); } ctx.stroke();

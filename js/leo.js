@@ -175,9 +175,9 @@ function desenharCacosLeo() {
 }
 
 // VOADORA (Carlos 24/12): o Léo chegando CORRENDO e SEGURANDO o socar por VOA.carga s dá uma voadora: pula, voa VOA.dist m pra frente com a perna esticada
-// e acerta todo zumbi do caminho: o zumbi comum ESTOURA em sangue pra todo lado; Roberto, Magrelo e chefão levam um pouco mais que o 3º soco (combo x VOA.forca) e os dois voam longe espirrando sangue.
+// e acerta todo zumbi do caminho: ESTOURA em sangue pra todo lado (o Magrelo também); o Roberto só estoura se já levou dano, senão recua 4 m, cai e levanta; o chefão leva um pouco mais que o 3º soco (combo x VOA.forca).
 // Precisa estar correndo quando aperta ("chegar correndo"); depois pode parar. Soltou antes: é o soco de sempre. Folha leo-voadora: 5 linhas = as 5 direções (esquerda = espelho), 5 quadros = sai do chão, pula, chute, ainda no ar, cai.
-const VOA = { carga: 2, dur: 0.85, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5,
+const VOA = { carga: 2, dur: 0.85, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5, recuo: 4,   // recuo: m que o Roberto inteiro recua
   quadros: [0.12, 0.25, 0.47, 0.62],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
   acerta: [0.2, 0.66], anda: [0.08, 0.66], sangue: 0.07 };   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
 const leoVoa = { carga: null, ativo: null, sangrando: [] };
@@ -227,8 +227,15 @@ function comecarVoadora() {
   tocarSom('vento', 0.9); tocarSom('grito', 0.5, null, 0.85); fazerBarulho(raf.x, raf.y, ZCFG.barulho.correr);
 }
 function chutarNaVoadora(z, A) {
-  const T = ZTIPOS[z.tipo], comum = !T.chefe && !T.poder, f0 = comum ? figuraZumbi(z) : null;
-  // comum: estoura em sangue na hora; Roberto, Magrelo e chefão: o golpe do combo x VOA.forca (e o Roberto e o Magrelo voam longe)
+  const T = ZTIPOS[z.tipo];
+  if (T.poder === 'explode' && !(z.dano > 0) && !z.correndo) {   // Roberto inteiro (Carlos 24/12): não estoura, só recua VOA.recuo m, cai e levanta
+    const nx = z.x - raf.x, ny = z.y - raf.y, d = Math.hypot(nx, ny) || 1;
+    z.acao = { tipo: 'apanha', empurra: VOA.recuo / ZCFG.empurrao, dura: 1.6, sobe: 0.5, t: 0, nx: -nx / d, ny: -ny / d, derruba: !!folhaDoChao(T) }; z.quadro = 0;
+    for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a)); }
+    tremor = Math.max(tremor, 0.35); tocarSom('soco', 1, z, 0.75); tocarSom('zdor', 0.6, z); return;
+  }
+  const comum = !T.chefe, f0 = comum ? figuraZumbi(z) : null;
+  // todo zumbi estoura em sangue na hora (o Magrelo também; o Roberto só se já tinha levado dano: Carlos 24/12); o chefão leva o golpe do combo x VOA.forca
   const arma = { ...ARMAS.soco, nome: 'voadora', golpesComo: 'soco', voa3: !comum, alcance: VOA.alcance + 0.6, mult: comum ? 99 : PASSIVAS.leo.combo.dano * VOA.forca * (PASSIVAS.leo.golpe.soco.forca || 1), som: 'chute' };
   golpearZumbis(A.ux, A.uy, z, arma);   // fx, fy = a direção
   for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a), true); }

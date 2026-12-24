@@ -1,0 +1,15 @@
+{
+ "fonte": "imagens/2026-12-24-sprite-paraquedas-v1.png",
+ "quadro": [
+  280,
+  383
+ ],
+ "colunas": 5,
+ "linhas": 2,
+ "quadros": 10,
+ "pe": [
+  136.0,
+  380.0
+ ],
+ "largura_copa": 264
+}

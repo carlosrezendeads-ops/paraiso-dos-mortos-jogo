@@ -143,3 +143,31 @@ function desenharBocaFogo(F = fogo) {
   ctx.drawImage(B.img, c * S.quadro[0], l * S.quadro[1], S.quadro[0], S.quadro[1], -S.boca[0], -S.boca[1], S.quadro[0], S.quadro[1]);
   ctx.restore();
 }
+
+// ZUMBI QUEIMANDO (Carlos 24/12): grita bastante enquanto queima; e o personagem que passa EM CIMA dele (perto não) pega fogo e perde vida
+// 50% mais rápido que infectado (veneno: EFE.venenoTira a cada EFE.venenoCada s). Só enquanto estiver em cima do fogo.
+const QUEIMA = { raio: 0.5, cada: 0.5, mais: 1.5, grito: [0.35, 0.8], arde: 0.4 };   // m; s entre perdas de vida; x o veneno; s entre gritos; s que a chama fica nele depois de sair
+const queimando = z => z.queimado && z.estado === 'morto' && z.t < LANCA.morte.tempos[1];   // em pé queimando e caindo, até ficar preto no chão
+function atualizarQueimando(dt) {
+  let emCima = false;
+  for (const z of zumbis) {
+    if (!queimando(z)) continue;
+    if ((z.gritoT = (z.gritoT ?? 0.1) - dt) <= 0) { z.gritoT = QUEIMA.grito[0] + Math.random() * (QUEIMA.grito[1] - QUEIMA.grito[0]); tocarSom(Math.random() < 0.5 ? 'zdor' : 'zmorte', 0.55 + Math.random() * 0.3, z, 0.8 + Math.random() * 0.5); }
+    if (!raf.morto && Math.hypot(raf.x - z.x, raf.y - z.y) < QUEIMA.raio) emCima = true;
+  }
+  if (emCima) raf.ardendo = QUEIMA.arde; else raf.ardendo = Math.max(0, (raf.ardendo || 0) - dt);
+  if (emCima) {
+    if ((raf.fogoT = (raf.fogoT || 0) + dt) >= QUEIMA.cada) { raf.fogoT -= QUEIMA.cada; perderVida(EFE.venenoTira / EFE.venenoCada * QUEIMA.mais * QUEIMA.cada); if (Math.random() < 0.5) tocarSom('grito', 0.5); }
+  } else raf.fogoT = 0;
+}
+function desenharPersonagemArdendo() {   // chamas feitas no código subindo pelas pernas (por cima de tudo, somadas)
+  if (!(raf.ardendo > 0) || raf.morto) return;
+  const [x, y] = telaDe(raf.x, raf.y, 0), px = -EZ[1], t = relogioEfe, a = Math.min(1, raf.ardendo / QUEIMA.arde);
+  ctx.save(); ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 5; i++) {
+    const fx = x + (i - 2) * px * 0.12, h = px * (0.55 + 0.35 * Math.abs(Math.sin(t * 9 + i * 1.7))), w = px * 0.13;
+    const g = ctx.createLinearGradient(fx, y, fx, y - h); g.addColorStop(0, `rgba(255,120,20,${0.75 * a})`); g.addColorStop(0.6, `rgba(255,200,60,${0.5 * a})`); g.addColorStop(1, 'rgba(255,240,150,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(fx - w, y); ctx.quadraticCurveTo(fx - w, y - h * 0.5, fx + Math.sin(t * 7 + i) * w * 0.6, y - h); ctx.quadraticCurveTo(fx + w, y - h * 0.5, fx + w, y); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}

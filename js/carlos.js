@@ -88,11 +88,14 @@ function barrilDoAmigo(r) {   // recado 'CB' (juntos.js): só o desenho, o tremo
 
 // zumbi indo pra isca (zumbis.js): anda até ficar amontoado em volta, de braços esticados pra ela, sem atacar ninguém
 function andarAteIsca(z, I, dt, T) {
-  const dx = I.x - z.x, dy = I.y - z.y, d = Math.hypot(dx, dy) || 1, para = 0.6 + ((z.x * 7.13 + z.y * 3.7) % 1 + 1) % 1 * 1.6;
-  z.estado = 'cacando'; z.pronto = 0; let andou = 0;
+  if (z.lugarIsca == null) z.lugarIsca = Math.random();   // cada um para numa distância (fixa: antes mudava a cada passo)
+  const dx = I.x - z.x, dy = I.y - z.y, d = Math.hypot(dx, dy) || 1, para = 0.55 + z.lugarIsca * 1.3;
+  z.estado = 'cacando'; let andou = 0;
   if (d > para) { const ax = z.x, ay = z.y, v = Math.min(velZumbi(T) * (z.doChao ? CHAO.corre : 1) * pressaDaIsca() * dt, d - para); z.x += dx / d * v; z.y += dy / d * v; resolver(z, ZCFG.raio); andou = Math.hypot(z.x - ax, z.y - ay); }
-  [z.dir, z.espelho] = direcaoDoMundo(dx, dy); z.encarando = andou === 0;
+  [z.dir, z.espelho] = direcaoDoMundo(dx, dy); z.encarando = andou < 0.002; z.balanco = (z.balanco || 0) + dt;   // Carlos 24/12: sem o balanço a pose parada não tinha quadro e o zumbi sumia
   z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
+  if (z.encarando) { if ((z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo + 0.4 + z.lugarIsca * 1.2) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0, isca: true }; z.quadro = 0; if (Math.random() < 0.4) tocarSom('zataque', 0.4, z); } }   // amontoado: fica atacando o boneco (que nem se mexe)
+  else z.pronto = 0;
 }
 
 // pose do Carlos (jogo.js): arremesso, depois parado; na mira e no tiro, a folha 'atirando'
