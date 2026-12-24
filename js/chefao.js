@@ -164,7 +164,7 @@ function brilhoGolpe(f, r, k) {
   ctx.drawImage(tela2, -f.spr.pe[0] * k, 0, w * k, h * k); ctx.restore();
 }
 // a tela escurece, aparece CHEFÃO bem grande e volta pro jogo (parado enquanto isso)
-const elCena = document.getElementById('cenaChefao'), CENA = 4;   // s (a animação no index.html tem o mesmo tempo)
+const elCena = document.getElementById('cenaChefao'), CENA = 2.5;   // Carlos 24/12: mais rápida (era 4) e escrito CHEFE; s (a animação no index.html tem o mesmo tempo)
 let cenaChefao = 0;
 function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'); void elCena.offsetWidth; elCena.classList.add('mostra'); tocarSom('zataque', 1, null, 0.45); }
 // enquanto o chefão vive: 1 zumbi de qualquer tipo, por qualquer passagem, a cada 20 s

@@ -101,7 +101,7 @@
     border-radius: 14px; color: #eee; font: bold 14px system-ui, sans-serif; pointer-events: none; white-space: nowrap; }
   #cenaChefao { position: fixed; inset: 0; z-index: 8; background: #000; display: flex; align-items: center; justify-content: center; color: transparent; opacity: 0; pointer-events: none;
     font: 900 min(19vw, 40vh) system-ui, sans-serif; letter-spacing: .04em; }
-  #cenaChefao.mostra { animation: escurece 4s linear, letreiro 4s ease-out; }
+  #cenaChefao.mostra { animation: escurece 2.5s linear, letreiro 2.5s ease-out; }
   @keyframes escurece { 0% { opacity: 0; } 25%, 72% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes letreiro { 0%, 25% { color: transparent; text-shadow: none; } 38%, 100% { color: #c4170f; text-shadow: 0 0 40px #ff2a1a88; } }
   #chefe { position: fixed; top: calc(38px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; color: #ff6a55; font: 900 13px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 1px 3px #000; pointer-events: none; }
@@ -466,7 +466,7 @@
 <div id="editor" hidden><span id="edDica"></span>
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
-<div id="onda"></div><div id="cenaChefao">CHEFÃO</div><div id="chefe" hidden><img alt=""><div><b>BRUTUMOR</b><span><i></i></span></div></div><div id="avisoOnda"></div>
+<div id="onda"></div><div id="cenaChefao">CHEFE</div><div id="chefe" hidden><img alt=""><div><b>BRUTUMOR</b><span><i></i></span></div></div><div id="avisoOnda"></div>
 <div id="moedas"><i></i><span>0</span></div><canvas id="mapa" hidden></canvas><button id="btAbrir" hidden>ABRIR</button><button id="btDestrancar" hidden></button><button id="btComprar" hidden>COMPRAR MUNIÇÃO · 1000</button>
 <div id="mapaGrande"><div class="moldura"><canvas id="telaMapa"></canvas><button id="fecharMapa">✕</button></div></div>
 <div id="painelBau"><div class="caixa" style="--q: min(52px, calc((100vw - 90px) / 8), calc((100vh - 150px) / 4))">
