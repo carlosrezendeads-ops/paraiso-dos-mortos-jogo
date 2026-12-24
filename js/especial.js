@@ -2,9 +2,9 @@
 // Enche MATANDO (Carlos 18/12): 20 zumbis comuns enchem a borda (sentido horário); o Roberto vale 5 (o chefão, 20: assumido).
 // Usando: a borda vai esvaziando como relógio, em sentido anti-horário, até acabar o tempo. Cheia: o botão pulsa, treme e solta fogo;
 // o jogador usa quando quiser (botão próprio, do lado do de atacar; no PC, tecla E). Guardado não se perde; morreu, zera.
-// Léo — FÚRIA (10 s): todo golpe sem arma de fogo vira o 3º soco (joga o zumbi longe) e bate 10x mais forte.
-// Rafael — GIRO DO CANO (10 s): roda com o cano ENQUANTO segura o atacar (dá pra andar girando); todo zumbi em volta leva golpe com +100% de dano.
-// Carlos — RAJADA (10 s): apertando o atacar, atira no zumbi mais perto, 3 tiros por segundo, alternando as duas mãos, SEM gastar bala; 50% de HEADSHOT.
+// Léo — FÚRIA (8 s): todo golpe sem arma de fogo vira o 3º soco (joga o zumbi longe) e bate 10x mais forte.
+// Rafael — GIRO DO CANO (8 s): roda com o cano ENQUANTO segura o atacar (dá pra andar girando); todo zumbi em volta leva golpe com +100% de dano.
+// Carlos — RAJADA (8 s): apertando o atacar, atira no zumbi mais perto, 3 tiros por segundo, alternando as duas mãos, SEM gastar bala; 50% de HEADSHOT.
 // Acabou: volta pra arma de antes, gastando bala normal. Sem cano/pistola na mochila, o especial usa um mesmo assim (as caixas dão de sobra: passivas.js).
 // Carlos 22/12: com o especial ligado NADA é sozinho: o tiro (Carlos, Lucca) e o giro (Rafael) só acontecem apertando o botão de atacar
 // (segurando = continua; um toque = um tiro, ou um giro curto). Léo: a fúria já é nos socos dele.
@@ -16,11 +16,11 @@ const ESP_CFG = {
   vale: { gordo: 3 },   // Roberto vale 3; todos os outros (até o chefão) valem 1
   leo: { ritmo: 1.2, vel: 1.2, corre: 1.1, resiste: 1.25,   // Carlos 21/12: na fúria soca e anda 20% mais rápido; 24/12: corre 10% mais que o Carlos e cansa 25% menos correndo (resiste = resistência de corrida)
     menino: { longe: 1.5, rapido: 1.3 },   // Carlos 24/12: na fúria o menino voa 50% mais longe e 30% mais rápido que antes (fora dela: PASSIVAS.leo.menino)
-    rapido: { menino: 1.4, bebe: 1.6 }, dura: 10, dano: 10, danoChefe: 3, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12); rapido: menino voa e cai 40% mais rápido, bebê sobe 60% mais rápido; danoChefe: no chefão o soco da fúria tira 3x, não 10x (Carlos 23/12, equilíbrio)
-  rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
-  carlos: { dura: 10, cada: 0.32 / 1.3,   // s entre tiros: Carlos 23/12, 30% mais rápido que a pistola normal (0,32 s); era 15%
+    rapido: { menino: 1.4, bebe: 1.6 }, dura: 8, dano: 10, danoChefe: 3, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12); rapido: menino voa e cai 40% mais rápido, bebê sobe 60% mais rápido; danoChefe: no chefão o soco da fúria tira 3x, não 10x (Carlos 23/12, equilíbrio)
+  rafael: { dura: 8, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
+  carlos: { dura: 8, cada: 0.32 / 1.3,   // s entre tiros: Carlos 23/12, 30% mais rápido que a pistola normal (0,32 s); era 15%
     headshot: 0.5, fogo: { tamanho: 1.8, dura: 0.16 } },
-  lucca: { dura: 10, ritmo: 2.6 * 0.27 / 0.32, mata: 0.4, chefe: 1.15,   // ritmo: o especial no mesmo ritmo de antes (~8 tiros/s), mesmo com o laser normal mais rápido (Carlos 23/12)
+  lucca: { dura: 8, ritmo: 2.6 * 0.27 / 0.32, mata: 0.4, chefe: 1.15,   // ritmo: o especial no mesmo ritmo de antes (~8 tiros/s), mesmo com o laser normal mais rápido (Carlos 23/12)
             fogo: 2 },   // Carlos 22/12 (lucca.js): laser 2,6x mais rápido (noite: era 3x), 40% de matar com 1 tiro (Carlos 23/12; era 70%), fogo 2x maior; anda na velocidade do Carlos correndo (jogo.js); no fim a cúpula
   cor: { leo: '#ff6a1a', rafael: '#ffb347', carlos: '#ffd34a', lucca: '#ff9a2a' },
 };
@@ -82,7 +82,7 @@ function terminarEspecial() {
 function atualizarEspecial(dt) {
   const A = esp.ativo; if (!A) return;
   if (raf.morto) return terminarEspecial();
-  A.t += dt; A.g += dt * ataqueZumbi();   // Carlos 18/12: o ritmo do especial (giro, golpes, tiros) acelera nas ondas igual o ataque normal; os 10 s não mudam
+  A.t += dt; A.g += dt * ataqueZumbi();   // Carlos 18/12: o ritmo do especial (giro, golpes, tiros) acelera nas ondas igual o ataque normal; os 8 s não mudam
   elEspecial.style.setProperty('--p', Math.max(0, 1 - A.t / ESP_CFG[A.quem].dura));   // relógio: a cor some em sentido anti-horário
   if (A.quem === 'leo') { if (A.t >= ESP_CFG.leo.dura) { terminarEspecial(); comecarStrike(); } return; }   // Carlos 23/12: a finalização STRIKE (leo.js)
   if (A.quem === 'lucca') return luccaEspecial(A, dt);

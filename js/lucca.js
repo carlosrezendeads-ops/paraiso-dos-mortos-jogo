@@ -2,7 +2,7 @@
 // LASER no braço robô (ARMAS.laser, zumbis.js): não gasta munição, mata igual a pistola do Carlos e acerta de longe.
 // CHAVINHA (#btLaser): ligada = sem arma na mão ele atira o laser; desligada = soca. Toda partida começa ligada.
 // DRONE: segue o Lucca com um leve atraso e, a cada 3 s (Carlos 22/12), atira sozinho no zumbi mais perto; no especial NÃO atira.
-// ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 10 s; APERTANDO o atacar (Carlos 22/12: nada sozinho) o laser sai 3x mais rápido,
+// ESPECIAL "SOBRECARGA" (especial.js chama luccaEspecial): 8 s; APERTANDO o atacar (Carlos 22/12: nada sozinho) o laser sai 3x mais rápido,
 // laranja, 70% de chance de matar na hora (o zumbi explode em sangue), e dá pra andar atirando (1,6x mais rápido).
 // FINALIZAÇÃO (Carlos 22/12, 4 s, Lucca travado e sem levar dano): ergue o punho de ferro e uma BOLA laranja cresce pulsando no propulsor;
 // pula armando o soco, cai de joelho socando o chão; a bola vira uma CÚPULA tecnológica que cresce até 15 m (2 s, da mão), joga os zumbis 2 m e eles caem virando esqueleto, com clarão e explosão:
