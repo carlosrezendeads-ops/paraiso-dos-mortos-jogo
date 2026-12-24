@@ -14,7 +14,7 @@
 const ESP_CFG = {
   acertos: 15,   // zumbis mortos pra encher (Carlos 18/12: 15, padrão pra todos os personagens)
   vale: { gordo: 3 },   // Roberto vale 3; todos os outros (até o chefão) valem 1
-  leo: { ritmo: 1.2, vel: 1.2, corre: 1.1, resiste: 1.25,   // Carlos 21/12: na fúria soca e anda 20% mais rápido; 24/12: corre 10% mais que o Carlos e aguenta 25% mais pancada
+  leo: { ritmo: 1.2, vel: 1.2, corre: 1.1, resiste: 1.25,   // Carlos 21/12: na fúria soca e anda 20% mais rápido; 24/12: corre 10% mais que o Carlos e cansa 25% menos correndo (resiste = resistência de corrida)
     menino: { longe: 1.5, rapido: 1.3 },   // Carlos 24/12: na fúria o menino voa 50% mais longe e 30% mais rápido que antes (fora dela: PASSIVAS.leo.menino)
     rapido: { menino: 1.4, bebe: 1.6 }, dura: 10, dano: 10, danoChefe: 3, longe: { outro: 2, lento: 2, mulher: 2, magro: 2, gravida: 2.5, menino: 3, gordo: 1, bebe: 'some' } },   // x a distância do 3º soco (Carlos 18/12); rapido: menino voa e cai 40% mais rápido, bebê sobe 60% mais rápido; danoChefe: no chefão o soco da fúria tira 3x, não 10x (Carlos 23/12, equilíbrio)
   rafael: { dura: 10, volta: 0.5 / 1.2, golpeCada: 0.2, raio: 2.4, dano: 2, vel: 1.4 },   // s por volta (Carlos 21/12: giro 2x mais rápido, era 1 s; depois +20% = 0,42 s por volta, 0,05 s por pose); dano = +100%; vel = anda/corre 40% mais rápido girando
