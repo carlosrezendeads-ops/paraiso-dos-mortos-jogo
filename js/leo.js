@@ -13,6 +13,7 @@ const STRIKE = {
   pedraVel: 18, pedraArco: 2.5, raioPedra: 2.5, alcancePedra: 30,   // concreto: m/s; m que sobe a mais; m em volta de onde cai; m do alvo mais longe
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // igual à cúpula do Lucca e ao barril do Carlos
   buraco: 25,         // s do buraco no chão
+  buracoLado: 90,     // px da folha: o buraco um pouco mais pro lado, pro pé do Léo nunca ficar em cima dele (Carlos 24/12)
   // [quadro, s]; o que voa sai da mão no começo do quadro marcado com 'solta'
   zumbi: [[0, 0.2], [1, 0.25], [2, 0.2], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
   pedra: [[10, 0.25], [11, 0.3, 'arranca'], [12, 0.2], [13, 0.2], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
@@ -148,7 +149,7 @@ function desenharBuracosLeo() {
 }
 // onde o concreto estava deitado no desenho (folha: spr.buraco, px do pé do Léo até o meio dele) -> ponto do mundo
 function ondeFicaOBuraco(A) {
-  const S = FOL.strike, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [ox, oy] = S && S.spr.buraco ? S.spr.buraco : [60, -35];
+  const S = FOL.strike, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [ox0, oy] = S && S.spr.buraco ? S.spr.buraco : [78, -46], ox = ox0 + STRIKE.buracoLado;
   const dx = (A.espelho ? -ox : ox) * kz, dy = oy * kz;
   return [raf.x + (dx * EY[1] - dy * EY[0]) / det, raf.y + (EX[0] * dy - EX[1] * dx) / det];
 }
