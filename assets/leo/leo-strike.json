@@ -2,19 +2,21 @@
  "fonte": [
   "imagens/2026-12-23-sprite-leo-levanta-zumbi-v3.png",
   "imagens/2026-12-23-sprite-leo-concreto-v2.png",
-  "imagens/2026-12-23-sprite-leo-strike-solta-v1.png"
+  "imagens/2026-12-23-sprite-leo-strike-solta-v1.png",
+  "imagens/2026-12-24-sprite-leo-levanta-zumbi-costas-v1.png",
+  "imagens/2026-12-24-sprite-leo-concreto-costas-v1.png"
  ],
  "altura_parado": 272,
  "quadro": [
-  382,
-  385
+  389,
+  411
  ],
  "colunas": 10,
- "linhas": 4,
- "quadros_total": 31,
+ "linhas": 6,
+ "quadros_total": 51,
  "pe": [
   161.56458354911388,
-  318.33855799373043
+  343.91849529780563
  ],
  "linhas_direcao": [
   "baixo-direita"
@@ -22,16 +24,20 @@
  "voa": {
   "zumbi": [
    161.56458354911388,
-   318.33855799373043
+   343.91849529780563
   ],
   "pedra": [
    161.56458354911388,
-   318.33855799373043
+   343.91849529780563
   ]
  },
  "buraco": [
   78.22696346575246,
   -46.685152664029694
+ ],
+ "buracoCostas": [
+  124.94101915568648,
+  -65.3873460196918
  ],
  "colunas_quadro": [
   "pega",
@@ -64,6 +70,26 @@
   "orgulho",
   "zumbi-voando",
   "pedra-voando",
-  "buraco"
+  "buraco",
+  "costas-pega",
+  "costas-puxa",
+  "costas-empurra",
+  "costas-no-alto",
+  "costas-grita",
+  "costas-arma",
+  "costas-joga",
+  "costas-soltou",
+  "costas-acompanha",
+  "costas-acompanha-2",
+  "costas-agacha",
+  "costas-arranca",
+  "costas-no-peito",
+  "costas-empurra",
+  "costas-no-alto",
+  "costas-arma",
+  "costas-joga",
+  "costas-soltou",
+  "costas-acompanha",
+  "costas-acompanha-2"
  ]
 }

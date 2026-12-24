@@ -17,6 +17,7 @@ const STRIKE = {
   // [quadro, s]; o que voa sai da mão no começo do quadro marcado com 'solta'
   zumbi: [[0, 0.2], [1, 0.25], [2, 0.2], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
   pedra: [[10, 0.25], [11, 0.3, 'arranca'], [12, 0.2], [13, 0.2], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
+  costas: 31,   // Carlos 24/12: pra cima da tela, os mesmos passos de costas (quadros 31-50 = 0-19 + 31)
   fim: [[21, 0.15], [22, 0.25], [24, 0.15], [25, 0.35], [26, 0.3], [27, 0.35]],
   quadroZumbi: 28, quadroPedra: 29, quadroBuraco: 30,
 };
@@ -35,11 +36,11 @@ function comecarStrike() {
   for (const z of zumbis) { if (!vivoNoMapa(z) || usandoPoder(z) || !PODE_AGARRAR(z.tipo)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y) - (z.tipo === 'lento' ? 1 : 0); if (d < dm) { dm = d; alvo = z; } }   // prefere o João (é ele no desenho)
   const A = { t: 0, mao: raf.slotMao, soltou: false };
   if (alvo) {
-    // pra onde joga: das direções da metade de baixo da tela (é pra onde ele está virado no desenho), a com mais zumbi no caminho
+    // pra onde joga: das 16 direções, a com mais zumbi no caminho (Carlos 24/12: pra todo lado; empate: a de baixo da tela, que se vê melhor)
     let melhor = null;
-    for (let i = 0; i <= 10; i++) { const a = -0.35 + i * (Math.PI + 0.7) / 10, [ux, uy] = mundoDaTela(a); let n = 0;
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, [ux, uy] = mundoDaTela(a); let n = 0;
       for (const z of zumbis) { if (z === alvo || !vivoNoMapa(z)) continue; const px = z.x - raf.x, py = z.y - raf.y, ao = px * ux + py * uy; if (ao > 0 && ao < STRIKE.dist && Math.abs(px * uy - py * ux) < STRIKE.largura + 0.4) n++; }
-      const nota = n - Math.abs(a - Math.PI / 2) * 0.05; if (!melhor || nota > melhor.nota) melhor = { nota, ux, uy }; }
+      const nota = n + Math.sin(a) * 0.1; if (!melhor || nota > melhor.nota) melhor = { nota, ux, uy }; }
     Object.assign(A, { tipo: 'zumbi', z: alvo, ux: melhor.ux, uy: melhor.uy, de: [alvo.x, alvo.y], para: [raf.x + melhor.ux * 0.9, raf.y + melhor.uy * 0.9] });
     alvo.acao = null; alvo.correndo = false;
   } else {
@@ -49,8 +50,9 @@ function comecarStrike() {
     const dx = mira.x - raf.x, dy = mira.y - raf.y, d = Math.hypot(dx, dy) || 1;
     Object.assign(A, { tipo: 'pedra', mira, ux: dx / d, uy: dy / d });
   }
-  A.espelho = telaDoMundo(A.ux, A.uy)[0] < 0;   // o desenho joga pra direita da tela; pra esquerda, espelhado
-  A.passos = [...STRIKE[A.tipo], ...STRIKE.fim];
+  const [tx, ty] = telaDoMundo(A.ux, A.uy);
+  A.espelho = tx < 0; A.costas = ty < 0;   // o desenho joga pra baixo-direita (de frente) ou cima-direita (de costas); pra esquerda, espelhado
+  A.passos = [...STRIKE[A.tipo].map(([q, d, m]) => [A.costas ? q + STRIKE.costas : q, d, m]), ...STRIKE.fim];   // depois de jogar, vira pra câmera e comemora
   leoFim.ativo = A; raf.soco = null; raf.chute = null; raf.naMao = null;
   tocarSom('grito', 0.8, null, 0.8); aquecerMortes();
 }
@@ -149,7 +151,7 @@ function desenharBuracosLeo() {
 }
 // onde o concreto estava deitado no desenho (folha: spr.buraco, px do pé do Léo até o meio dele) -> ponto do mundo
 function ondeFicaOBuraco(A) {
-  const S = FOL.strike, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [ox0, oy] = S && S.spr.buraco ? S.spr.buraco : [78, -46], ox = ox0 + STRIKE.buracoLado;
+  const S = FOL.strike, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [ox0, oy] = S && S.spr.buraco ? S.spr[A.costas && S.spr.buracoCostas ? 'buracoCostas' : 'buraco'] : [78, -46], ox = ox0 + STRIKE.buracoLado;
   const dx = (A.espelho ? -ox : ox) * kz, dy = oy * kz;
   return [raf.x + (dx * EY[1] - dy * EY[0]) / det, raf.y + (EX[0] * dy - EX[1] * dx) / det];
 }
