@@ -4,7 +4,7 @@
 // NÃO TEM: arranca um pedaço de concreto do chão (fica o buraco) e arremessa no chefão (perde STRIKE.chefao); sem chefão, no zumbi mais perto do mapa.
 // Onde a pedra cai, quem estiver até STRIKE.raioPedra m também morre. Do começo ao fim ninguém atinge o Léo (jogo.js).
 // Folha leo-strike (ferramentas/recortar_strike.py), 3 linhas de 10: 0-9 levanta e joga o zumbi, 10-19 arranca e joga o concreto, 20-27 acompanha e comemora,
-// 28 o zumbi deitado voando, 29 o concreto voando. Usa raf, zumbis, ctx, telaDe, C, EX, EY, EZ, det, ZFOL, ZTIPOS.
+// 28 o zumbi deitado voando, 29 o concreto voando, 30 o buraco. Usa raf, zumbis, ctx, telaDe, C, EX, EY, EZ, det, ZFOL, ZTIPOS.
 'use strict';
 
 const STRIKE = {
@@ -17,7 +17,7 @@ const STRIKE = {
   zumbi: [[0, 0.2], [1, 0.25], [2, 0.2], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
   pedra: [[10, 0.25], [11, 0.3, 'arranca'], [12, 0.2], [13, 0.2], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
   fim: [[21, 0.15], [22, 0.25], [24, 0.15], [25, 0.35], [26, 0.3], [27, 0.35]],
-  quadroZumbi: 28, quadroPedra: 29,
+  quadroZumbi: 28, quadroPedra: 29, quadroBuraco: 30,
 };
 const leoFim = { ativo: null, voando: [], buracos: [], cacos: [], poeira: [] };
 const leoTravado = () => !!leoFim.ativo;
@@ -73,7 +73,8 @@ function atualizarStrike(dt) {
   const p = passoDoStrike(A);
   if (!p) { leoFim.ativo = null; if (A.mao != null && inv[A.mao]) porNaMao(A.mao); else { raf.naMao = null; raf.slotMao = null; } desenharMochila(); return; }
   const [, marca] = p;
-  if (marca === 'arranca' && !A.arrancou) { A.arrancou = true; const x = raf.x + A.ux * 0.8, y = raf.y + A.uy * 0.8; leoFim.buracos.push({ x, y, t: 0 }); tocarSom('explosao', 0.5, null, 1.6); tremor = Math.max(tremor, 0.5); sangrarPoeira(x, y); }
+  if (marca === 'arranca' && !A.arrancou) { A.arrancou = true; const [x, y] = ondeFicaOBuraco(A); leoFim.buracos.push({ x, y, t: 0, esp: A.espelho });   // Carlos 24/12: buraco no formato do concreto
+    tocarSom('explosao', 0.5, null, 1.6); tocarSom('chute', 0.8, null, 0.7); tremor = Math.max(tremor, 0.5); sangrarPoeira(x, y); despedacar(x, y, 18, 0.5, [0.6, 2]); }
   if (marca === 'solta' && !A.soltou) { A.soltou = true; lancar(A); }
 }
 function sangrarPoeira(x, y) { for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, v = 0.8 + Math.random() * 1.6; leoFim.poeira.push({ x, y, z: 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: 1 + Math.random() * 0.6, tam: 0.5 + Math.random() * 0.5 }); } }   // poeira cinza do concreto
@@ -111,12 +112,12 @@ function voar(V, dt) {
   } else {   // o concreto se espatifa: quem estiver em volta morre, o chefão perde 8%
     if (!V.copia) for (const o of zumbis) if (o.estado !== 'morto' && !o.porta && !o.levado && Math.hypot(o.x - V.x, o.y - V.y) <= P.raioPedra + (ZTIPOS[o.tipo].chefe ? 1.5 : 0)) jogarVirandoEsqueleto(o, V.x, V.y, P);
     tocarSom('explosao', 0.9, V, 0.8); tocarSom('chute', 1, V, 0.5); tremor = Math.max(tremor, 1); sangrarPoeira(V.x, V.y);
-    leoFim.cacos.push(...Array.from({ length: 14 }, () => { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; return { x: V.x, y: V.y, z: 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 3 + Math.random() * 4, t: 0, tam: 0.08 + Math.random() * 0.14 }; }));
+    despedacar(V.x, V.y, 24, 0.8, [1, 3.5]);
     if (!V.copia) popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' });
   }
   return true;
 }
-function atualizarCacos(dt) { const C2 = leoFim.cacos; for (let i = C2.length - 1; i >= 0; i--) { const c = C2[i]; c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vz -= 14 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) { c.vx *= 0.8; c.vy *= 0.8; } if (c.t > 2.5) C2.splice(i, 1); }
+function atualizarCacos(dt) { const C2 = leoFim.cacos; for (let i = C2.length - 1; i >= 0; i--) { const c = C2[i]; c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vz -= 14 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) { c.vx *= 0.8; c.vy *= 0.8; c.gira *= 0.8; if (c.vz < 0) c.vz = -c.vz * 0.3; } c.ang += c.gira * dt; if (c.t > 3) C2.splice(i, 1); }
   const Pz = leoFim.poeira; for (let i = Pz.length - 1; i >= 0; i--) { const p = Pz[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.z += 0.6 * dt; if (p.t > p.vida) Pz.splice(i, 1); } }
 
 // pose do Léo (jogo.js): [folha, quadro]
@@ -139,18 +140,32 @@ function desenharVoandoLeo(V) {
 }
 // no chão (jogo.js, camada do chão): o buraco de onde saiu o concreto
 function desenharBuracosLeo() {
-  const m = C.px_por_metro;
-  for (const b of leoFim.buracos) { const a = Math.min(1, (STRIKE.buraco - b.t) / 3), [x, y] = telaDe(b.x, b.y);
-    ctx.globalAlpha = a; ctx.fillStyle = '#6d675e'; ctx.beginPath(); ctx.ellipse(x, y, 0.75 * m, 0.38 * m, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#2a2622'; ctx.beginPath(); ctx.ellipse(x, y + 0.03 * m, 0.6 * m, 0.29 * m, 0, 0, 7); ctx.fill();
-    ctx.fillStyle = '#4a3a2a'; ctx.beginPath(); ctx.ellipse(x, y + 0.08 * m, 0.42 * m, 0.18 * m, 0, 0, 7); ctx.fill(); }
+  const S = FOL.strike; if (!S || !S.img || !leoFim.buracos.length) return;
+  const q = S.spr.quadro, Q = STRIKE.quadroBuraco, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [px, py] = S.spr.pe;
+  for (const b of leoFim.buracos) { const [x, y] = telaDe(b.x, b.y); ctx.globalAlpha = Math.min(1, (STRIKE.buraco - b.t) / 3);
+    ctx.save(); ctx.translate(x, y); if (b.esp) ctx.scale(-1, 1); ctx.drawImage(S.img, Q % 10 * q[0], Math.floor(Q / 10) * q[1], q[0], q[1], -px * kz, -py * kz, q[0] * kz, q[1] * kz); ctx.restore(); }
   ctx.globalAlpha = 1;
+}
+// onde o concreto estava deitado no desenho (folha: spr.buraco, px do pé do Léo até o meio dele) -> ponto do mundo
+function ondeFicaOBuraco(A) {
+  const S = FOL.strike, kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado, [ox, oy] = S && S.spr.buraco ? S.spr.buraco : [60, -35];
+  const dx = (A.espelho ? -ox : ox) * kz, dy = oy * kz;
+  return [raf.x + (dx * EY[1] - dy * EY[0]) / det, raf.y + (EX[0] * dy - EX[1] * dx) / det];
+}
+// pedacinhos de concreto se despedaçando: cada um com um formato torto, girando, quicando e parando no chão
+const CINZAS = ['#9a958c', '#86817a', '#aaa59b', '#77726b'];
+function despedacar(x, y, n, z, [v0, v1]) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = v0 + Math.random() * (v1 - v0), lados = 4 + Math.floor(Math.random() * 3), tam = 0.06 + Math.random() * (i < 4 ? 0.22 : 0.12);
+    leoFim.cacos.push({ x: x + Math.cos(a) * 0.4, y: y + Math.sin(a) * 0.4, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 2.5 + Math.random() * 4.5, t: 0, tam, ang: Math.random() * 6.283, gira: (Math.random() - 0.5) * 14,
+      forma: Array.from({ length: lados }, (_, k) => [k / lados * 6.283 + Math.random() * 0.6, 0.6 + Math.random() * 0.4]), cor: CINZAS[i % CINZAS.length] }); }
 }
 function desenharCacosLeo() {
   const m = C.px_por_metro;
-  if (leoFim.poeira.length) { const B = bola('POEIRA_LEO', [[0, 'rgba(170,160,145,.55)'], [0.6, 'rgba(150,140,125,.25)'], [1, 'rgba(140,130,115,0)']]);   // imagem pronta (carlos.js bola)
-    for (const p of leoFim.poeira) { const [x, y] = telaDe(p.x, p.y, p.z), u = p.t / p.vida, r = p.tam * m * (0.6 + u); ctx.globalAlpha = 1 - u; ctx.drawImage(B, x - r, y - r, r * 2, r * 2); } ctx.globalAlpha = 1; }
-  if (!leoFim.cacos.length) return; ctx.fillStyle = '#8a857c';
-  for (const c of leoFim.cacos) { const [x, y] = telaDe(c.x, c.y, c.z), r = c.tam * m; ctx.globalAlpha = Math.min(1, (2.5 - c.t) * 2); ctx.fillRect(x - r / 2, y - r / 2, r, r * 0.8); }
+  if (leoFim.poeira.length) { const B = bola('POEIRA_LEO', [[0, 'rgba(170,160,145,.3)'], [0.6, 'rgba(150,140,125,.12)'], [1, 'rgba(140,130,115,0)']]);   // imagem pronta (carlos.js bola)
+    for (const p of leoFim.poeira) { const [x, y] = telaDe(p.x, p.y, p.z), u = p.t / p.vida, r = p.tam * m * (0.6 + u); ctx.globalAlpha = (1 - u) * 0.8; ctx.drawImage(B, x - r, y - r, r * 2, r * 2); } ctx.globalAlpha = 1; }
+  if (!leoFim.cacos.length) return;
+  ctx.strokeStyle = '#3a3632'; ctx.lineWidth = Math.max(1, m * 0.012);
+  for (const c of leoFim.cacos) { const [x, y] = telaDe(c.x, c.y, c.z), r = c.tam * m; ctx.globalAlpha = Math.min(1, (3 - c.t) * 2); ctx.fillStyle = c.cor;
+    ctx.beginPath(); c.forma.forEach(([a, d], k) => { const px = x + Math.cos(a + c.ang) * r * d, py = y + Math.sin(a + c.ang) * r * d * 0.75; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   ctx.globalAlpha = 1;
 }

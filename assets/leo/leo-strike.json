@@ -10,8 +10,8 @@
   385
  ],
  "colunas": 10,
- "linhas": 3,
- "quadros_total": 30,
+ "linhas": 4,
+ "quadros_total": 31,
  "pe": [
   161.56458354911388,
   318.33855799373043
@@ -29,6 +29,10 @@
    318.33855799373043
   ]
  },
+ "buraco": [
+  78.22696346575246,
+  -46.685152664029694
+ ],
  "colunas_quadro": [
   "pega",
   "puxa",
@@ -59,6 +63,7 @@
   "comemora-3",
   "orgulho",
   "zumbi-voando",
-  "pedra-voando"
+  "pedra-voando",
+  "buraco"
  ]
 }
