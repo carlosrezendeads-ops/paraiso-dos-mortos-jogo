@@ -257,6 +257,7 @@ function receberMundo(r) {
     baus.push({ id: r.id, x: r.x, y: r.y, bau: true, aberto: false, aereo: true, escala: CEU.escala, quadradinhos: CEU.quadradinhos, queda: CEU.altura, itens: r.itens });
   } else if (r.t === 'k') kits.push({ id: r.id, x: r.x, y: r.y, t: 0, kit: true });   // caiu caixinha de remédio
   else if (r.t === 'kp') { const i = kits.findIndex(k => k.id === r.id); if (i >= 0) kits.splice(i, 1); }
+  else if (r.t === 'pv') deixarPoca(r.x, r.y, false);   // poça de veneno do Roberto (poderes.js)
   else if (r.t === 'pc') itensChao.push({ id: r.id, x: r.x, y: r.y, tipo: r.tipo, t: 0, nome: r.nome, pacote: r.pacote, solto: !!r.nome });   // caiu Insta Kill / Nuke / Double Points, ou um item que alguém soltou da mochila
   else if (r.t === 'pp') {   // um amigo pegou: vale pra mim também
     const i = itensChao.findIndex(it => it.id === r.id); if (i >= 0) itensChao.splice(i, 1);

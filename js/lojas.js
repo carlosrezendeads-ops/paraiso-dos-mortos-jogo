@@ -36,7 +36,19 @@ const meioPorta = l => portaNoY(l) ? l.porta.x : l.porta.y;
 const pontoDaPorta = (l, fora, ao = 0) => { const a = planoPorta(l) + ladoPorta(l) * fora, b = meioPorta(l) + ao; return portaNoY(l) ? [b, a] : [a, b]; };
 // o ponto p visto da porta: [quanto está pra fora da fachada, quanto está ao longo dela a partir do meio do vão]
 const relPorta = (l, p) => { const [u, v] = portaNoY(l) ? [p.y, p.x] : [p.x, p.y]; return [(u - planoPorta(l)) * ladoPorta(l), v - meioPorta(l)]; };
+// Carlos 24/12: na frente de toda porta fica um corredor livre (o entulho da rua lateral encostava na porta da Cacau Show e o zumbi, mais largo, não passava)
+function abrirFrenteDaPorta(l) {
+  const a = meioPorta(l) - l.porta.largura / 2, b = meioPorta(l) + l.porta.largura / 2, p0 = planoPorta(l) - ladoPorta(l) * LOJA.porta, p1 = planoPorta(l) + ladoPorta(l) * (LOJA.porta + 0.4);   // do lado de dentro até um pouco depois do ponto de fora
+  const [c0, c1] = [Math.min(p0, p1), Math.max(p0, p1)], corte = portaNoY(l) ? [a, b, c0, c1] : [c0, c1, a, b];
+  for (let i = solidos.length - 1; i >= 0; i--) {
+    const s = solidos[i], c = s.caixa; if (!c || c[0] >= corte[1] || c[1] <= corte[0] || c[2] >= corte[3] || c[3] <= corte[2]) continue;
+    const pedacos = [[c[0], corte[0], c[2], c[3]], [corte[1], c[1], c[2], c[3]], [Math.max(c[0], corte[0]), Math.min(c[1], corte[1]), c[2], corte[2]], [Math.max(c[0], corte[0]), Math.min(c[1], corte[1]), corte[3], c[3]]]
+      .filter(q => q[1] - q[0] > 0.01 && q[3] - q[2] > 0.01);
+    solidos.splice(i, 1, ...pedacos.map(q => ({ ...s, caixa: q })));   // a caixa menos o corredor
+  }
+}
 function solidosDasLojas() {   // 4 paredes (a da fachada com o vão da porta) + móveis
+  for (const l of LOJAS) abrirFrenteDaPorta(l);   // antes das paredes da loja (que ficam inteiras)
   for (const l of LOJAS) {
     const [x0, x1, y0, y1] = l.caixa, p = LOJA.parede, a = meioPorta(l) - l.porta.largura / 2, b = meioPorta(l) + l.porta.largura / 2;
     const paredes = { oeste: [x0, x0 + p, y0, y1], leste: [x1 - p, x1, y0, y1], norte: [x0, x1, y0, y0 + p], sul: [x0, x1, y1 - p, y1] };

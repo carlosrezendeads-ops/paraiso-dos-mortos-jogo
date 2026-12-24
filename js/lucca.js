@@ -57,7 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
-  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
+  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -179,7 +179,7 @@ function luccaEspecial(A, dt) {
   clarao = TIRO.clarao; const [bx, by, bz] = bocaDaArma(L);
   luccaRaio(bx, by, bz, z, true, false, z ? () => {   // quando a barra chega: golpe; se morreu, vira sangue
     if (z.estado === 'morto') return; const f0 = figuraZumbi(z);
-    golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: z.tipo === 'gordo' || ehChefe(z) ? 0 : K.mata, critico: 'CRÍTICO!' });   // Carlos 23/12: 40% de matar com 1 tiro (o Roberto e o chefão não: Carlos 23/12, equilíbrio)
+    golpearZumbis(0, 0, z, { ...L, doEspecial: true, headshot: z.tipo === 'gordo' || ehChefe(z) ? 0 : K.mata, critico: 'CRÍTICO!', danoChefe: L.danoChefe * K.chefe });   // chefe: Carlos 24/12, +15% no chefão   // Carlos 23/12: 40% de matar com 1 tiro (o Roberto e o chefão não: Carlos 23/12, equilíbrio)
     if (z.estado === 'morto') explodirEmSangue(z, f0, 0);
   } : null);
   contarTiro(L); somLaserEspecial(); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro * (passiva().barulho || 1));

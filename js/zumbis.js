@@ -29,7 +29,7 @@ const ZTIPOS = {
   bebe: { golpes: { soco: 1, cano: 1, pistola: 3 }, ataque: 2, chutar: true, raio: 0.2, voz: 1.6, morre: 'zumbi-bebe-morrendo', vel: 0.977 * 2, passo: 0.16, anda: 'zumbi-bebe-correndo', bate: 'zumbi-bebe-batendo' },
   // o chefão da onda 10 (chefao.js): folha com figura de 300 px desenhada 'escala' vezes maior = 2x o Magrelo (Carlos 22/12 noite: +10%)
   // Carlos 22/12: chefão com 10x mais vida (10 -> 100) e 60% mais rápido (vel 0,805 -> 1,288)
-  chefao: { vida: 300,   // Carlos 23/12: o triplo (era 100 = 100 vezes a vida do personagem)
+  chefao: { vida: 195,   // Carlos 24/12: 35% a menos (era 300; 23/12 tinha triplicado os 100)
     chefe: true, escala: 1.95 * 1.1, raio: 0.85, raioParede: 0.6, colado: 0.95, tempoMorre: 2, voz: 0.6, morre: 'chefao-morrendo', anda: 'chefao-andando', corre: 'chefao-correndo', soco: 'chefao-soco', mordida: 'chefao-mordida', garra: 'chefao-garra', cuspe: 'chefao-cuspe', invocando: 'chefao-invocando', cotovelada: 'chefao-cotovelada', vel: 0.805 * 1.6 * 1.5, passo: 0.5, passoCorre: 0.7 },   // Carlos 22/12 (noite): +50% de novo
   // DO CHÃO (Carlos 21/12, chao.js): meio esqueleto que corre 50% mais que João e Maria; o de meio corpo se arrasta na velocidade deles.
   // Só correm/arrastam: bater e apanhar usam a mesma folha; saiConcreto/saiTerra = saindo do buraco (1 linha, 10 quadros); morrendo: 1 linha, 10 quadros
@@ -76,7 +76,8 @@ const ZCFG = {
   devagar: 0.6,         // direcional empurrado menos que isso = andando devagar, sem barulho
   tempoBate: 1.1,       // s de um ataque (ergue, avança, agarra, morde, volta)
   esperaBate: 0,        // s a mais entre um ataque e outro (o preparo de 0,5 s já separa)
-  preparo: 0.5,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12)
+  derrubado: { golpes: 2, chao: 2, levanta: 1.3 },   // Carlos 24/12: atingido por um zumbi que voa de um golpe: leva 2 golpes, fica 'chao' s deitado e levanta devagar ('levanta' s)
+  preparo: 0.2,         // s parado de braços estendidos na frente do Rafael antes de atacar (Carlos 07/12: 0,5; 24/12: chegou, ataca mais rápido)
   tempoApanha: 0.45,    // s da reação ao golpe (Carlos 05/12: um pouco menos tempo na pose)
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
   chegada: { longe: 3,   // Carlos 19/12: nascem mais perto da cerca (eram 6 m)
@@ -133,8 +134,8 @@ function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual �
 const ZUMBIS_MAPA = [   // Carlos 23/12: 4 dormindo, 2 em pé e 2 deitados, espalhados (eram 2)
   [-6.5, 13.5, 'lento', 0, false],          // João deitado, perto do início
   [-3.5, -6.0, 'mulher', 1, false, true],   // Maria em pé, perto do início
-  [-12.0, 33.0, 'mulher', 2, true],         // Maria deitada, mais pro sul da avenida
-  [-6.0, -21.0, 'mulher', 3, false, true],  // Maria em pé, mais pro norte da avenida (só a Maria tem o desenho de dormir em pé)
+  [-12.0, 33.0, 'lento', 2, true],          // João deitado, mais pro sul da avenida (Carlos 24/12: era a Maria, que não tem o desenho de dormir deitada: só aparecia o "!")
+  [-6.0, -21.0, 'mulher', 3, false, true],  // Maria em pé, mais pro norte da avenida (só a Maria tem o desenho de dormir em pé; deitado, só o João: folhaPronta confere)
 ];
 const ZFOL = {};   // nome da folha -> {spr, img}
 const zumbis = [];
@@ -145,7 +146,7 @@ function criarZumbis() {
 // folhas que baixam depois do JOGAR (todo tipo fora o lento, e quem dorme em pé): esses zumbis só entram quando o desenho chega
 const ZACOES = ['anda', 'corre', 'incha', 'cai', 'pare', 'soco', 'mordida', 'garra', 'cuspe', 'invocando', 'cotovelada', 'levanta', 'bate', 'apanha', 'baleado', 'parado', 'morre', 'esqueleto', 'arranca', 'saiConcreto', 'saiTerra'];
 const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] && ZFOL[ZTIPOS[t][a]].img);
-const folhaPronta = ([, , tipo, , , emPe]) => tipoPronto(tipo) && (!emPe || !!(ZFOL[ZTIPOS[tipo].emPe] && ZFOL[ZTIPOS[tipo].emPe].img));
+const folhaPronta = ([, , tipo, , , emPe]) => { const n = emPe ? ZTIPOS[tipo].emPe : ZTIPOS[tipo].levanta; return tipoPronto(tipo) && !!(n && ZFOL[n] && ZFOL[n].img); };   // sem o desenho de dormir (em pé ou deitado), não entra: ficaria invisível
 async function carregarZumbisDepois() {
   carregarCabeca(); carregarAcido(); carregarRosto(); carregarChao();
   const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
@@ -329,7 +330,7 @@ function zumbiNaPassagem(z, dt, d) {
 }
 
 function atualizarZumbis(dt) {
-  atualizarTabuas(dt); atualizarCabecas(dt); atualizarAcidos(dt); atualizarKits(dt);
+  atualizarTabuas(dt); atualizarCabecas(dt); atualizarAcidos(dt); atualizarKits(dt); atualizarPocas(dt);
   if (ehConvidado()) return atualizarEspelhos(dt);   // multiplayer: no convidado os zumbis vêm do anfitrião (juntos.js)
   for (const z of zumbis) comAlvo(z, () => atualizarUm(z, dt));   // multiplayer: cada zumbi persegue o jogador mais perto (juntos.js)
   // um não entra no outro
@@ -367,12 +368,13 @@ function atualizarUm(z, dt) {
       if (z.acao.sobe && !z.acao.some) derrubarNoCaminho(z, dur);   // voando (soco do Léo): leva junto quem estiver no caminho
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
-        z.acao.noAr = z.acao.morteDepois && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min(q - 1, Math.floor((u - 0.5) * 2 * q));
+        z.acao.noAr = (z.acao.morteDepois || z.acao.derruba) && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min((z.acao.derruba ? 5 : q) - 1, Math.floor((u - 0.5) * 2 * (z.acao.derruba ? 5 : q)));   // derruba: chega deitado (Carlos 24/12)
       }
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some, viraEsq = z.acao.viraEsq; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; if (viraEsq) morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); else (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0);   // viraEsq: cúpula do Lucca, cai já virando esqueleto
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some, viraEsq = z.acao.viraEsq; if (z.acao.derruba && !morre) z.chao = { t: 0 }; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; if (viraEsq) morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); else (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0);   // viraEsq: cúpula do Lucca, cai já virando esqueleto
           if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
       return;
     }
+    if (z.chao) { atualizarDerrubado(z, dt); return; }   // derrubado por um zumbi que voou: fica no chão e levanta
     if (raf.morto) {   // Rafael morreu: quem está em cima dele recua uns passos (pra não tampar o corpo) e para
       z.encarando = false; z.quadro = 0;
       if (!z.porta && d < ZCFG.recuaDoCorpo && d > 1e-6) {
@@ -432,6 +434,13 @@ function zumbiMaisPerto(r) {
 // Carlos 18/12: zumbi voando com o soco do Léo (3º soco ou fúria) bate em quem estiver no caminho e leva junto: o outro voa na mesma direção
 // e cai no MESMO lugar onde o primeiro vai cair (fim). Na fúria o atingido morre; no 3º soco normal leva o dano de um soco.
 // Bateu no Roberto: para e cai ali (o Roberto não voa). Se quem voa é o Roberto, derruba qualquer um, até outro Roberto.
+// DERRUBADO (Carlos 24/12): a pose de cair (a de morrer) parada no último quadro por ZCFG.derrubado.chao s, depois ela de trás pra frente = levantando devagar
+const folhaDoChao = T => { const n = T.cai || ((T.quadrosMorte || 5) <= 6 && T.morre); return n && ZFOL[n] && ZFOL[n].img ? n : null; };   // os do chão (morte de 10 quadros) não deitam
+function atualizarDerrubado(z, dt) {
+  const C = ZCFG.derrubado, q = 5, t = z.chao.t += dt; z.encarando = false; z.pronto = 0;
+  z.quadro = t < C.chao ? q - 1 : Math.max(0, q - 1 - Math.floor((t - C.chao) / C.levanta * q));
+  if (t >= C.chao + C.levanta) { z.chao = null; z.quadro = 0; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }
+}
 function derrubarNoCaminho(z, dur) {
   const A = z.acao, rz = ZTIPOS[z.tipo].raio || ZCFG.raio;
   if (!A.fim) { const D = ZCFG.empurrao * (A.empurra || 1) * Math.max(0, 1 - A.t / dur); A.fim = [z.x - A.nx * D, z.y - A.ny * D]; }
@@ -443,9 +452,9 @@ function derrubarNoCaminho(z, dur) {
       A.t = Math.max(A.t, dur - 0.15); A.empurra = 0; A.fim = [z.x, z.y]; tocarSom('soco', 0.8, o, 0.7); tremor = Math.max(tremor, 0.15); return;
     }
     const T = ZTIPOS[o.tipo], resto = Math.max(0.35, dur - A.t);
-    if (!furia()) o.dano += 1 / Math.max(1, Math.ceil(T.golpes.soco / 2));   // fora da fúria: um soco forte
+    if (!furia()) o.dano += ZCFG.derrubado.golpes / T.golpes.soco;   // fora da fúria: vale 2 golpes (Carlos 24/12)
     const morre = furia() || o.dano > 0.999; if (morre) { o.dano = 0.999; creditarMorte(o); }
-    o.acao = { tipo: 'apanha', empurra: D / ZCFG.empurrao, dura: resto / ZCFG.tempoApanha, sobe: (A.sobe || 0.8) * 0.75, t: 0, nx: A.nx, ny: A.ny, fim: A.fim, morteDepois: morre, limpo: morre && !!T.poder };
+    o.acao = { tipo: 'apanha', empurra: D / ZCFG.empurrao, dura: resto / ZCFG.tempoApanha, sobe: (A.sobe || 0.8) * 0.75, t: 0, nx: A.nx, ny: A.ny, fim: A.fim, morteDepois: morre, limpo: morre && !!T.poder, derruba: !morre && !!folhaDoChao(T) };
     o.quadro = 0; o.estado = o.estado === 'acordando' || o.estado === 'dormindo' ? 'cacando' : o.estado;
     pagarGolpe(o, 0); sangrar(o.x, o.y, -A.nx, -A.ny, furia()); tocarSom('soco', 0.7, o, 0.85); tocarSom(morre ? 'zmorte' : 'zdor', 0.5, o);
   }
@@ -485,10 +494,11 @@ function golpearUm(fx, fy, mirado, arma) {
   }
   const L3 = PASSIVAS.leo.combo;   // Carlos 18/12: o giro do Rafael joga o zumbi longe igual o 3º soco do Léo (e quem estiver no caminho voa junto: derrubarNoCaminho)
   const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : arma.voa3 && !ZTIPOS[alvo.tipo].chefe ? { empurra: L3.recuo / ZCFG.empurrao, dura: L3.dura, sobe: L3.sobe, limpo: !!ZTIPOS[alvo.tipo].poder } : null;
-  if (voa && alvo.tipo === 'menino') { voa.dura /= ESP_CFG.leo.rapido.menino; voa.rapido = ESP_CFG.leo.rapido.menino; }   // Carlos 18/12: o menino (mais leve) voa e cai 40% mais rápido, no 3º soco e na fúria
+  const MN = alvo.tipo === 'menino' && CB ? (furia() ? ESP_CFG.leo.menino : passiva().menino) : null;   // Carlos 24/12: o soco do Léo joga o menino mais longe e mais rápido (na fúria, mais ainda)
+  if (voa && alvo.tipo === 'menino') { const r = ESP_CFG.leo.rapido.menino * (MN ? MN.rapido : 1); voa.dura /= r; voa.rapido = r; }   // Carlos 18/12: o menino (mais leve) voa e cai 40% mais rápido, no 3º soco e na fúria
   if (voa && furia()) {   // FÚRIA do Léo (Carlos 18/12): voa mais longe que o 3º soco, por tipo (especial.js ESP_CFG.leo.longe); o bebê sobe e some
     const k = ESP_CFG.leo.longe[alvo.tipo] ?? ESP_CFG.leo.longe.outro;
-    if (k === 'some') Object.assign(voa, { empurra: voa.empurra * 0.3, sobe: 3.2, dura: 1.1, some: true }); else voa.empurra *= k;
+    if (k === 'some') Object.assign(voa, { empurra: voa.empurra * 0.3, sobe: 3.2, dura: 1.1, some: true }); else voa.empurra *= k * (MN ? MN.longe : 1);
     if (k === 'some') voa.dura /= ESP_CFG.leo.rapido.bebe;   // o bebê sobe bem mais rápido
     voa.limpo = !!ZTIPOS[alvo.tipo].poder;   // Roberto e Magrelo: voam e caem mortos, sem explodir / jogar a cabeça
   }
@@ -518,14 +528,15 @@ function golpearUm(fx, fy, mirado, arma) {
   }
   if (ehChefe(alvo)) { freiarChefe(alvo, (arma.danoChefe || 0) * (arma.mult || 1) * R.forca * (critico ? arma.vezes || 3 : 1)); alvo.brilho = CHEFE.brilho; alvo.ladoBrilho = Math.random() - 0.5; return true; }   // não recua nem para: só brilha vermelho
   if (alvo.estado === 'arrancando') alvo.t = 0;   // apanhou: recomeça a puxar a tábua
-  alvo.acao = { tipo: 'apanha', empurra: arma.nome === 'soco' ? passiva().recuoSoco : 1, ...voa, ...recuo1m(arma), tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
+  if (alvo.chao && !voa) return true;   // derrubado: apanha deitado (não levanta pra fazer a pose)
+  alvo.acao = { tipo: 'apanha', empurra: (arma.nome === 'soco' ? passiva().recuoSoco : 1) * (MN && !voa ? MN.longe : 1), ...(MN && !voa ? { dura: 1 / MN.rapido } : {}), ...voa, ...recuo1m(arma), tiro: arma.tiro, t: 0, nx: nx / d, ny: ny / d };   // tiro: pose própria de levar bala alvo.quadro = 0; alvo.pronto = 0; alvo.ultimo = [raf.x, raf.y];
   return true;
 }
 
 // Carlos 18/12: cada tiro da rajada do Carlos empurra o zumbi 1 m certinho (igual a metralhadora), rápido
 const recuo1m = arma => arma.recuo1m ? { empurra: arma.recuo1m / ZCFG.empurrao, dura: TORRE.recuoDura / ZCFG.tempoApanha, exato: true } : {};
 // distância mínima entre o Rafael e o zumbi: de pé chega colado; deitado/levantando ocupa mais espaço
-const deitado = z => !z.emPe && (z.estado === 'dormindo' || z.estado === 'acordando');
+const deitado = z => !!z.chao || !z.emPe && (z.estado === 'dormindo' || z.estado === 'acordando');
 const distMinima = z => deitado(z) ? CFG.raio + ZCFG.raio : ZTIPOS[z.tipo].colado || ZCFG.colado;
 const distGolpe = z => Math.max(distMinima(z), armaNaMao().perto);   // até onde ele chega pra bater
 // o Rafael não atravessa zumbi (nem deitado)
@@ -568,7 +579,7 @@ function figuraZumbi(z) {
   if (z.estado === 'saindo') { const S = ZFOL[T[z.sai]]; return S && S.img ? { spr: S.spr, img: S.img, quadro: z.quadro, escala: (T.escala || 1) * (S.spr.escala || 1), linha: 0, espelhar: false, x: z.x, y: z.y } : null; }   // saindo do buraco (chao.js)
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
   if (z.estado === 'morto' && T.parto && z.quadroParto !== undefined) { const P = ZFOL[T.pare]; return { spr: P.spr, img: P.img, quadro: z.pariu ? 4 : z.quadroParto, escala: (T.escala || 1) * (P.spr.escala || 1), linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, ...resto }; }   // grávida: barriga rasgando
-  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.acao ? (z.acao.noAr ? T.morre : z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
+  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.chao && !z.acao ? folhaDoChao(T) || T.anda : z.acao ? (z.acao.noAr ? (z.acao.derruba ? folhaDoChao(T) : T.morre) : z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
   const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
   return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, sobe: z.alto || 0, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)

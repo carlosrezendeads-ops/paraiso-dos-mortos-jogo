@@ -9,7 +9,7 @@ const POD = {
   // raiva = s gritando antes de correr; tempo = s até explodir; encosta = m: Roberto que entra correndo (onda 9) estoura nisso; perto = m: chegou nisso, para; incha = s inchando; raio = m que a explosão pega
   // Rafael anda 3,2 e corre 5,8 m/s: correndo escapa, andando não
   explode: { raiva: 0.8, tempo: 5, encosta: 0.8, vel: 4.3, passo: 0.55, perto: 1.2, incha: 0.7, raio: 3.5, tira: 0.5, gas: 45 },
-  cabeca: { mira: 1.0, solta: 1.4, fim: 1.8, vel: 8, alcance: 10, acerta: 0.5, tira: 0.4, altura: 0.6, some: 8 },   // s: para de mirar / joga / cai morto; m/s; m; m; parte; m; s no chão
+  cabeca: { mira: 1.0, solta: 1.4, fim: 1.8, vel: 8, alcance: 10, acerta: 0.5, tira: 0.4, altura: 0.6, some: 8, tonto: 3 },   // tonto = s atordoado (Carlos 24/12)   // s: para de mirar / joga / cai morto; m/s; m; m; parte; m; s no chão
 };
 const cabecas = [];        // voando ou caídas
 let imgCabeca = null, tremor = 0;
@@ -77,6 +77,7 @@ function jogarVirandoEsqueleto(z, cx, cy, P) {
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
   if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
+  if (z.chao) { t = Math.max(t, ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre); z.chao = null; }   // derrubado (zumbis.js): já está deitado, não levanta pra cair de novo
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
 function atualizarPoder(z, dt) {
@@ -120,7 +121,7 @@ function explodir(z, d, exceto) {   // exceto: multiplayer, quem já levou a exp
     const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * P.raio;
     fumacas.push({ x: z.x + Math.cos(a) * r * 0.25, y: z.y + Math.sin(a) * r * 0.25, vx: Math.cos(a) * r * 1.6, vy: Math.sin(a) * r * 1.6, z: 0.2 + Math.random(), r: 0.5 + Math.random() * 0.5, t: 0, sobe: 0.3, forca: 1.7 });
   }
-  tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15));
+  tocarSom('explosao', 1, z); tremor = Math.max(tremor, Math.max(0, 1 - d / 15)); deixarPoca(z.x, z.y, true);
   morrerZumbi(z); z.porta = null; quebrarMurosPerto(z.x, z.y, P.raio); baterNasTorresPerto(z.x, z.y, P.raio);   // explosão = 5 golpes na barricada (barricada.js) e na metralhadora (metralhadora.js)
   for (const o of [...zumbis]) {   // Carlos 13/12: a explosão mata quem está em volta, como a granada; outro Roberto não morre: explode em cadeia
     if (o === z || o.estado === 'morto') continue;
@@ -131,6 +132,28 @@ function explodir(z, d, exceto) {   // exceto: multiplayer, quem já levou a exp
   }
   if (d <= P.raio && !z.semDano) rafaelApanha(z, P.tira, true);
   if (!z.semDano) explosaoNosAmigos(z, P.raio, P.tira, exceto);   // multiplayer: os amigos perto também (juntos.js)
+}
+
+// POÇA DE VENENO (Carlos 24/12): onde o Roberto explode fica uma poça de ácido nos restos dele por POCA.dura s; o personagem que pisa nela fica infectado
+const POCA = { dura: 30, raio: 1.1, tam: 1.35, surge: 0.4, some: 2, bolhas: 1.5 };   // s; m de quem pisa; x o tamanho da poça do ácido do chefão; s aparecendo/sumindo; bolhas de veneno por s
+const pocas = [];
+function deixarPoca(x, y, avisa) { if (pocas.some(p => p.t < 2 && Math.hypot(p.x - x, p.y - y) < 0.6)) return;   // multiplayer: a mesma explosão vinda de dois aparelhos
+  pocas.push({ x, y, t: 0 }); if (avisa) avisarMundo({ t: 'pv', x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); }   // multiplayer: os amigos veem e pisam também (juntos.js)
+function atualizarPocas(dt) {
+  for (let i = pocas.length - 1; i >= 0; i--) {
+    const p = pocas[i]; p.t += dt; if (p.t > POCA.dura) { pocas.splice(i, 1); continue; }
+    if (!raf.morto && p.t > POCA.surge && Math.hypot(raf.x - p.x, raf.y - p.y) < POCA.raio && !leoTravado() && !luccaTravado() && !carlosTravado()) envenenar();
+    if (Math.random() < dt * POCA.bolhas) fumacas.push({ x: p.x + (Math.random() - 0.5) * 1.2, y: p.y + (Math.random() - 0.5) * 0.8, vx: 0, vy: 0, z: 0.05, r: 0.18 + Math.random() * 0.15, t: 0, sobe: 0.35, forca: 0.5 });
+  }
+}
+function desenharPocas() {   // no chão, embaixo de tudo (jogo.js): o quadro da poça do ácido do chefão (chefao.js), maior
+  if (!ACIDO || !pocas.length) return;
+  const [w, h] = ACIDO.spr.quadro, k = 1.9 * 1.15 * ACIDO_TAM * POCA.tam * -EZ[1] / h;
+  for (const p of pocas) {
+    const [x, y] = telaDe(p.x, p.y, 0); ctx.globalAlpha = Math.min(1, p.t / POCA.surge, (POCA.dura - p.t) / POCA.some);
+    const e = k * (0.6 + 0.4 * Math.min(1, p.t / POCA.surge)); ctx.drawImage(ACIDO.img, 5 * w, 0, w, h, x - w * e / 2, y - h * e / 2, w * e, h * e);
+  }
+  ctx.globalAlpha = 1;
 }
 
 const dentroDeSolido = (x, y) => solidos.some(s => s.caixa ? x > s.caixa[0] && x < s.caixa[1] && y > s.caixa[2] && y < s.caixa[3] : Math.hypot(x - s.ponto[0], y - s.ponto[1]) < s.ponto[2]);
@@ -148,7 +171,7 @@ function atualizarCabecas(dt) {
     const e = P.vel * dt; c.x += c.ux * e; c.y += c.uy * e; c.foi += e; c.ang += c.lado * 11 * dt;
     c.z = 0.2 + 1.1 * (1 - (c.foi / P.alcance) ** 2);
     const bateu = dentroDeSolido(c.x, c.y); if (!bateu) c.livre = true;   // jogada lá de fora da cerca: só bate em algo depois de entrar
-    if (!raf.morto && Math.hypot(raf.x - c.x, raf.y - c.y) < P.acerta) { c.parou = true; tocarSom('soco', 1); rafaelApanha({ x: c.x - c.ux, y: c.y - c.uy }, P.tira); }
+    if (!raf.morto && Math.hypot(raf.x - c.x, raf.y - c.y) < P.acerta) { c.parou = true; tocarSom('soco', 1); rafaelApanha({ x: c.x - c.ux, y: c.y - c.uy }, P.tira); atordoar(P.tonto); }   // Carlos 24/12: além de infectar, deixa tonto
     else if (c.foi >= P.alcance || (bateu && c.livre)) { c.parou = true; sangrar(c.x, c.y, c.ux, c.uy); }
   }
 }

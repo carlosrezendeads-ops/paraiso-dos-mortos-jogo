@@ -8,21 +8,22 @@
 'use strict';
 
 const STRIKE = {
-  alcance: 10, puxa: 0.3,          // m: o zumbi mais longe que ele agarra; s puxando até a frente dele
+  alcance: 10, puxa: 0.2,   // Carlos 24/12: pega mais rápido (era 0,3)          // m: o zumbi mais longe que ele agarra; s puxando até a frente dele
   dist: 12, vel: 16, largura: 1.2, mao: 2.3, arco: 1.2,   // zumbi: m de voo; m/s; m do caminho pra cada lado; m da mão (acima da cabeça); m que sobe a mais
   pedraVel: 18, pedraArco: 2.5, raioPedra: 2.5, alcancePedra: 30,   // concreto: m/s; m que sobe a mais; m em volta de onde cai; m do alvo mais longe
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // igual à cúpula do Lucca e ao barril do Carlos
   buraco: 25,         // s do buraco no chão
   buracoLado: 90,     // px da folha: o buraco um pouco mais pro lado, pro pé do Léo nunca ficar em cima dele (Carlos 24/12)
   // [quadro, s]; o que voa sai da mão no começo do quadro marcado com 'solta'
-  zumbi: [[0, 0.2], [1, 0.25], [2, 0.2], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
-  pedra: [[10, 0.25], [11, 0.3, 'arranca'], [12, 0.2], [13, 0.2], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
+  // Carlos 24/12: pegar e levantar mais rápido (os 4 primeiros quadros 30% mais curtos)
+  zumbi: [[0, 0.14], [1, 0.17], [2, 0.14], [3, 0.17], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
+  pedra: [[10, 0.17], [11, 0.21, 'arranca'], [12, 0.14], [13, 0.14], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
   costas: 31,   // Carlos 24/12: pra cima da tela, os mesmos passos de costas (quadros 31-50 = 0-19 + 31)
   fim: [[21, 0.15], [22, 0.25], [24, 0.15], [25, 0.35], [26, 0.3], [27, 0.35]],
   quadroZumbi: 28, quadroPedra: 29, quadroBuraco: 30,
 };
 const leoFim = { ativo: null, voando: [], buracos: [], cacos: [], poeira: [] };
-const leoTravado = () => !!leoFim.ativo;
+const leoTravado = () => !!leoFim.ativo || !!(typeof leoVoa !== 'undefined' && leoVoa.ativo);   // na finalização e no ar da voadora: não anda, não ataca, não leva dano
 const PODE_AGARRAR = t => !['gordo', 'bebe', 'arrasta'].includes(t) && !ZTIPOS[t].chefe;
 const vivoNoMapa = z => z.estado !== 'morto' && !z.porta && !z.levado && z.estado !== 'saindo' && z.estado !== 'dormindo';
 
@@ -171,4 +172,79 @@ function desenharCacosLeo() {
   for (const c of leoFim.cacos) { const [x, y] = telaDe(c.x, c.y, c.z), r = c.tam * m; ctx.globalAlpha = Math.min(1, (3 - c.t) * 2); ctx.fillStyle = c.cor;
     ctx.beginPath(); c.forma.forEach(([a, d], k) => { const px = x + Math.cos(a + c.ang) * r * d, py = y + Math.sin(a + c.ang) * r * d * 0.75; k ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }); ctx.closePath(); ctx.fill(); ctx.stroke(); }
   ctx.globalAlpha = 1;
+}
+
+// VOADORA (Carlos 24/12): o Léo chegando CORRENDO e SEGURANDO o socar por VOA.carga s dá uma voadora: pula, voa VOA.dist m pra frente com a perna esticada
+// e acerta todo zumbi do caminho: o zumbi comum ESTOURA em sangue pra todo lado; Roberto, Magrelo e chefão levam um pouco mais que o 3º soco (combo x VOA.forca) e os dois voam longe espirrando sangue.
+// Precisa estar correndo quando aperta ("chegar correndo"); depois pode parar. Soltou antes: é o soco de sempre. Folha leo-voadora: 5 linhas = as 5 direções (esquerda = espelho), 5 quadros = sai do chão, pula, chute, ainda no ar, cai.
+const VOA = { carga: 2, dur: 0.85, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5,
+  quadros: [0.12, 0.25, 0.47, 0.62],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
+  acerta: [0.2, 0.66], anda: [0.08, 0.66], sangue: 0.07 };   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
+const leoVoa = { carga: null, ativo: null, sangrando: [] };
+const voadoraAtiva = () => !!leoVoa.ativo;
+// atacar() (jogo.js): correndo com a mão vazia, o Léo começa a carregar a voadora em vez de socar
+function segurarVoadora() {
+  if (personagem !== 'leo' || !raf.correndo || armaNaMao().nome !== 'soco' || !FOL.voadora || leoVoa.ativo || raf.tonto > 0) return false;
+  leoVoa.carga = { t: 0 }; return true;
+}
+function atualizarVoadora(dt) {
+  const C = leoVoa.carga;
+  if (C) {
+    if (!(segurando || teclas.has('Space')) || raf.morto || raf.tonto > 0) { leoVoa.carga = null; if (!raf.morto) { leoVoa.pula = true; atacar(); leoVoa.pula = false; } }   // soltou ou parou: soco normal
+    else if ((C.t += dt) >= VOA.carga) { leoVoa.carga = null; comecarVoadora(); }
+  }
+  const A = leoVoa.ativo;
+  if (A) {
+    const antes = A.t; A.t += dt;
+    if (A.t > VOA.anda[0] && antes < VOA.anda[1]) {   // avança no ar (devagar no começo e no fim)
+      const F = t => { const u = Math.max(0, Math.min(1, (t - VOA.anda[0]) / (VOA.anda[1] - VOA.anda[0]))); return u * u * (3 - 2 * u); };
+      const e = (F(A.t) - F(antes)) * VOA.dist, ax = raf.x, ay = raf.y;
+      for (let k = 0; k < 4; k++) { raf.x += A.ux * e / 4; raf.y += A.uy * e / 4; resolver(raf); }
+      raf.dist += Math.hypot(raf.x - ax, raf.y - ay);
+    }
+    if (A.t >= VOA.acerta[0] && A.t <= VOA.acerta[1]) for (const z of zumbis) {
+      if (A.pegos.has(z) || !apanhavel(z) || z.porta || z.levado) continue;
+      const px = z.x - raf.x, py = z.y - raf.y, r = VOA.alcance + (ZTIPOS[z.tipo].raio || ZCFG.raio);
+      if (Math.hypot(px, py) > r || px * A.ux + py * A.uy < -0.2) continue;
+      A.pegos.add(z); chutarNaVoadora(z, A);
+    }
+    if (A.t >= VOA.dur) { leoVoa.ativo = null; raf.guarda = CFG.guarda; }
+  }
+  for (let i = leoVoa.sangrando.length - 1; i >= 0; i--) {   // quem levou a voadora espirra sangue enquanto voa; caiu morto: estoura
+    const S = leoVoa.sangrando[i], z = S.z; S.t += dt;
+    const voando = z.acao && z.acao.sobe && z.estado !== 'morto';
+    if (voando && (S.cada -= dt) <= 0) { S.cada = VOA.sangue; const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a), true); }
+    if (!voando || S.t > 3) { if (z.estado === 'morto' || z.dano > 0.999) { for (let k = 0; k < 8; k++) sangrar(z.x, z.y, Math.cos(k * 0.785), Math.sin(k * 0.785), true); tocarSom('zmorte', 0.6, z); } leoVoa.sangrando.splice(i, 1); }
+  }
+}
+function comecarVoadora() {
+  let [ux, uy] = frenteDoRafael(); const d0 = Math.hypot(ux, uy) || 1; ux /= d0; uy /= d0;
+  let alvo = null, melhor = VOA.mira;   // zumbi na frente (até 45° pro lado): vai nele
+  for (const z of zumbis) { if (!apanhavel(z) || z.porta) continue; const px = z.x - raf.x, py = z.y - raf.y, d = Math.hypot(px, py); if (d < melhor && (px * ux + py * uy) / (d || 1) > 0.7) { melhor = d; alvo = z; } }
+  if (alvo) { const d = Math.hypot(alvo.x - raf.x, alvo.y - raf.y) || 1; ux = (alvo.x - raf.x) / d; uy = (alvo.y - raf.y) / d; }
+  virarPro({ x: raf.x + ux, y: raf.y + uy });
+  leoVoa.ativo = { t: 0, ux, uy, pegos: new Set() }; raf.soco = raf.apanha = null; raf.guarda = 0;
+  tocarSom('vento', 0.9); tocarSom('grito', 0.5, null, 0.85); fazerBarulho(raf.x, raf.y, ZCFG.barulho.correr);
+}
+function chutarNaVoadora(z, A) {
+  const T = ZTIPOS[z.tipo], comum = !T.chefe && !T.poder, f0 = comum ? figuraZumbi(z) : null;
+  // comum: estoura em sangue na hora; Roberto, Magrelo e chefão: o golpe do combo x VOA.forca (e o Roberto e o Magrelo voam longe)
+  const arma = { ...ARMAS.soco, nome: 'voadora', golpesComo: 'soco', voa3: !comum, alcance: VOA.alcance + 0.6, mult: comum ? 99 : PASSIVAS.leo.combo.dano * VOA.forca * (PASSIVAS.leo.golpe.soco.forca || 1), som: 'chute' };
+  golpearZumbis(A.ux, A.uy, z, arma);   // fx, fy = a direção
+  for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a), true); }
+  if (comum && z.estado === 'morto' && f0) { explodirEmSangue(z, f0, 0); tocarSom('explosao', 0.35, z, 1.6); }
+  else if (!T.chefe) leoVoa.sangrando.push({ z, t: 0, cada: 0 });
+  tremor = Math.max(tremor, 0.35); tocarSom('soco', 1, z, 0.75);
+}
+function poseDaVoadora() {
+  const A = leoVoa.ativo; if (!A) return null;
+  const q = VOA.quadros.findIndex(t => A.t < t); return ['voadora', q < 0 ? 4 : q];
+}
+// carregando: um arco laranja em volta do pé enchendo (no chão, embaixo do Léo)
+function desenharCargaVoadora() {
+  const C = leoVoa.carga; if (!C) return;
+  const [x, y] = telaDe(raf.x, raf.y, 0), u = Math.min(1, C.t / VOA.carga), r = 0.55 * -EZ[1];
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.lineWidth = r * 0.12; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke();
+  ctx.strokeStyle = u >= 1 ? '#fff2a0' : '#ff8a1f'; ctx.beginPath(); ctx.arc(0, 0, r, -1.571, -1.571 + u * 6.283); ctx.stroke(); ctx.restore();
 }
