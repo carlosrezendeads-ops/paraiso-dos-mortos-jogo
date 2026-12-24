@@ -12,6 +12,7 @@ const STRIKE = {
   corre: 13, chega: 0.9,   // Carlos 24/12: vai correndo bem rápido até o zumbi (m/s) e para a esta distância dele (m)
   // Carlos 24/12: folha de cada zumbi (leo-strike-TIPO, recortar_strike.py TIPO): 0-9 de frente, 10-19 de costas, 20 ele voando. Sem folha: a do João
   folhas: { mulher: 'strike-mulher', magro: 'strike-magro', gravida: 'strike-gravida', gordo: 'strike-gordo' },
+  voz: 0.56,   // Carlos 24/12: s do áudio (assets/sons/strike.mp3: risadinha e depois "strike") até a palavra: começa antes, pra palavra cair na hora que o braço joga
   raioRoberto: 3.5,   // Carlos 24/12: o Roberto jogado explode onde cai e mata quem estiver até aqui (m)
   dist: 12, vel: 16, largura: 1.2, mao: 2.3, arco: 1.2,   // zumbi: m de voo; m/s; m do caminho pra cada lado; m da mão (acima da cabeça); m que sobe a mais
   pedraVel: 18, pedraArco: 2.5, raioPedra: 2.5, alcancePedra: 30,   // concreto: m/s; m que sobe a mais; m em volta de onde cai; m do alvo mais longe
@@ -102,6 +103,8 @@ function atualizarStrike(dt) {
   const p = passoDoStrike(A);
   if (!p) { leoFim.ativo = null; if (A.mao != null && inv[A.mao]) porNaMao(A.mao); else { raf.naMao = null; raf.slotMao = null; } desenharMochila(); return; }
   const [, marca] = p;
+  if (!A.falou) { let solta = A.tipo === 'zumbi' ? P.puxa : 0; for (const [, d, m] of A.passos) { if (m === 'solta') break; solta += d; }
+    if (A.t >= solta - P.voz) { A.falou = true; tocarVoz('strike', Math.max(0, P.voz - (solta - A.t))); } }
   if (marca === 'arranca' && !A.arrancou) { A.arrancou = true; const [x, y] = ondeFicaOBuraco(A); leoFim.buracos.push({ x, y, t: 0, esp: A.espelho });   // Carlos 24/12: buraco no formato do concreto
     tocarSom('explosao', 0.5, null, 1.6); tocarSom('chute', 0.8, null, 0.7); tremor = Math.max(tremor, 0.5); sangrarPoeira(x, y); despedacar(x, y, 18, 0.5, [0.6, 2]); }
   if (marca === 'solta' && !A.soltou) { A.soltou = true; lancar(A); }
@@ -115,10 +118,10 @@ function lancar(A) {
   else { const M = A.mira, d = Math.max(1, Math.hypot(M.x - x, M.y - y)); V = { tipo: 'pedra', x0: x, y0: y, ux: (M.x - x) / d, uy: (M.y - y) / d, dist: d, dur: d / P.pedraVel, arco: P.pedraArco, pegos: new Set() }; }
   Object.assign(V, { t: 0, x, y, h: P.mao, esp: A.espelho });
   leoFim.voando.push(V);
-  tocarSom('chute', 1, null, 0.55); tocarVoz('strike');   /* Carlos 24/12: a voz dele, STRIKE! */ tremor = Math.max(tremor, 0.25);
+  tocarSom('chute', 1, null, 0.55); tremor = Math.max(tremor, 0.25);
   if (typeof juntos !== 'undefined' && juntos.ativo) avisarMundo({ t: 'LS', k: V.tipo, x: cm(x), y: cm(y), ux: Math.round(V.ux * 1000), uy: Math.round(V.uy * 1000), d: cm(V.dist), zt: V.zt || '' });   // os amigos veem o que voa (quem mata é o Léo)
 }
-function strikeDoAmigo(r) { tocarVoz('strike'); const P = STRIKE, d = r.d / 100, v = r.k === 'zumbi' ? P.vel : P.pedraVel, x = r.x / 100, y = r.y / 100, ux = r.ux / 1000, uy = r.uy / 1000;
+function strikeDoAmigo(r) { tocarVoz('strike', STRIKE.voz); const P = STRIKE, d = r.d / 100, v = r.k === 'zumbi' ? P.vel : P.pedraVel, x = r.x / 100, y = r.y / 100, ux = r.ux / 1000, uy = r.uy / 1000;
   leoFim.voando.push({ tipo: r.k, zt: r.zt, x0: x, y0: y, x, y, ux, uy, dist: d, dur: d / v, arco: r.k === 'zumbi' ? P.arco : P.pedraArco, t: 0, h: P.mao, esp: telaDoMundo(ux, uy)[0] < 0, pegos: new Set(), copia: true }); }
 
 // o que voa: true = acabou

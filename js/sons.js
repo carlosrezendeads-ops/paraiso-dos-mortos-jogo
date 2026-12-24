@@ -17,7 +17,7 @@ const sonsCfg = { ativa: true, volume: 80 }, ultimoSom = {};
 const VOZES = { instakill: null, megakill: null, doublepoints: null, strike: null }, vozesBrutas = {};
 const carregarVozes = () => Promise.all(Object.keys(VOZES).map(async n => { try { const r = await fetch(`assets/sons/${n}.mp3`); if (r.ok) { vozesBrutas[n] = await r.arrayBuffer(); abrirVozes(); } } catch (e) {} }));
 function abrirVozes() { if (!actx) return; for (const n in vozesBrutas) { const b = vozesBrutas[n]; delete vozesBrutas[n]; actx.decodeAudioData(b, r => { VOZES[n] = r; }, () => {}); } }
-function tocarVoz(n) { if (!VOZES[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return; const s = actx.createBufferSource(); s.buffer = VOZES[n]; s.connect(actx.destination); s.start(); }
+function tocarVoz(n, desde = 0) { if (!VOZES[n] || !actx || !sonsCfg.ativa || actx.state !== 'running') return; const s = actx.createBufferSource(); s.buffer = VOZES[n]; s.connect(actx.destination); s.start(0, desde); }   // desde: s do arquivo onde começa
 async function carregarSons() {
   carregarVozes(); carregarArquivos();
   try {
