@@ -1,0 +1,25 @@
+{
+ "fonte": [
+  "imagens/2026-12-24-sprite-leo-levanta-gravida.png",
+  "imagens/2026-12-24-sprite-leo-levanta-gravida-costas.png"
+ ],
+ "escala": 0.8526645768025078,
+ "voa": {
+  "zumbi": [
+   165.04071752002787,
+   353.29780564263325
+  ]
+ },
+ "colunas": 10,
+ "linhas": 3,
+ "quadros_total": 21,
+ "quadro": [
+  352,
+  419
+ ],
+ "pe": [
+  165.04071752002787,
+  353.29780564263325
+ ],
+ "altura_parado": 272
+}

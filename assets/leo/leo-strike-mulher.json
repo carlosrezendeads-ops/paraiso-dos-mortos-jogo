@@ -1,0 +1,25 @@
+{
+ "fonte": [
+  "imagens/2026-12-24-sprite-leo-levanta-mulher.png",
+  "imagens/2026-12-24-sprite-leo-levanta-mulher-costas.png"
+ ],
+ "escala": 0.8526645768025078,
+ "voa": {
+  "zumbi": [
+   164.5631175366636,
+   349.8871473354232
+  ]
+ },
+ "colunas": 10,
+ "linhas": 3,
+ "quadros_total": 21,
+ "quadro": [
+  351,
+  416
+ ],
+ "pe": [
+  164.5631175366636,
+  349.8871473354232
+ ],
+ "altura_parado": 272
+}

@@ -1,0 +1,25 @@
+{
+ "fonte": [
+  "imagens/2026-12-24-sprite-leo-levanta-magro.png",
+  "imagens/2026-12-24-sprite-leo-levanta-magro-costas.png"
+ ],
+ "escala": 0.8526645768025078,
+ "voa": {
+  "zumbi": [
+   165.79731935267083,
+   346.47648902821317
+  ]
+ },
+ "colunas": 10,
+ "linhas": 3,
+ "quadros_total": 21,
+ "quadro": [
+  349,
+  415
+ ],
+ "pe": [
+  165.79731935267083,
+  346.47648902821317
+ ],
+ "altura_parado": 272
+}

@@ -1,0 +1,25 @@
+{
+ "fonte": [
+  "imagens/2026-12-24-sprite-leo-levanta-gordo.png",
+  "imagens/2026-12-24-sprite-leo-levanta-gordo-costas.png"
+ ],
+ "escala": 0.8526645768025078,
+ "voa": {
+  "zumbi": [
+   163.74992752764223,
+   369.4984326018809
+  ]
+ },
+ "colunas": 10,
+ "linhas": 3,
+ "quadros_total": 21,
+ "quadro": [
+  367,
+  439
+ ],
+ "pe": [
+  163.74992752764223,
+  369.4984326018809
+ ],
+ "altura_parado": 272
+}

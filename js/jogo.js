@@ -54,7 +54,7 @@ const folhaDe = async (quem, n) => { const [spr, img] = await Promise.all([busca
 let escolhido = 'rafael';
 const carregarRafaelDepois = () => (escolhido === 'rafael' && carregarExtras('rafael'), Promise.all([...FOLHAS_DEPOIS, ...FOLHAS_TACO].map(async n => { try { const f = await folhaDe('rafael', n); if (escolhido === 'rafael' && personagem === 'rafael') FOL[n] = f; } catch (e) {} })));
 // folhas que só um personagem tem (Carlos 22/12, Lucca): o braço robô é de um lado só, então os lados esquerdos são desenhados de verdade (-esq), e o laser
-const FOLHAS_EXTRAS = { todos: ['atordoado'], leo: ['voadora'] };   // Carlos 24/12: baixam em segundo plano, depois de escolher (não seguram a entrada)
+const FOLHAS_EXTRAS = { todos: ['atordoado'], leo: ['voadora', 'strike-mulher', 'strike-magro', 'strike-gravida', 'strike-gordo'] };   // Carlos 24/12: baixam em segundo plano, depois de escolher (não seguram a entrada)
 const carregarExtras = quem => { for (const n of [...FOLHAS_EXTRAS.todos, ...(FOLHAS_EXTRAS[quem] || [])]) folhaTeimosa(quem, n).then(f => { if (personagem === quem) FOL[n] = f; }).catch(() => {}); };
 const FOLHAS_DE = { lucca: ['andando-esq', 'agachado-esq', 'atirando-laser', 'atirando-laser-esq', 'atirando-laser-agachado', 'atirando-laser-agachado-esq', 'soco-esq', 'soco-agachado-esq'] };
 const folhaTeimosa = async (quem, n) => { for (let i = 0; ; i++) try { return await folhaDe(quem, n); } catch (e) { if (i >= 2) throw e; } };   // tenta de novo se a internet falhar
@@ -657,7 +657,7 @@ function quadro(t) {
   if (giro) { raf.linha = 0; raf.espelhar = false; }
   else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
   else if (f === 'finalizacao') { raf.linha = 0; raf.espelhar = false; }
-  else if (f === 'strike') { raf.linha = Math.floor(raf.quadro / 10); raf.quadro %= 10; raf.espelhar = leoFim.ativo.espelho; }   // 30 quadros em 3 linhas de 10 (leo.js); jogando pra esquerda da tela, espelhado   // uma linha só, sempre de frente
+  else if (f.startsWith('strike')) { raf.linha = Math.floor(raf.quadro / 10); raf.quadro %= 10; raf.espelhar = leoFim.ativo.espelho; }   // 30 quadros em 3 linhas de 10 (leo.js); jogando pra esquerda da tela, espelhado   // uma linha só, sempre de frente
   else if (f === 'fim-rajada') { raf.linha = 0; raf.espelhar = raf.espelho; }   // as duas mãos iguais: o lado esquerdo é o espelho
   else if (f === 'martelando') { raf.linha = raf.martelo.b.linha; raf.espelhar = false; }
   else if (raf.espelho && FOL[f + '-esq']) {      // com arma: lado esquerdo desenhado de verdade (espelhar trocaria a mão)

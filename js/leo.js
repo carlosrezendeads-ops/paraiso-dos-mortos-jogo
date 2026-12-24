@@ -8,7 +8,11 @@
 'use strict';
 
 const STRIKE = {
-  alcance: 10, puxa: 0.2,   // Carlos 24/12: pega mais rápido (era 0,3)          // m: o zumbi mais longe que ele agarra; s puxando até a frente dele
+  alcance: 5, puxa: 0.2,   // Carlos 24/12: só pega zumbi PERTO (era 10 m e puxava de longe) e pega mais rápido (era 0,3); m; s puxando até a frente dele
+  corre: 13, chega: 0.9,   // Carlos 24/12: vai correndo bem rápido até o zumbi (m/s) e para a esta distância dele (m)
+  // Carlos 24/12: folha de cada zumbi (leo-strike-TIPO, recortar_strike.py TIPO): 0-9 de frente, 10-19 de costas, 20 ele voando. Sem folha: a do João
+  folhas: { mulher: 'strike-mulher', magro: 'strike-magro', gravida: 'strike-gravida', gordo: 'strike-gordo' },
+  raioRoberto: 3.5,   // Carlos 24/12: o Roberto jogado explode onde cai e mata quem estiver até aqui (m)
   dist: 12, vel: 16, largura: 1.2, mao: 2.3, arco: 1.2,   // zumbi: m de voo; m/s; m do caminho pra cada lado; m da mão (acima da cabeça); m que sobe a mais
   pedraVel: 18, pedraArco: 2.5, raioPedra: 2.5, alcancePedra: 30,   // concreto: m/s; m que sobe a mais; m em volta de onde cai; m do alvo mais longe
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // igual à cúpula do Lucca e ao barril do Carlos
@@ -24,7 +28,8 @@ const STRIKE = {
 };
 const leoFim = { ativo: null, voando: [], buracos: [], cacos: [], poeira: [] };
 const leoTravado = () => !!leoFim.ativo || !!(typeof leoVoa !== 'undefined' && leoVoa.ativo);   // na finalização e no ar da voadora: não anda, não ataca, não leva dano
-const PODE_AGARRAR = t => !['gordo', 'bebe', 'arrasta'].includes(t) && !ZTIPOS[t].chefe;
+const folhaDoStrike = t => STRIKE.folhas[t] && FOL[STRIKE.folhas[t]] ? STRIKE.folhas[t] : null;
+const PODE_AGARRAR = t => !['bebe', 'arrasta'].includes(t) && !ZTIPOS[t].chefe && (t !== 'gordo' || !!folhaDoStrike(t));   // o Roberto só com a folha dele (é bem maior)
 const vivoNoMapa = z => z.estado !== 'morto' && !z.porta && !z.levado && z.estado !== 'saindo' && z.estado !== 'dormindo';
 
 // direção no mundo de um ângulo da tela (0 = direita, PI/2 = baixo) e o contrário
@@ -34,16 +39,26 @@ const telaDoMundo = (x, y) => [x * EX[0] + y * EY[0], x * EX[1] + y * EY[1]];
 function comecarStrike() {
   if (raf.morto) return;
   let alvo = null, dm = STRIKE.alcance;
-  for (const z of zumbis) { if (!vivoNoMapa(z) || usandoPoder(z) || !PODE_AGARRAR(z.tipo)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y) - (z.tipo === 'lento' ? 1 : 0); if (d < dm) { dm = d; alvo = z; } }   // prefere o João (é ele no desenho)
+  for (const z of zumbis) { if (!vivoNoMapa(z) || usandoPoder(z) || z.porta || !PODE_AGARRAR(z.tipo)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < dm && linhaLivre(raf.x, raf.y, z.x, z.y)) { dm = d; alvo = z; } }   // o mais perto, de qualquer tipo
   const A = { t: 0, mao: raf.slotMao, soltou: false };
+  if (alvo) {   // primeiro corre até ele (atualizarStrike); a direção do arremesso é escolhida quando chega
+    Object.assign(A, { tipo: 'zumbi', z: alvo, correndo: true, folha: folhaDoStrike(alvo.tipo) });
+    alvo.acao = null; alvo.correndo = false; A.parado = [alvo.x, alvo.y];
+    leoFim.ativo = A; raf.soco = null; raf.chute = null; raf.naMao = null; aquecerMortes(); return;
+  }
+  comecarArremesso(A);
+}
+// chegou no zumbi (ou é o concreto): pra onde joga e os passos da animação
+function comecarArremesso(A) {
+  const alvo = A.z;
   if (alvo) {
     // pra onde joga: das 16 direções, a com mais zumbi no caminho (Carlos 24/12: pra todo lado; empate: a de baixo da tela, que se vê melhor)
     let melhor = null;
     for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8, [ux, uy] = mundoDaTela(a); let n = 0;
       for (const z of zumbis) { if (z === alvo || !vivoNoMapa(z)) continue; const px = z.x - raf.x, py = z.y - raf.y, ao = px * ux + py * uy; if (ao > 0 && ao < STRIKE.dist && Math.abs(px * uy - py * ux) < STRIKE.largura + 0.4) n++; }
       const nota = n + Math.sin(a) * 0.1; if (!melhor || nota > melhor.nota) melhor = { nota, ux, uy }; }
-    Object.assign(A, { tipo: 'zumbi', z: alvo, ux: melhor.ux, uy: melhor.uy, de: [alvo.x, alvo.y], para: [raf.x + melhor.ux * 0.9, raf.y + melhor.uy * 0.9] });
-    alvo.acao = null; alvo.correndo = false;
+    Object.assign(A, { ux: melhor.ux, uy: melhor.uy, de: [alvo.x, alvo.y], para: [raf.x + melhor.ux * 0.9, raf.y + melhor.uy * 0.9] });
+    alvo.acao = null; alvo.correndo = false; A.t = 0;
   } else {
     const chefe = zumbis.find(z => ehChefe(z) && z.estado !== 'morto' && Math.hypot(z.x - raf.x, z.y - raf.y) < STRIKE.alcancePedra);
     let mira = chefe; if (!mira) { let d0 = STRIKE.alcancePedra; for (const z of zumbis) { if (!vivoNoMapa(z)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < d0) { d0 = d; mira = z; } } }
@@ -53,14 +68,15 @@ function comecarStrike() {
   }
   const [tx, ty] = telaDoMundo(A.ux, A.uy);
   A.espelho = tx < 0; A.costas = ty < 0;   // o desenho joga pra baixo-direita (de frente) ou cima-direita (de costas); pra esquerda, espelhado
-  A.passos = [...STRIKE[A.tipo].map(([q, d, m]) => [A.costas ? q + STRIKE.costas : q, d, m]), ...STRIKE.fim];   // depois de jogar, vira pra câmera e comemora
+  const F = A.folha;   // folha do zumbi agarrado: quadros 0-9 (de frente) e 10-19 (de costas); a do João/concreto: 0-19 e 31-50
+  A.passos = [...STRIKE[A.tipo].map(([q, d, m]) => [A.costas ? q + (F ? 10 : STRIKE.costas) : q, d, m, F || 'strike']), ...STRIKE.fim.map(([q, d]) => [q, d, null, 'strike'])];   // depois de jogar, vira pra câmera e comemora
   leoFim.ativo = A; raf.soco = null; raf.chute = null; raf.naMao = null;
-  tocarSom('grito', 0.8, null, 0.8); aquecerMortes();
+  if (A.tipo === 'pedra') { tocarSom('grito', 0.8, null, 0.8); aquecerMortes(); }
 }
 
 // em que passo da animação está: [quadro, marca, começo do passo]
-function passoDoStrike(A) { let t = A.t - (A.tipo === 'zumbi' ? STRIKE.puxa : 0), ini = 0; if (t < 0) return [A.passos[0][0], null, 0];
-  for (const [q, d, marca] of A.passos) { if (t < ini + d) return [q, marca, ini]; ini += d; } return null; }
+function passoDoStrike(A) { let t = A.t - (A.tipo === 'zumbi' ? STRIKE.puxa : 0), ini = 0; if (t < 0) return [A.passos[0][0], null, 0, A.passos[0][3]];
+  for (const [q, d, marca, folha] of A.passos) { if (t < ini + d) return [q, marca, ini, folha]; ini += d; } return null; }
 
 function atualizarStrike(dt) {
   for (let i = leoFim.voando.length - 1; i >= 0; i--) if (voar(leoFim.voando[i], dt)) leoFim.voando.splice(i, 1);
@@ -69,6 +85,15 @@ function atualizarStrike(dt) {
   const A = leoFim.ativo; if (!A) return;
   if (raf.morto) { if (A.z && A.z.levado && !A.soltou) { A.z.levado = false; A.z.x = A.para[0]; A.z.y = A.para[1]; } leoFim.ativo = null; return; }
   A.t += dt; const P = STRIKE;
+  if (A.correndo) {   // correndo até o zumbi (ele fica parado esperando)
+    const z = A.z; [z.x, z.y] = A.parado; z.acao = null; z.estado = 'cacando';
+    if (!vivoNoMapa(z)) { leoFim.ativo = null; return; }
+    const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy) || 1, ax = raf.x, ay = raf.y; virarPro(z);
+    const v = Math.min(P.corre * dt, Math.max(0, d - P.chega)); raf.x += dx / d * v; raf.y += dy / d * v; resolver(raf, CFG.raio || 0.3);
+    const andou = Math.hypot(raf.x - ax, raf.y - ay); raf.dist = (raf.dist || 0) + andou; A.correu = (A.correu || 0) + dt;
+    if (d - v <= P.chega + 0.02 || (andou < v * 0.3 && A.correu > 0.1) || A.correu > 1.2) { A.correndo = false; comecarArremesso(A); tocarSom('grito', 0.8, null, 0.8); }
+    return;
+  }
   if (A.tipo === 'zumbi') {
     const z = A.z;
     if (A.t < P.puxa) { const u = A.t / P.puxa; z.x = A.de[0] + (A.para[0] - A.de[0]) * u; z.y = A.de[1] + (A.para[1] - A.de[1]) * u; z.estado = 'cacando'; z.acao = null; return; }   // puxado até a frente dele
@@ -86,14 +111,14 @@ function sangrarPoeira(x, y) { for (let i = 0; i < 10; i++) { const a = Math.ran
 function lancar(A) {
   const P = STRIKE, x = raf.x + A.ux * 0.8, y = raf.y + A.uy * 0.8;
   let V;
-  if (A.tipo === 'zumbi') V = { tipo: 'zumbi', z: A.z, zt: A.z.tipo, x0: x, y0: y, ux: A.ux, uy: A.uy, dist: P.dist, dur: P.dist / P.vel, arco: P.arco, pegos: new Set([A.z]) };
+  if (A.tipo === 'zumbi') V = { tipo: 'zumbi', z: A.z, zt: A.z.tipo, folha: A.folha, x0: x, y0: y, ux: A.ux, uy: A.uy, dist: P.dist, dur: P.dist / P.vel, arco: P.arco, pegos: new Set([A.z]) };
   else { const M = A.mira, d = Math.max(1, Math.hypot(M.x - x, M.y - y)); V = { tipo: 'pedra', x0: x, y0: y, ux: (M.x - x) / d, uy: (M.y - y) / d, dist: d, dur: d / P.pedraVel, arco: P.pedraArco, pegos: new Set() }; }
   Object.assign(V, { t: 0, x, y, h: P.mao, esp: A.espelho });
   leoFim.voando.push(V);
-  tocarSom('chute', 1, null, 0.55); tocarSom('grito', 0.6, null, 1.2); tremor = Math.max(tremor, 0.25);
+  tocarSom('chute', 1, null, 0.55); tocarVoz('strike');   /* Carlos 24/12: a voz dele, STRIKE! */ tremor = Math.max(tremor, 0.25);
   if (typeof juntos !== 'undefined' && juntos.ativo) avisarMundo({ t: 'LS', k: V.tipo, x: cm(x), y: cm(y), ux: Math.round(V.ux * 1000), uy: Math.round(V.uy * 1000), d: cm(V.dist), zt: V.zt || '' });   // os amigos veem o que voa (quem mata é o Léo)
 }
-function strikeDoAmigo(r) { const P = STRIKE, d = r.d / 100, v = r.k === 'zumbi' ? P.vel : P.pedraVel, x = r.x / 100, y = r.y / 100, ux = r.ux / 1000, uy = r.uy / 1000;
+function strikeDoAmigo(r) { tocarVoz('strike'); const P = STRIKE, d = r.d / 100, v = r.k === 'zumbi' ? P.vel : P.pedraVel, x = r.x / 100, y = r.y / 100, ux = r.ux / 1000, uy = r.uy / 1000;
   leoFim.voando.push({ tipo: r.k, zt: r.zt, x0: x, y0: y, x, y, ux, uy, dist: d, dur: d / v, arco: r.k === 'zumbi' ? P.arco : P.pedraArco, t: 0, h: P.mao, esp: telaDoMundo(ux, uy)[0] < 0, pegos: new Set(), copia: true }); }
 
 // o que voa: true = acabou
@@ -110,7 +135,11 @@ function voar(V, dt) {
   }
   if (!bateu && u < 1) return false;
   if (V.tipo === 'zumbi') {
-    if (V.z) { const z = V.z; z.levado = false; z.x = V.x; z.y = V.y; resolver(z, ZCFG.raio); jogarVirandoEsqueleto(z, V.x - V.ux, V.y - V.uy, P); }
+    if (V.z && V.zt === 'gordo') {   // Carlos 24/12: o Roberto jogado EXPLODE onde cai e mata todo mundo em volta
+      const z = V.z; z.levado = false; z.x = V.x; z.y = V.y; resolver(z, ZCFG.raio); z.dano = 1; marcarFonte(z, 'Especial'); creditarMorte(z); explodir(z, Math.hypot(z.x - raf.x, z.y - raf.y));
+      for (const o of zumbis) if (o !== z && o.estado !== 'morto' && !o.porta && !o.levado && Math.hypot(o.x - V.x, o.y - V.y) <= P.raioRoberto + (ZTIPOS[o.tipo].chefe ? 1.5 : 0)) jogarVirandoEsqueleto(o, V.x, V.y, P);
+      tocarSom('explosao', 1, V, 0.7); tremor = Math.max(tremor, 1.1);
+    } else if (V.z) { const z = V.z; z.levado = false; z.x = V.x; z.y = V.y; resolver(z, ZCFG.raio); jogarVirandoEsqueleto(z, V.x - V.ux, V.y - V.uy, P); }
     sangrar(V.x, V.y, V.ux, V.uy, true); tocarSom('explosao', 0.5, V, 1.3); tremor = Math.max(tremor, 0.6);
     if (!V.copia) { popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' }); anunciar('STRIKE!'); }
   } else {   // o concreto se espatifa: quem estiver em volta morre, o chefão perde 8%
@@ -125,14 +154,22 @@ function atualizarCacos(dt) { const C2 = leoFim.cacos; for (let i = C2.length - 
   const Pz = leoFim.poeira; for (let i = Pz.length - 1; i >= 0; i--) { const p = Pz[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.z += 0.6 * dt; if (p.t > p.vida) Pz.splice(i, 1); } }
 
 // pose do Léo (jogo.js): [folha, quadro]
-function poseDoStrike() { const A = leoFim.ativo; if (!A) return null; const p = passoDoStrike(A); return ['strike', p ? p[0] : STRIKE.fim[STRIKE.fim.length - 1][0]]; }
+function poseDoStrike() { const A = leoFim.ativo; if (!A) return null;
+  if (A.correndo) return ['correndo', 1 + Math.floor((raf.dist || 0) / 0.55) % 4];   // indo até o zumbi
+  const p = passoDoStrike(A); return p ? [p[3], p[0]] : ['strike', STRIKE.fim[STRIKE.fim.length - 1][0]]; }
 
 // o que voa: o zumbi deitado (do desenho, se for o João; senão o próprio zumbi virado de lado) ou o concreto girando devagar, com sombra
 function desenharVoandoLeo(V) {
   const m = C.px_por_metro, [sx, sy] = telaDe(V.x, V.y), [, ty] = telaDe(V.x, V.y, V.h), kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado;
   ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(sx, sy, (V.tipo === 'zumbi' ? 0.8 : 0.5) * m, (V.tipo === 'zumbi' ? 0.3 : 0.24) * m, 0, 0, 7); ctx.fill();
+  const fz = V.folha || STRIKE.folhas[V.zt], SZ = fz && FOL[fz];
+  if (V.tipo === 'zumbi' && SZ && SZ.img) {   // Carlos 24/12: Maria, Magrelo, grávida e Roberto voando deitados (quadro 20 da folha deles)
+    const q = SZ.spr.quadro, [px, py] = SZ.spr.voa.zumbi, c = SZ.spr.colunas;
+    ctx.save(); ctx.translate(sx, ty); if (V.esp) ctx.scale(-1, 1);
+    ctx.drawImage(SZ.img, 20 % c * q[0], Math.floor(20 / c) * q[1], q[0], q[1], -px * kz, -py * kz, q[0] * kz, q[1] * kz); ctx.restore(); return;
+  }
   const S = FOL.strike;
-  if (V.tipo === 'pedra' || V.zt === 'lento') {
+  if (V.tipo === 'pedra' || V.zt === 'lento' || (V.tipo === 'zumbi' && !V.zt)) {
     if (!S || !S.img) return; const q = S.spr.quadro, Q = V.tipo === 'pedra' ? STRIKE.quadroPedra : STRIKE.quadroZumbi, [px, py] = S.spr.voa[V.tipo];
     ctx.save(); ctx.translate(sx, ty); if (V.esp) ctx.scale(-1, 1); if (V.tipo === 'pedra') ctx.rotate(V.t * 5);
     ctx.drawImage(S.img, Q % 10 * q[0], Math.floor(Q / 10) * q[1], q[0], q[1], -px * kz, -py * kz, q[0] * kz, q[1] * kz); ctx.restore(); return;
