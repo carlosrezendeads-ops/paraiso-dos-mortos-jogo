@@ -17,7 +17,10 @@ const CHEFE = {   // dur = s do golpe; bate / mira / solta = em que parte dele (
   // Carlos 22/12 (noite): INVOCAÇÃO. Com o jogador a até 'alcance' m: para, levanta uma mão com a palma pra cima e sobem 8 zumbis do chão em círculo em volta dele
   // Carlos 22/12 (noite): o braço SOBE junto com os zumbis saindo da terra (subir = o tempo do buraco, chao.js), fica no alto 'segura' s com eles parados em pé
   // (ninguém acerta: ainda estão 'saindo'), e quando ele abaixa ('descer' s) os zumbis correm
-  cotovelada: { dur: 1.8, bate: 0.62 },   // Carlos 23/12: fecha a mão, ergue e desce o cotovelo no chão; na pancada (bate) abre a arena (arena.js)
+  cotovelada: { dur: 1.8, bate: 0.62 },
+  // Carlos 24/12: VOZ DO CHEFE (sons chefegrito e chefe, squads/squad-jogos/rascunhos/sons/fazer_chefe.py). Grito na tela CHEFE; no mapa, de vez em quando
+  // um rosnado; às vezes para e GRITA (folha chefao-grito: enche o peito, joga a cabeça pra trás, urra). A 1ª vez que vê o jogador de perto, sempre grita.
+  grito: { dur: 2.0, som: 0.12, quadros: [0.12, 0.25, 0.62, 0.85], ronco: [5, 11], gritaChance: 0.35, ve: 14, tom: 1 / 0.6 },   // s; quando começa o som; mudanças de quadro (fração); s entre um barulho e outro; chance de ser o grito com pose; m; tom (desfaz a voz grave de todo chefão)   // Carlos 23/12: fecha a mão, ergue e desce o cotovelo no chão; na pancada (bate) abre a arena (arena.js)
   invocando: { subir: 2.4 * 1.2,   // Carlos 23/12: os zumbis saem do chão 20% mais devagar; o braço sobe no mesmo ritmo
                 segura: 2.5, descer: 0.6, dur: 2.4 * 1.2 + 2.5 + 0.6,   // Carlos 22/12 (noite): gesto mais lento e 2,5 s em pé
     zumbis: 8, raio: 3.2, alcance: 20, cada: 15, primeira: 6 },   // raio = m do círculo; cada = s entre uma e outra
@@ -39,7 +42,40 @@ const freiarChefe = (z, dano) => { if (dano >= CHEFE.forte) z.lento = CHEFE.lent
 
 function atacarChefe(z, tipo, fx, fy) {   // (fx, fy) = pra onde ele bate
   const m = Math.hypot(fx, fy) || 1; z.acao = { tipo, t: 0 }; z.frente = [fx / m, fy / m]; z.quadro = 0; z.pronto = 0;
-  [z.dir, z.espelho] = direcaoDoMundo(fx, fy); tocarSom('zataque', 1, z);
+  [z.dir, z.espelho] = direcaoDoMundo(fx, fy); if (tipo !== 'grito') tocarSom('zataque', 1, z);
+}
+// ONDAS DO GRITO (Carlos 24/12): saem da boca pra frente num leque de 100°, até 10 m; quem estiver MUITO perto (até 5 m) dentro do leque perde 15% da vida
+const ONDA_GRITO = { alcance: 10, fere: 5, abre: 100, tira: 0.15, vel: 12, aneis: 4, entre: 0.22, altura: 2.4 };   // m; m; graus; parte da vida; m/s; quantos anéis; s entre eles; m do chão (boca)
+const ondasChefe = [];
+function atualizarOndasChefe(dt) {
+  const O = ONDA_GRITO;
+  for (let i = ondasChefe.length - 1; i >= 0; i--) {
+    const w = ondasChefe[i]; w.t += dt;
+    if (!w.bateu && !raf.morto) { const dx = raf.x - w.x, dy = raf.y - w.y, d = Math.hypot(dx, dy);
+      if (w.t * O.vel >= d) { w.bateu = true;   // o primeiro anel chegou nele
+        if (d <= O.fere && (dx * w.fx + dy * w.fy) / (d || 1) >= Math.cos(O.abre / 2 * Math.PI / 180)) { perderVida(CFG.vida * O.tira); vibrar(800); tocarSom('grito', 0.75); tremor = Math.max(tremor, 0.6); }
+      } }
+    if (w.t > O.alcance / O.vel + O.entre * O.aneis) ondasChefe.splice(i, 1);
+  }
+}
+function desenharOndasChefe() {
+  if (!ondasChefe.length) return; const O = ONDA_GRITO, meio = O.abre / 2 * Math.PI / 180;
+  ctx.save(); ctx.lineCap = 'round';
+  for (const w of ondasChefe) { const a0 = Math.atan2(w.fy, w.fx);
+    for (let k = 0; k < O.aneis; k++) { const r = (w.t - k * O.entre) * O.vel; if (r <= 0.4 || r > O.alcance) continue; const u = r / O.alcance;
+      ctx.globalAlpha = (1 - u) * 0.85; ctx.strokeStyle = k % 2 ? '#ffd9c2' : '#ffffff'; ctx.lineWidth = 7 * (1 - u) + 2; ctx.beginPath();
+      for (let j = 0; j <= 18; j++) { const a = a0 - meio + 2 * meio * j / 18, [x, y] = telaDe(w.x + Math.cos(a) * r, w.y + Math.sin(a) * r, O.altura * (1 - u * 0.6)); j ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke(); } }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+// barulhos do chefe pelo mapa (Carlos 24/12): rosnado solto ou, às vezes, o grito com a pose; devolve true se começou a gritar
+function vozDoChefe(z, dt, d, dx, dy) {
+  const G = CHEFE.grito, pode = !z.porta && ZFOL[ZTIPOS[z.tipo].grito] && ZFOL[ZTIPOS[z.tipo].grito].img && !raf.morto;
+  if (!z.viu && pode && d <= G.ve) { z.viu = true; atacarChefe(z, 'grito', dx, dy); return true; }   // viu o jogador: o primeiro grito
+  if ((z.ronco = (z.ronco ?? G.ronco[0]) - dt) > 0) return false;
+  z.ronco = G.ronco[0] + Math.random() * (G.ronco[1] - G.ronco[0]);
+  if (pode && Math.random() < G.gritaChance) { atacarChefe(z, 'grito', dx, dy); return true; }
+  tocarSom('chefe', 1, z, G.tom); return false;
 }
 const ACIDO_TAM = 1.9;   // Carlos 23/12: tamanho da bola de veneno (quase o dobro)
 function golpeDoChefe(z, dt, d, dx, dy) {
@@ -47,6 +83,10 @@ function golpeDoChefe(z, dt, d, dx, dy) {
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
   if (tipo === 'cotovelada') { if (p < 0.3) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); } if (passou(G.bate)) abrirArena(z.x, z.y); }
+  else if (tipo === 'grito') {
+    const Q = G.quadros; z.quadro = Q.filter(q => p >= q).length;
+    if (passou(G.som)) { tocarSom('chefegrito', 1, z, G.tom * 0.95); if (d < 12) tremor = Math.max(tremor, 0.35 * (1 - d / 12)); ondasChefe.push({ x: z.x, y: z.y, fx: z.frente[0], fy: z.frente[1], t: 0, z, bateu: false }); }
+  }
   else if (tipo === 'invocando') {
     const t = z.acao.t; if (!z.acao.invocou) { z.acao.invocou = true; z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); invocarDoChao(z); }
     z.quadro = t < G.subir ? Math.min(4, Math.floor(t / G.subir * 5)) : t < G.subir + G.segura ? 4 : Math.max(0, 4 - Math.floor((t - G.subir - G.segura) / G.descer * 5));
@@ -88,6 +128,7 @@ function atualizarChefe(z, dt, d) {
   if (!b) { z.relogio = (z.relogio || 0) + dt * fu; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt * fu; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
   z.quadro = 0; if (raf.morto) return;
+  if (vozDoChefe(z, dt, d, dx, dy)) return;
   let tx = raf.x, ty = raf.y, pare = CHEFE.ate;
   if (b) {   // na passagem: uma garrada derruba a cerca inteira e ele entra
     const K = ZCFG.chegada, fora = (z.x - b.a[0]) * b.n[0] + (z.y - b.a[1]) * b.n[1];
@@ -166,7 +207,7 @@ function brilhoGolpe(f, r, k) {
 // a tela escurece, aparece CHEFÃO bem grande e volta pro jogo (parado enquanto isso)
 const elCena = document.getElementById('cenaChefao'), CENA = 2.5;   // Carlos 24/12: mais rápida (era 4) e escrito CHEFE; s (a animação no index.html tem o mesmo tempo)
 let cenaChefao = 0;
-function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'); void elCena.offsetWidth; elCena.classList.add('mostra'); tocarSom('zataque', 1, null, 0.45); }
+function abrirCenaChefao() { cenaChefao = CENA; elCena.classList.remove('mostra'); void elCena.offsetWidth; elCena.classList.add('mostra'); if (VOZES.comecar) tocarVoz('comecar'); else tocarSom('chefegrito', 1, null, 0.95); tremor = Math.max(tremor, 0.5); }   // Carlos 24/12: o grito do chefe (o mesmo da tela de carregamento, que o Carlos aprovou)
 // enquanto o chefão vive: 1 zumbi de qualquer tipo, por qualquer passagem, a cada 20 s
 const REFORCO = { tipos: ['lento', 'mulher', 'menino', 'magro'], ruas: ['rua-lateral', 'ricarte'] };
 function reforcarChefao(dt) {
