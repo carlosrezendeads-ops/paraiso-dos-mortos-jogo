@@ -57,7 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
-  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
+  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoVoa.ossos.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -135,7 +135,8 @@ function atualizarLucca(dt) {
   }
   for (let i = lucca.sangue.length - 1; i >= 0; i--) { const s = lucca.sangue[i]; s.t += dt;
     if (s.t >= 0 && !s.chao) { s.chao = true; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.random(); sangrar(s.x, s.y, Math.cos(a), Math.sin(a), true); } }   // sangue no chão em volta
-    if (s.t > SANGUE.dura) lucca.sangue.splice(i, 1); }
+    if (s.para && !s.poca0 && s.t >= s.para + s.cai * 0.7) { s.poca0 = true; manchas.push({ x: s.x, y: s.y, r: s.poca, t: 0, fica: EFE.manchaForte * 2, cresce: 0.35 }); }   // voadora do Léo: a silhueta caiu e virou poça
+    if (s.t > (s.para ? Math.max(SANGUE.dura, s.para + s.cai) : SANGUE.dura)) lucca.sangue.splice(i, 1); }
   atualizarCupulas(dt);
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou
     const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
@@ -286,17 +287,19 @@ function desenharSangueLucca(ppm) {
   for (const s of lucca.sangue) {
     const f = s.f, ke = kz * (f.escala || 1), q = f.spr.quadro, [zx, zy] = telaDe(s.x, s.y), r = [zx - f.spr.pe[0] * ke, zy - f.spr.pe[1] * ke, q[0] * ke, q[1] * ke];
     if (s.t < 0) { ctx.globalCompositeOperation = 'source-over'; desenharFigura(f, r, ke, true); continue; }   // o laser ainda não chegou
-    const S = SANGUE, u = s.t / S.dura;
-    if (s.t < S.silhueta * 1.6) {   // a silhueta: o desenho dele pintado de sangue, com brilho
+    const S = SANGUE, u = Math.min(1, s.t / S.dura);
+    if (s.t < (s.para ? s.para + s.cai : S.silhueta * 1.6)) {   // para: a voadora do Léo (leo.js), a silhueta fica parada no ar e depois cai   // a silhueta: o desenho dele pintado de sangue, com brilho
       const w = Math.ceil(r[2]), h = Math.ceil(r[3]); if (telaSangue.width < w || telaSangue.height < h) { telaSangue.width = Math.max(w, telaSangue.width); telaSangue.height = Math.max(h, telaSangue.height); }
       ctxSangue.clearRect(0, 0, telaSangue.width, telaSangue.height); ctxSangue.globalCompositeOperation = 'source-over'; ctxSangue.save();
       if (f.espelhar) { ctxSangue.translate(w, 0); ctxSangue.scale(-1, 1); }
       ctxSangue.drawImage(f.img, f.quadro * q[0], f.linha * q[1], q[0], q[1], 0, 0, w, h); ctxSangue.restore();
       ctxSangue.globalCompositeOperation = 'source-in'; const gg = ctxSangue.createLinearGradient(0, 0, 0, h); gg.addColorStop(0, '#d0101a'); gg.addColorStop(1, '#6a0008'); ctxSangue.fillStyle = gg; ctxSangue.fillRect(0, 0, w, h);
-      const v = Math.max(0, 1 - s.t / (S.silhueta * 1.6)), cresce = 1 + 0.12 * s.t / S.silhueta, ox = zx + (r[0] - zx) * cresce, oy = zy + (r[1] - zy) * cresce;
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = v; ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cresce, h * cresce);
-      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * v; ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cresce, h * cresce);
+      const c = s.para ? Math.max(0, (s.t - s.para) / s.cai) : 0, v = s.para ? 1 - 0.5 * c : Math.max(0, 1 - s.t / (S.silhueta * 1.6)), cresce = s.para ? 1 + 0.06 * Math.min(1, s.t / 0.1) : 1 + 0.12 * s.t / S.silhueta;
+      const cw = cresce * (1 + 0.5 * c * c), ch = cresce * (1 - c) ** 1.5, ox = zx + (r[0] - zx) * cw, oy = zy + (r[1] - zy) * ch;   // caindo: achata pro chão e espalha
+      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = v; ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cw, h * ch);
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55 * v * (s.para ? 0.6 + 0.4 * Math.sin(s.t * 20) ** 2 : 1); ctx.drawImage(telaSangue, 0, 0, w, h, ox, oy, w * cw, h * ch);
     }
+    if (u >= 1) continue;
     ctx.globalCompositeOperation = 'lighter';   // clarão vermelho
     const [cx, cy] = telaDe(s.x, s.y, 0.9), R = (0.5 + 1.1 * u) * ppm, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
     g.addColorStop(0, `rgba(255,120,90,${0.75 * (1 - u)})`); g.addColorStop(0.5, `rgba(220,20,20,${0.45 * (1 - u)})`); g.addColorStop(1, 'rgba(120,0,0,0)'); ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();

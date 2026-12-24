@@ -570,6 +570,7 @@ function figuraZumbi(z) {
   if (z.desintegrado || z.levado) return null;   // virou sangue no especial do Lucca (lucca.js desenha a explosão)
   if (z.fig && !(z.local > performance.now())) return figuraDoEspelho(z);   // multiplayer: desenho que veio do anfitrião (juntos.js)
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
+  if (z.ossoVoa) return E && E.img ? { spr: E.spr, img: E.img, quadro: 0, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala, sobe: z.ossoVoa.h, gira: z.ossoVoa.gira } : null;   // voadora do Léo (leo.js): o esqueleto voando longe, girando
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
     const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.parto && z.pariu && ZFOL[T.pare] ? T.pare : z.caindo && ZFOL[T.cai] ? T.cai : T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)
     return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };

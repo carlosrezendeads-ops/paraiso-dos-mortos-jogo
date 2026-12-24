@@ -217,10 +217,13 @@ function desenharCacosLeo() {
 // VOADORA (Carlos 24/12): o Léo chegando CORRENDO e SEGURANDO o socar por VOA.carga s dá uma voadora: pula, voa VOA.dist m pra frente com a perna esticada
 // e acerta todo zumbi do caminho: ESTOURA em sangue pra todo lado (o Magrelo também); o Roberto só estoura se já levou dano, senão recua 4 m, cai e levanta; o chefão leva um pouco mais que o 3º soco (combo x VOA.forca).
 // Precisa estar correndo quando aperta ("chegar correndo"); depois pode parar. Soltou antes: é o soco de sempre. Folha leo-voadora: 5 linhas = as 5 direções (esquerda = espelho), 5 quadros = sai do chão, pula, chute, ainda no ar, cai.
-const VOA = { carga: 2, dur: 0.85, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5, recuo: 4,   // recuo: m que o Roberto inteiro recua
-  quadros: [0.12, 0.25, 0.47, 0.62],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
-  acerta: [0.2, 0.66], anda: [0.08, 0.66], sangue: 0.07 };   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
-const leoVoa = { carga: null, ativo: null, sangrando: [] };
+const VOA = { carga: 2, dur: 0.64, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5, recuo: 4,   // recuo: m que o Roberto inteiro recua. Carlos 24/12: voo 25% mais rápido (era 0,85 s)
+  quadros: [0.06, 0.13, 0.35, 0.47],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
+  acerta: [0.15, 0.5], anda: [0.06, 0.5], sangue: 0.07,   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
+  alto: 0.85, sobe: [0.04, 0.15, 0.38, 0.52],   // m que ele sobe (Carlos 24/12: o pé chega no peito/pescoço do zumbi); s: começa a subir, já no alto (quando o pé acerta), começa a descer, no chão
+  osso: { vel: 14, longe: 7, alto: 1.2, gira: 13 },   // o esqueleto voa longe: m/s (rápido como o Léo), m, m no alto da curva, giros/s em radianos
+  resto: { para: 0.5, cai: 0.35, poca: 0.85 } };   // a silhueta de sangue fica parada no ar 0,5 s, cai em 0,35 s e vira uma poça (m de raio)
+const leoVoa = { carga: null, ativo: null, sangrando: [], ossos: [] };
 const voadoraAtiva = () => !!leoVoa.ativo;
 // atacar() (jogo.js): correndo com a mão vazia, o Léo começa a carregar a voadora em vez de socar
 function segurarVoadora() {
@@ -242,13 +245,25 @@ function atualizarVoadora(dt) {
       for (let k = 0; k < 4; k++) { raf.x += A.ux * e / 4; raf.y += A.uy * e / 4; resolver(raf); }
       raf.dist += Math.hypot(raf.x - ax, raf.y - ay);
     }
+    const [s0, s1, s2, s3] = VOA.sobe, liso = u => { u = Math.max(0, Math.min(1, u)); return u * u * (3 - 2 * u); };
+    raf.sobe = VOA.alto * (A.t < s2 ? liso((A.t - s0) / (s1 - s0)) : 1 - liso((A.t - s2) / (s3 - s2)));   // sobe rápido, fica no alto no chute e desce (a sombra fica no chão)
     if (A.t >= VOA.acerta[0] && A.t <= VOA.acerta[1]) for (const z of zumbis) {
       if (A.pegos.has(z) || !apanhavel(z) || z.porta || z.levado) continue;
       const px = z.x - raf.x, py = z.y - raf.y, r = VOA.alcance + (ZTIPOS[z.tipo].raio || ZCFG.raio);
       if (Math.hypot(px, py) > r || px * A.ux + py * A.uy < -0.2) continue;
       A.pegos.add(z); chutarNaVoadora(z, A);
     }
-    if (A.t >= VOA.dur) { leoVoa.ativo = null; raf.guarda = CFG.guarda; }
+    if (A.t >= VOA.dur) { leoVoa.ativo = null; raf.guarda = CFG.guarda; raf.sobe = 0; }
+  }
+  for (let i = leoVoa.ossos.length - 1; i >= 0; i--) {   // esqueletos voando longe: andam reto, em curva pro alto, e caem já esqueleto
+    const O = leoVoa.ossos[i], z = O.z, P = VOA.osso, passo = Math.min(P.vel * dt, P.longe - O.foi), nx = z.x + O.ux * passo, ny = z.y + O.uy * passo;
+    const bateu = dentroDeSolido(nx, ny); if (!bateu) { z.x = nx; z.y = ny; O.foi += passo; }
+    const u = O.foi / P.longe; z.ossoVoa = { h: 0.4 + P.alto * 4 * u * (1 - u) * (1 - 0.3 * u), gira: (O.t += dt) * P.gira * O.lado };
+    if (bateu || O.foi >= P.longe - 1e-6) {   // caiu: fica o esqueleto no chão
+      z.ossoVoa = null; z.t = Math.max(z.t, ZCFG.esqueleto + ZCFG.viraEsqueleto + 0.01);
+      for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a)); }
+      tocarSom('cano', 0.5, z, 0.7); leoVoa.ossos.splice(i, 1);
+    }
   }
   for (let i = leoVoa.sangrando.length - 1; i >= 0; i--) {   // quem levou a voadora espirra sangue enquanto voa; caiu morto: estoura
     const S = leoVoa.sangrando[i], z = S.z; S.t += dt;
@@ -279,9 +294,20 @@ function chutarNaVoadora(z, A) {
   const arma = { ...ARMAS.soco, nome: 'voadora', golpesComo: 'soco', voa3: !comum, alcance: VOA.alcance + 0.6, mult: comum ? 99 : PASSIVAS.leo.combo.dano * VOA.forca * (PASSIVAS.leo.golpe.soco.forca || 1), som: 'chute' };
   golpearZumbis(A.ux, A.uy, z, arma);   // fx, fy = a direção
   for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a), true); }
-  if (comum && z.estado === 'morto' && f0) { explodirEmSangue(z, f0, 0); tocarSom('explosao', 0.35, z, 1.6); }
+  if (comum && z.estado === 'morto' && f0) estourarNaVoadora(z, f0, A);
   else if (!T.chefe) leoVoa.sangrando.push({ z, t: 0, cada: 0 });
-  tremor = Math.max(tremor, 0.35); tocarSom('soco', 1, z, 0.75);
+  tremor = Math.max(tremor, 0.5); tocarSom('pancada', 1, z); vibrar(120);   // Carlos 24/12: pancada forte e alta
+}
+// Carlos 24/12: explosão de sangue; no lugar do zumbi fica a SILHUETA de sangue parada no ar (lucca.js desenha), que depois cai e vira poça;
+// o esqueleto voa longe na direção do chute, rápido, girando, e fica no chão
+function estourarNaVoadora(z, f0, A) {
+  const T = ZTIPOS[z.tipo], gotas = [];
+  for (let i = 0; i < SANGUE.gotas * 1.5; i++) { const a = Math.random() * Math.PI * 2, v = SANGUE.vel[0] + Math.random() * (SANGUE.vel[1] - SANGUE.vel[0]); gotas.push({ dx: Math.cos(a) * v, dy: Math.sin(a) * v * 0.8 - 2.2, h: 0.3 + Math.random() * 1.1, r: 0.025 + Math.random() * 0.05 }); }
+  lucca.sangue.push({ f: f0, x: z.x, y: z.y, t: 0, gotas, chao: false, para: VOA.resto.para, cai: VOA.resto.cai, poca: VOA.resto.poca });
+  z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; z.porta = null;
+  const [tx] = telaDoMundo(A.ux, A.uy);
+  z.ossoVoa = { h: 0.4, gira: 0 }; leoVoa.ossos.push({ z, ux: A.ux, uy: A.uy, foi: 0, t: 0, lado: tx >= 0 ? 1 : -1 });
+  tocarSom('explosao', 0.45, z, 1.6);
 }
 function poseDaVoadora() {
   const A = leoVoa.ativo; if (!A) return null;
