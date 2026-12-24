@@ -29,7 +29,7 @@ const PASSIVAS = {
     jogo: 'O Carlos é o melhor atirador do grupo. Com a pistola na mão, ele derruba zumbi bem mais rápido que os outros e, de vez em quando, acerta aquele tiro certeiro na cabeça que resolve na hora. Ele também é o mais rápido correndo, cansa menos e faz pouco barulho, então chama menos atenção da zumbizada. Nas caixas, sempre aparece uma pistola nova pra ele. No especial, vira o caubói do Velho Oeste: saca as duas pistolas e dispara uma rajada sem gastar bala. Como ele mesmo diz: “cada bala tem um endereço… e o endereço é sempre a cabeça”.' },
   leo: { forca: 95, velocidade: 45, resistencia: 50,
     lista: ['Soco de marreta: derruba zumbi na mão, sem precisar de arma', 'No 3º soco seguido, o zumbi sai voando longe'],
-    especial: { nome: 'FÚRIA', texto: 'Os olhos pegam fogo e o Léo esquece que arma existe. Todo soco vira bomba: zumbi vira bola de boliche e o bebê vira foguete.' },
+    especial: { nome: 'FÚRIA', texto: 'Os olhos pegam fogo e o Léo esquece que arma existe. Todo soco vira bomba: zumbi vira bola de boliche e o bebê vira foguete. No fim, STRIKE: ergue um zumbi acima da cabeça e arremessa em cima dos outros; sem zumbi perto, arranca um pedaço do chão e joga no chefão.' },
     golpe: { pistola: { chance: 0.15, mata: true }, soco: { chance: 0.30, mata: true, forca: 2, recuoCritico: 5 }, cano: { chance: 0.15, forca: 1.25 }, taco: { chance: 0.10, forca: 1.25 } }, vida: 1.2, recuoSoco: 2.4, corrida: 0.85,
     // Carlos 14/12: recuo do soco +20% (2 -> 2,4); 3º soco seguido no mesmo zumbi (até 'janela' s entre um e outro): 'dano' x o normal e voa 'recuo' m pra trás
     combo: { socos: 3, janela: 1.3, dano: 2, recuo: 4, dura: 2, sobe: 0.8, robertoLimpo: 0.3 }, cansaco: 1.045,

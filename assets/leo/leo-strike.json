@@ -1,0 +1,64 @@
+{
+ "fonte": [
+  "imagens/2026-12-23-sprite-leo-levanta-zumbi-v3.png",
+  "imagens/2026-12-23-sprite-leo-concreto-v2.png",
+  "imagens/2026-12-23-sprite-leo-strike-solta-v1.png"
+ ],
+ "altura_parado": 272,
+ "quadro": [
+  382,
+  385
+ ],
+ "colunas": 10,
+ "linhas": 3,
+ "quadros_total": 30,
+ "pe": [
+  161.56458354911388,
+  318.33855799373043
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "voa": {
+  "zumbi": [
+   161.56458354911388,
+   318.33855799373043
+  ],
+  "pedra": [
+   161.56458354911388,
+   318.33855799373043
+  ]
+ },
+ "colunas_quadro": [
+  "pega",
+  "puxa",
+  "empurra",
+  "no-alto",
+  "grita",
+  "arma",
+  "joga",
+  "soltou",
+  "acompanha",
+  "acompanha-2",
+  "agacha",
+  "arranca",
+  "no-peito",
+  "empurra",
+  "no-alto",
+  "arma",
+  "joga",
+  "soltou",
+  "acompanha",
+  "acompanha-2",
+  "acompanha",
+  "levanta",
+  "olha",
+  "em-pe",
+  "comemora-1",
+  "comemora-2",
+  "comemora-3",
+  "orgulho",
+  "zumbi-voando",
+  "pedra-voando"
+ ]
+}

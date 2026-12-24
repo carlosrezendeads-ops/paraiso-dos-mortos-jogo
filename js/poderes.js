@@ -67,7 +67,7 @@ function aquecerMortes() {
 }
 function jogarVirandoEsqueleto(z, cx, cy, P) {
   z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];
-  if (T.chefe) { z.dano += P.chefao; z.brilho = CHEFE.brilho; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }
+  if (T.chefe) { z.dano += P.chefao; z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }
   z.porta = null; z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto;
   const dx = z.x - cx, dy = z.y - cy, d = Math.hypot(dx, dy) || 1;
   sangrar(z.x, z.y, dx, dy, true); sangrar(z.x, z.y, dx, dy, true); tocarSom('zmorte', 0.5, z);

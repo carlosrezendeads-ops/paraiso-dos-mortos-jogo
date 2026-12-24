@@ -1,0 +1,156 @@
+// Paraíso dos Mortos — FINALIZAÇÃO DO ESPECIAL DO LÉO, o STRIKE (Carlos 23/12), como a do Lucca e a do Carlos. Acabou a fúria:
+// TEM ZUMBI PERTO (até STRIKE.alcance m): ele agarra o mais perto (puxa até ele), levanta acima da cabeça e arremessa DEITADO; o zumbi voa
+// STRIKE.dist m e todo zumbi no caminho explode em sangue, voa pro lado e vira esqueleto (poderes.js jogarVirandoEsqueleto). "STRIKE!"
+// NÃO TEM: arranca um pedaço de concreto do chão (fica o buraco) e arremessa no chefão (perde STRIKE.chefao); sem chefão, no zumbi mais perto do mapa.
+// Onde a pedra cai, quem estiver até STRIKE.raioPedra m também morre. Do começo ao fim ninguém atinge o Léo (jogo.js).
+// Folha leo-strike (ferramentas/recortar_strike.py), 3 linhas de 10: 0-9 levanta e joga o zumbi, 10-19 arranca e joga o concreto, 20-27 acompanha e comemora,
+// 28 o zumbi deitado voando, 29 o concreto voando. Usa raf, zumbis, ctx, telaDe, C, EX, EY, EZ, det, ZFOL, ZTIPOS.
+'use strict';
+
+const STRIKE = {
+  alcance: 10, puxa: 0.3,          // m: o zumbi mais longe que ele agarra; s puxando até a frente dele
+  dist: 12, vel: 16, largura: 1.2, mao: 2.3, arco: 1.2,   // zumbi: m de voo; m/s; m do caminho pra cada lado; m da mão (acima da cabeça); m que sobe a mais
+  pedraVel: 18, pedraArco: 2.5, raioPedra: 2.5, alcancePedra: 30,   // concreto: m/s; m que sobe a mais; m em volta de onde cai; m do alvo mais longe
+  chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // igual à cúpula do Lucca e ao barril do Carlos
+  buraco: 25,         // s do buraco no chão
+  // [quadro, s]; o que voa sai da mão no começo do quadro marcado com 'solta'
+  zumbi: [[0, 0.2], [1, 0.25], [2, 0.2], [3, 0.25], [4, 0.3], [5, 0.2], [6, 0.12], [7, 0.12, 'solta'], [8, 0.2], [9, 0.15]],
+  pedra: [[10, 0.25], [11, 0.3, 'arranca'], [12, 0.2], [13, 0.2], [14, 0.3], [15, 0.2], [16, 0.12], [17, 0.12, 'solta'], [18, 0.2], [19, 0.15]],
+  fim: [[21, 0.15], [22, 0.25], [24, 0.15], [25, 0.35], [26, 0.3], [27, 0.35]],
+  quadroZumbi: 28, quadroPedra: 29,
+};
+const leoFim = { ativo: null, voando: [], buracos: [], cacos: [], poeira: [] };
+const leoTravado = () => !!leoFim.ativo;
+const PODE_AGARRAR = t => !['gordo', 'bebe', 'arrasta'].includes(t) && !ZTIPOS[t].chefe;
+const vivoNoMapa = z => z.estado !== 'morto' && !z.porta && !z.levado && z.estado !== 'saindo' && z.estado !== 'dormindo';
+
+// direção no mundo de um ângulo da tela (0 = direita, PI/2 = baixo) e o contrário
+function mundoDaTela(a) { const s0 = Math.cos(a), s1 = Math.sin(a), wx = (s0 * EY[1] - s1 * EY[0]) / det, wy = (EX[0] * s1 - EX[1] * s0) / det, d = Math.hypot(wx, wy) || 1; return [wx / d, wy / d]; }
+const telaDoMundo = (x, y) => [x * EX[0] + y * EY[0], x * EX[1] + y * EY[1]];
+
+function comecarStrike() {
+  if (raf.morto) return;
+  let alvo = null, dm = STRIKE.alcance;
+  for (const z of zumbis) { if (!vivoNoMapa(z) || usandoPoder(z) || !PODE_AGARRAR(z.tipo)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y) - (z.tipo === 'lento' ? 1 : 0); if (d < dm) { dm = d; alvo = z; } }   // prefere o João (é ele no desenho)
+  const A = { t: 0, mao: raf.slotMao, soltou: false };
+  if (alvo) {
+    // pra onde joga: das direções da metade de baixo da tela (é pra onde ele está virado no desenho), a com mais zumbi no caminho
+    let melhor = null;
+    for (let i = 0; i <= 10; i++) { const a = -0.35 + i * (Math.PI + 0.7) / 10, [ux, uy] = mundoDaTela(a); let n = 0;
+      for (const z of zumbis) { if (z === alvo || !vivoNoMapa(z)) continue; const px = z.x - raf.x, py = z.y - raf.y, ao = px * ux + py * uy; if (ao > 0 && ao < STRIKE.dist && Math.abs(px * uy - py * ux) < STRIKE.largura + 0.4) n++; }
+      const nota = n - Math.abs(a - Math.PI / 2) * 0.05; if (!melhor || nota > melhor.nota) melhor = { nota, ux, uy }; }
+    Object.assign(A, { tipo: 'zumbi', z: alvo, ux: melhor.ux, uy: melhor.uy, de: [alvo.x, alvo.y], para: [raf.x + melhor.ux * 0.9, raf.y + melhor.uy * 0.9] });
+    alvo.acao = null; alvo.correndo = false;
+  } else {
+    const chefe = zumbis.find(z => ehChefe(z) && z.estado !== 'morto' && Math.hypot(z.x - raf.x, z.y - raf.y) < STRIKE.alcancePedra);
+    let mira = chefe; if (!mira) { let d0 = STRIKE.alcancePedra; for (const z of zumbis) { if (!vivoNoMapa(z)) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < d0) { d0 = d; mira = z; } } }
+    if (!mira) return;   // ninguém no mapa: sem finalização
+    const dx = mira.x - raf.x, dy = mira.y - raf.y, d = Math.hypot(dx, dy) || 1;
+    Object.assign(A, { tipo: 'pedra', mira, ux: dx / d, uy: dy / d });
+  }
+  A.espelho = telaDoMundo(A.ux, A.uy)[0] < 0;   // o desenho joga pra direita da tela; pra esquerda, espelhado
+  A.passos = [...STRIKE[A.tipo], ...STRIKE.fim];
+  leoFim.ativo = A; raf.soco = null; raf.chute = null; raf.naMao = null;
+  tocarSom('grito', 0.8, null, 0.8); aquecerMortes();
+}
+
+// em que passo da animação está: [quadro, marca, começo do passo]
+function passoDoStrike(A) { let t = A.t - (A.tipo === 'zumbi' ? STRIKE.puxa : 0), ini = 0; if (t < 0) return [A.passos[0][0], null, 0];
+  for (const [q, d, marca] of A.passos) { if (t < ini + d) return [q, marca, ini]; ini += d; } return null; }
+
+function atualizarStrike(dt) {
+  for (let i = leoFim.voando.length - 1; i >= 0; i--) if (voar(leoFim.voando[i], dt)) leoFim.voando.splice(i, 1);
+  atualizarCacos(dt);
+  for (let i = leoFim.buracos.length - 1; i >= 0; i--) if ((leoFim.buracos[i].t += dt) > STRIKE.buraco) leoFim.buracos.splice(i, 1);
+  const A = leoFim.ativo; if (!A) return;
+  if (raf.morto) { if (A.z && A.z.levado && !A.soltou) { A.z.levado = false; A.z.x = A.para[0]; A.z.y = A.para[1]; } leoFim.ativo = null; return; }
+  A.t += dt; const P = STRIKE;
+  if (A.tipo === 'zumbi') {
+    const z = A.z;
+    if (A.t < P.puxa) { const u = A.t / P.puxa; z.x = A.de[0] + (A.para[0] - A.de[0]) * u; z.y = A.de[1] + (A.para[1] - A.de[1]) * u; z.estado = 'cacando'; z.acao = null; return; }   // puxado até a frente dele
+    if (!z.levado) { z.levado = true; z.x = A.para[0]; z.y = A.para[1]; tocarSom('soco', 0.7, null, 0.7); }   // agora é o do desenho
+  }
+  const p = passoDoStrike(A);
+  if (!p) { leoFim.ativo = null; if (A.mao != null && inv[A.mao]) porNaMao(A.mao); else { raf.naMao = null; raf.slotMao = null; } desenharMochila(); return; }
+  const [, marca] = p;
+  if (marca === 'arranca' && !A.arrancou) { A.arrancou = true; const x = raf.x + A.ux * 0.8, y = raf.y + A.uy * 0.8; leoFim.buracos.push({ x, y, t: 0 }); tocarSom('explosao', 0.5, null, 1.6); tremor = Math.max(tremor, 0.5); sangrarPoeira(x, y); }
+  if (marca === 'solta' && !A.soltou) { A.soltou = true; lancar(A); }
+}
+function sangrarPoeira(x, y) { for (let i = 0; i < 10; i++) { const a = Math.random() * 6.283, v = 0.8 + Math.random() * 1.6; leoFim.poeira.push({ x, y, z: 0.2, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, vida: 1 + Math.random() * 0.6, tam: 0.5 + Math.random() * 0.5 }); } }   // poeira cinza do concreto
+
+function lancar(A) {
+  const P = STRIKE, x = raf.x + A.ux * 0.8, y = raf.y + A.uy * 0.8;
+  let V;
+  if (A.tipo === 'zumbi') V = { tipo: 'zumbi', z: A.z, zt: A.z.tipo, x0: x, y0: y, ux: A.ux, uy: A.uy, dist: P.dist, dur: P.dist / P.vel, arco: P.arco, pegos: new Set([A.z]) };
+  else { const M = A.mira, d = Math.max(1, Math.hypot(M.x - x, M.y - y)); V = { tipo: 'pedra', x0: x, y0: y, ux: (M.x - x) / d, uy: (M.y - y) / d, dist: d, dur: d / P.pedraVel, arco: P.pedraArco, pegos: new Set() }; }
+  Object.assign(V, { t: 0, x, y, h: P.mao, esp: A.espelho });
+  leoFim.voando.push(V);
+  tocarSom('chute', 1, null, 0.55); tocarSom('grito', 0.6, null, 1.2); tremor = Math.max(tremor, 0.25);
+  if (typeof juntos !== 'undefined' && juntos.ativo) avisarMundo({ t: 'LS', k: V.tipo, x: cm(x), y: cm(y), ux: Math.round(V.ux * 1000), uy: Math.round(V.uy * 1000), d: cm(V.dist), zt: V.zt || '' });   // os amigos veem o que voa (quem mata é o Léo)
+}
+function strikeDoAmigo(r) { const P = STRIKE, d = r.d / 100, v = r.k === 'zumbi' ? P.vel : P.pedraVel, x = r.x / 100, y = r.y / 100, ux = r.ux / 1000, uy = r.uy / 1000;
+  leoFim.voando.push({ tipo: r.k, zt: r.zt, x0: x, y0: y, x, y, ux, uy, dist: d, dur: d / v, arco: r.k === 'zumbi' ? P.arco : P.pedraArco, t: 0, h: P.mao, esp: telaDoMundo(ux, uy)[0] < 0, pegos: new Set(), copia: true }); }
+
+// o que voa: true = acabou
+function voar(V, dt) {
+  const P = STRIKE; V.t += dt; const u = Math.min(1, V.t / V.dur);
+  V.x = V.x0 + V.ux * V.dist * u; V.y = V.y0 + V.uy * V.dist * u; V.h = P.mao * (1 - u) + V.arco * 4 * u * (1 - u) + (V.tipo === 'zumbi' ? 0.3 * u : 0);
+  const bateu = u < 1 && dentroDeSolido(V.x, V.y) && V.h < 2.5;
+  if (V.tipo === 'zumbi' && !V.copia) for (const o of zumbis) {   // o zumbi deitado leva todo mundo do caminho
+    if (V.pegos.has(o) || !vivoNoMapa(o)) continue;
+    const px = o.x - V.x, py = o.y - V.y; if (Math.hypot(px, py) > P.largura + (ZTIPOS[o.tipo].raio || ZCFG.raio)) continue;
+    V.pegos.add(o); const lado = px * V.uy - py * V.ux >= 0 ? 1 : -1;   // voa pro lado em que estava (e um pouco pra frente)
+    jogarVirandoEsqueleto(o, o.x - V.uy * lado * 1.5 - V.ux * 0.8, o.y + V.ux * lado * 1.5 - V.uy * 0.8, P);
+    tocarSom('soco', 0.9, o, 0.7); tremor = Math.max(tremor, 0.3);
+  }
+  if (!bateu && u < 1) return false;
+  if (V.tipo === 'zumbi') {
+    if (V.z) { const z = V.z; z.levado = false; z.x = V.x; z.y = V.y; resolver(z, ZCFG.raio); jogarVirandoEsqueleto(z, V.x - V.ux, V.y - V.uy, P); }
+    sangrar(V.x, V.y, V.ux, V.uy, true); tocarSom('explosao', 0.5, V, 1.3); tremor = Math.max(tremor, 0.6);
+    if (!V.copia) { popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' }); anunciar('STRIKE!'); }
+  } else {   // o concreto se espatifa: quem estiver em volta morre, o chefão perde 8%
+    if (!V.copia) for (const o of zumbis) if (o.estado !== 'morto' && !o.porta && !o.levado && Math.hypot(o.x - V.x, o.y - V.y) <= P.raioPedra + (ZTIPOS[o.tipo].chefe ? 1.5 : 0)) jogarVirandoEsqueleto(o, V.x, V.y, P);
+    tocarSom('explosao', 0.9, V, 0.8); tocarSom('chute', 1, V, 0.5); tremor = Math.max(tremor, 1); sangrarPoeira(V.x, V.y);
+    leoFim.cacos.push(...Array.from({ length: 14 }, () => { const a = Math.random() * 6.283, v = 2 + Math.random() * 5; return { x: V.x, y: V.y, z: 0.6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: 3 + Math.random() * 4, t: 0, tam: 0.08 + Math.random() * 0.14 }; }));
+    if (!V.copia) popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' });
+  }
+  return true;
+}
+function atualizarCacos(dt) { const C2 = leoFim.cacos; for (let i = C2.length - 1; i >= 0; i--) { const c = C2[i]; c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vz -= 14 * dt; c.z = Math.max(0, c.z + c.vz * dt); if (c.z === 0) { c.vx *= 0.8; c.vy *= 0.8; } if (c.t > 2.5) C2.splice(i, 1); }
+  const Pz = leoFim.poeira; for (let i = Pz.length - 1; i >= 0; i--) { const p = Pz[i]; p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.96; p.vy *= 0.96; p.z += 0.6 * dt; if (p.t > p.vida) Pz.splice(i, 1); } }
+
+// pose do Léo (jogo.js): [folha, quadro]
+function poseDoStrike() { const A = leoFim.ativo; if (!A) return null; const p = passoDoStrike(A); return ['strike', p ? p[0] : STRIKE.fim[STRIKE.fim.length - 1][0]]; }
+
+// o que voa: o zumbi deitado (do desenho, se for o João; senão o próprio zumbi virado de lado) ou o concreto girando devagar, com sombra
+function desenharVoandoLeo(V) {
+  const m = C.px_por_metro, [sx, sy] = telaDe(V.x, V.y), [, ty] = telaDe(V.x, V.y, V.h), kz = CFG.alturaRafael * -EZ[1] / SPR_ANDA.altura_parado;
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(sx, sy, (V.tipo === 'zumbi' ? 0.8 : 0.5) * m, (V.tipo === 'zumbi' ? 0.3 : 0.24) * m, 0, 0, 7); ctx.fill();
+  const S = FOL.strike;
+  if (V.tipo === 'pedra' || V.zt === 'lento') {
+    if (!S || !S.img) return; const q = S.spr.quadro, Q = V.tipo === 'pedra' ? STRIKE.quadroPedra : STRIKE.quadroZumbi, [px, py] = S.spr.voa[V.tipo];
+    ctx.save(); ctx.translate(sx, ty); if (V.esp) ctx.scale(-1, 1); if (V.tipo === 'pedra') ctx.rotate(V.t * 5);
+    ctx.drawImage(S.img, Q % 10 * q[0], Math.floor(Q / 10) * q[1], q[0], q[1], -px * kz, -py * kz, q[0] * kz, q[1] * kz); ctx.restore(); return;
+  }
+  const T = ZTIPOS[V.zt], F = ZFOL[T.apanha] && ZFOL[T.apanha].img ? ZFOL[T.apanha] : ZFOL[T.anda]; if (!F || !F.img) return;
+  const Z = F.spr, q = Z.quadro, k = kz * (T.escala || 1) * (Z.escala || 1), [tx] = telaDoMundo(V.ux, V.uy);
+  ctx.save(); ctx.translate(sx, ty); ctx.rotate(tx >= 0 ? Math.PI / 2 : -Math.PI / 2);   // deitado, a cabeça pra frente
+  ctx.drawImage(F.img, 0, 0, q[0], q[1], -Z.pe[0] * k, -Z.pe[1] * k * 0.55, q[0] * k, q[1] * k); ctx.restore();
+}
+// no chão (jogo.js, camada do chão): o buraco de onde saiu o concreto
+function desenharBuracosLeo() {
+  const m = C.px_por_metro;
+  for (const b of leoFim.buracos) { const a = Math.min(1, (STRIKE.buraco - b.t) / 3), [x, y] = telaDe(b.x, b.y);
+    ctx.globalAlpha = a; ctx.fillStyle = '#6d675e'; ctx.beginPath(); ctx.ellipse(x, y, 0.75 * m, 0.38 * m, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#2a2622'; ctx.beginPath(); ctx.ellipse(x, y + 0.03 * m, 0.6 * m, 0.29 * m, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4a3a2a'; ctx.beginPath(); ctx.ellipse(x, y + 0.08 * m, 0.42 * m, 0.18 * m, 0, 0, 7); ctx.fill(); }
+  ctx.globalAlpha = 1;
+}
+function desenharCacosLeo() {
+  const m = C.px_por_metro;
+  if (leoFim.poeira.length) { const B = bola('POEIRA_LEO', [[0, 'rgba(170,160,145,.55)'], [0.6, 'rgba(150,140,125,.25)'], [1, 'rgba(140,130,115,0)']]);   // imagem pronta (carlos.js bola)
+    for (const p of leoFim.poeira) { const [x, y] = telaDe(p.x, p.y, p.z), u = p.t / p.vida, r = p.tam * m * (0.6 + u); ctx.globalAlpha = 1 - u; ctx.drawImage(B, x - r, y - r, r * 2, r * 2); } ctx.globalAlpha = 1; }
+  if (!leoFim.cacos.length) return; ctx.fillStyle = '#8a857c';
+  for (const c of leoFim.cacos) { const [x, y] = telaDe(c.x, c.y, c.z), r = c.tam * m; ctx.globalAlpha = Math.min(1, (2.5 - c.t) * 2); ctx.fillRect(x - r / 2, y - r / 2, r, r * 0.8); }
+  ctx.globalAlpha = 1;
+}

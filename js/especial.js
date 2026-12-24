@@ -38,9 +38,9 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
-    FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) FOL[fe] = f; else delete FOL[fe]; }, () => { delete FOL[fe]; });
+    FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) { FOL[fe] = f; if (f.img.decode) f.img.decode().catch(() => {}); } else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }
   if (!esp.ativo) elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
@@ -83,7 +83,7 @@ function atualizarEspecial(dt) {
   if (raf.morto) return terminarEspecial();
   A.t += dt; A.g += dt * ataqueZumbi();   // Carlos 18/12: o ritmo do especial (giro, golpes, tiros) acelera nas ondas igual o ataque normal; os 10 s não mudam
   elEspecial.style.setProperty('--p', Math.max(0, 1 - A.t / ESP_CFG[A.quem].dura));   // relógio: a cor some em sentido anti-horário
-  if (A.quem === 'leo') { if (A.t >= ESP_CFG.leo.dura) terminarEspecial(); return; }
+  if (A.quem === 'leo') { if (A.t >= ESP_CFG.leo.dura) { terminarEspecial(); comecarStrike(); } return; }   // Carlos 23/12: a finalização STRIKE (leo.js)
   if (A.quem === 'lucca') return luccaEspecial(A, dt);
   if (A.quem === 'rafael') {
     const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;

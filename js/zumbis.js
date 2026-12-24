@@ -335,13 +335,14 @@ function atualizarZumbis(dt) {
   // um não entra no outro
   for (let i = 0; i < zumbis.length; i++) for (let j = i + 1; j < zumbis.length; j++) {
     const a = zumbis[i], b = zumbis[j], A = ZTIPOS[a.tipo], B = ZTIPOS[b.tipo], m = (A.raio || ZCFG.raio) + (B.raio || ZCFG.raio), dx = b.x - a.x, dy = b.y - a.y;
-    if (dx > m || dx < -m || dy > m || dy < -m || a.estado === 'morto' || b.estado === 'morto') continue;
+    if (dx > m || dx < -m || dy > m || dy < -m || a.estado === 'morto' || b.estado === 'morto' || a.levado || b.levado) continue;
     const d = Math.hypot(dx, dy);
     if (d < m && d > 1e-6) { const ea = A.chefe ? 0 : B.chefe ? m - d : (m - d) / 2, eb = m - d - ea; a.x -= dx / d * ea; a.y -= dy / d * ea; b.x += dx / d * eb; b.y += dy / d * eb; }   // o chefão não sai do lugar: empurra
   }
 }
 // um zumbi (atualizarZumbis): acorda, anda, ataca, apanha
 function atualizarUm(z, dt) {
+    if (z.levado) return;   // nas mãos do Léo (leo.js): o desenho dele mostra o zumbi
     if (z.esperaFolha) { if (!tipoPronto(z.tipo)) return; z.esperaFolha = false; z.nasceu = 0; }   // jogo salvo (salvar.js): surge quando o desenho chegar
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
@@ -555,7 +556,7 @@ const esqueletoDe = z => z.queimado ? null : z.esqueleto || ZTIPOS[z.tipo].esque
 const fimDoCorpo = z => z.queimado ? LANCA.cinzas : ZCFG.esqueleto;   // s até o corpo começar a sumir (cinza: 2 min, Carlos 16/12)
 // figura pra desenhar: folha, quadro, linha, espelho
 function figuraZumbi(z) {
-  if (z.desintegrado) return null;   // virou sangue no especial do Lucca (lucca.js desenha a explosão)
+  if (z.desintegrado || z.levado) return null;   // virou sangue no especial do Lucca (lucca.js desenha a explosão)
   if (z.fig && !(z.local > performance.now())) return figuraDoEspelho(z);   // multiplayer: desenho que veio do anfitrião (juntos.js)
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
