@@ -15,14 +15,15 @@ const ARENA = { raio: 12.5,   // m: 25 m de uma ponta à outra
   some: 2,         // s apagando depois que o chefão cai
   alturaPredio: 3, // m: até essa altura um prédio esconde o chão atrás dele (lá a marca não é pintada)
   faiscas: 45,     // faíscas novas por segundo na borda
-  fumaca: 36 };    // bolas de fumaça na hora da pancada
-const arena = { ativa: false, feita: false, x: 0, y: 0, t: 0, luz: 0, img: null, aviso: 0, faiscas: [], fumacas: [] };
+  fumaca: 36,     // bolas de fumaça na hora da pancada
+  municao: 20 };   // s: Carlos 23/12 (equilíbrio): a cada 20 s cai 1 munição de pistola dentro da arena
+const arena = { ativa: false, feita: false, x: 0, y: 0, t: 0, luz: 0, img: null, aviso: 0, bala: 0, faiscas: [], fumacas: [] };
 
 // a câmera mostra o jogador e o chefão juntos enquanto ele arma a cotovelada e um pouco depois da pancada (jogo.js)
 const chefeNaCotovelada = () => zumbis.find(z => ehChefe(z) && z.estado !== 'morto' && ((z.acao && z.acao.tipo === 'cotovelada') || (arena.ativa && arena.t < 1.2 && Math.hypot(z.x - arena.x, z.y - arena.y) < 1)));
 const chefeVivo = () => zumbis.some(z => ehChefe(z) && z.estado !== 'morto');
 function abrirArena(x, y) {
-  Object.assign(arena, { ativa: true, feita: true, x, y, t: 0, luz: 1, img: fazerArena(x, y), aviso: 0 });
+  Object.assign(arena, { ativa: true, feita: true, x, y, t: 0, luz: 1, img: fazerArena(x, y), aviso: 0, bala: 0 });
   tremor = Math.max(tremor, 1.1); if (typeof vibrar === 'function') vibrar(500); tocarSom('explosao', 1, null, 0.5); tocarSom('explosao', 0.6, null, 0.35);
   for (let i = 0; i < ARENA.fumaca; i++) { const a = i / ARENA.fumaca * 6.283 + Math.random() * 0.2, r = ARENA.raio * (0.15 + Math.random() * 0.9);
     arena.fumacas.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, z: 0, t: -r / ARENA.raio * ARENA.abre, vida: 1.6 + Math.random() * 1.2, tam: 0.8 + Math.random() * 1.2 }); }
@@ -34,6 +35,7 @@ function atualizarArena(dt) {
   if (arena.ativa && (!chefeVivo() || placar.concluida)) arena.ativa = false;   // o chefão caiu: a marca apaga devagar
   if (!arena.ativa && arena.feita && !chefeVivo() && !onda.fila.some(f => f.tipo === 'chefao')) arena.feita = false;   // próximo chefão abre outra
   arena.t += dt; arena.luz = arena.ativa ? 1 : Math.max(0, arena.luz - dt / ARENA.some);
+  if (arena.ativa && !ehConvidado()) soltarMunicaoArena(dt);   // multiplayer: quem solta é o anfitrião, cai pra todos
   if (!arena.luz) { arena.faiscas.length = 0; arena.fumacas.length = 0; arena.img = null; }
   if (arena.luz) for (let n = ARENA.faiscas * dt * arena.luz + Math.random(); n >= 1; n--) { const a = Math.random() * 6.283;   // faíscas vermelhas subindo da borda
     arena.faiscas.push({ x: arena.x + Math.cos(a) * ARENA.raio, y: arena.y + Math.sin(a) * ARENA.raio, z: 0, vz: 1.2 + Math.random() * 1.8, t: 0, vida: 0.7 + Math.random() * 0.7 }); }
@@ -48,6 +50,20 @@ function atualizarArena(dt) {
   }
 }
 
+// munição na arena (Carlos 23/12, equilíbrio): sem ela a pistola não serve contra o chefão. Cai no chão como item solto (suprimentos.js itensChao),
+// longe do jogador e fora de parede; só uma de cada vez esperando alguém pegar
+function soltarMunicaoArena(dt) {
+  if ((arena.bala += dt) < ARENA.municao) return; arena.bala = 0;
+  if (itensChao.some(it => it.arena)) return;
+  for (let k = 0; k < 12; k++) {
+    const a = Math.random() * 6.283, r = 3 + Math.random() * (ARENA.raio - 5), p = { x: arena.x + Math.cos(a) * r, y: arena.y + Math.sin(a) * r };
+    if (Math.hypot(p.x - raf.x, p.y - raf.y) < 3) continue;
+    resolver(p, 0.3); if (Math.hypot(p.x - arena.x, p.y - arena.y) > ARENA.raio - 1 || lojaDe(p)) continue;
+    const it = { id: novoId(), tipo: 'item', nome: 'municao', n: 1, uso: 0, x: p.x, y: p.y, t: 0, solto: true, longe: true, arena: true }; itensChao.push(it);
+    avisarMundo({ t: 'pc', id: it.id, x: it.x, y: it.y, tipo: 'item', nome: 'municao', pacote: { n: 1, uso: 0, cargas: [] } });
+    popups.push({ x: p.x, y: p.y, txt: 'munição!', t: 0, cor: '#ffe28a' }); tocarSom('chute', 0.5, p, 1.4); return;
+  }
+}
 // imagem pronta: tudo desenhado em metros, deitado no chão (a transformação é a mesma do telaDe), centro da arena = (0, 0)
 function fazerArena(cx, cy) {
   const R = ARENA.raio, m = 1.8, pts = [[-R - m, -R - m], [R + m, -R - m], [-R - m, R + m], [R + m, R + m]].map(([x, y]) => [x * EX[0] + y * EY[0], x * EX[1] + y * EY[1]]);
