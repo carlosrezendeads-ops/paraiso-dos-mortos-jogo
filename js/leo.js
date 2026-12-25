@@ -222,9 +222,9 @@ const VOA = { carga: 1.5, dur: 0.75, dist: 4.2, alcance: 0.95, forca: 1.25, mira
   quadros: [0.07, 0.15, 0.41, 0.55],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
   acerta: [0.18, 0.59], anda: [0.07, 0.59], sangue: 0.07,   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
   alto: 0.85, sobe: [0.05, 0.18, 0.45, 0.61],   // m que ele sobe (Carlos 24/12: o pé chega no peito/pescoço do zumbi); s: começa a subir, já no alto (quando o pé acerta), começa a descer, no chão
-  osso: { vel: 11.9, longe: 12, roberto: 4, alto: 1.8, gira: 11 },   // roberto: o Roberto voa só 4 m e cai (Carlos 25/12)
-    // o esqueleto voa longe: m/s (Carlos 25/12: 15% mais lento, e 12 m), m no alto da curva, giros/s em radianos
-  resto: { para: 0.5, cai: 0.35, poca: 0.85 } };   // a silhueta de sangue fica parada no ar 0,5 s, cai em 0,35 s e vira uma poça (m de raio)
+  osso: { vel: 9, longe: 12, roberto: 4, alto: 1.6, sai: 0.5 },   // Carlos 25/12: voa igual o 3º soco do combo (arco, velocidade igual, sem girar), mas 2x mais rápido (combo: 4 m em 0,9 s) e 12 m; roberto: o Roberto só 4 m; sai: m do chão quando sai
+  resto: { para: 0.5, cai: 0.35, poca: 0.85 },
+  leva: { raio: 0.45, sobe: 0.6, chao: 1.5, levanta: 0.8 } };   // quem o esqueleto leva: m de alcance; m que sobe; s caído desacordado (Carlos 25/12); s levantando   // a silhueta de sangue fica parada no ar 0,5 s, cai em 0,35 s e vira uma poça (m de raio)
 const leoVoa = { carga: null, ativo: null, sangrando: [], ossos: [] };
 const voadoraAtiva = () => !!leoVoa.ativo;
 // atacar() (jogo.js): correndo com a mão vazia, o Léo começa a carregar a voadora em vez de socar
@@ -260,8 +260,9 @@ function atualizarVoadora(dt) {
   }
   for (let i = leoVoa.ossos.length - 1; i >= 0; i--) {   // esqueletos voando longe: andam reto, em curva pro alto, e caem já esqueleto
     const O = leoVoa.ossos[i], z = O.z, P = VOA.osso, passo = Math.min(P.vel * dt, O.longe - O.foi), nx = z.x + O.ux * passo, ny = z.y + O.uy * passo;
-    const bateu = dentroDeSolido(nx, ny); if (!bateu) { z.x = nx; z.y = ny; O.foi += passo; }
-    const u = O.foi / O.longe; z.ossoVoa = { h: 0.4 + P.alto * Math.min(1, O.longe / P.longe * 1.5) * 4 * u * (1 - u) * (1 - 0.3 * u), gira: (O.t += dt) * P.gira * O.lado };
+    let bateu = dentroDeSolido(nx, ny); if (!bateu) { z.x = nx; z.y = ny; O.foi += passo; }
+    if (!bateu) bateu = levarNoCaminho(O, z);   // Carlos 25/12: quem está no caminho vai junto (o Roberto para o esqueleto)
+    const u = O.foi / O.longe; z.ossoVoa = { h: P.sai * (1 - u) + P.alto * Math.min(1, O.longe / P.longe * 1.5) * 4 * u * (1 - u) };   // arco como o do combo (zumbis.js: 4 x sobe x u x (1 - u))
     if (bateu || O.foi >= O.longe - 1e-6) {   // caiu: fica o esqueleto no chão
       z.ossoVoa = null; z.t = Math.max(z.t, ZCFG.esqueleto + ZCFG.viraEsqueleto + 0.01);
       for (let k = 0; k < 3; k++) { const a = Math.random() * 6.283; sangrar(z.x, z.y, Math.cos(a), Math.sin(a)); }
@@ -284,6 +285,23 @@ function comecarVoadora() {
   leoVoa.ativo = { t: 0, ux, uy, dist, pegos: new Set() }; raf.soco = raf.apanha = null; raf.guarda = 0;
   tocarSom('vento', 0.9); tocarSom('grito', 0.5, null, 0.85); fazerBarulho(raf.x, raf.y, ZCFG.barulho.correr);
 }
+// o esqueleto voando bate em quem está atrás: o zumbi voa junto até onde o esqueleto para e cai DESACORDADO (não morre) por VOA.leva.chao s,
+// levanta e volta a correr atrás do Léo. O Roberto e o chefão não são levados: o esqueleto bate e cai ali (devolve true)
+function levarNoCaminho(O, z) {
+  const fim = [z.x + O.ux * (O.longe - O.foi), z.y + O.uy * (O.longe - O.foi)], L = VOA.leva;
+  for (const o of zumbis) {
+    if (o === z || !apanhavel(o) || o.porta || o.levado || (o.acao && o.acao.sobe)) continue;
+    if (Math.hypot(o.x - z.x, o.y - z.y) > L.raio + (ZTIPOS[o.tipo].raio || ZCFG.raio)) continue;
+    if ((o.x - z.x) * O.ux + (o.y - z.y) * O.uy < -0.2) continue;   // já ficou pra trás
+    if (o.tipo === 'gordo' || ZTIPOS[o.tipo].chefe) { tocarSom('soco', 0.9, o, 0.7);   // Roberto e chefão: o esqueleto bate e cai ali
+      tremor = Math.max(tremor, 0.2); return true; }
+    const D = Math.max(0.3, (fim[0] - o.x) * O.ux + (fim[1] - o.y) * O.uy - (O.levou = (O.levou || 0) + 1) * 0.35), resto = Math.max(0.25, D / VOA.osso.vel);
+    o.acao = { tipo: 'apanha', empurra: D / ZCFG.empurrao, dura: resto / ZCFG.tempoApanha, sobe: L.sobe, t: 0, nx: -O.ux, ny: -O.uy, derruba: !!folhaDoChao(ZTIPOS[o.tipo]), chaoDura: L.chao, levantaDura: L.levanta, semDano: true };
+    o.quadro = 0; if (o.estado === 'acordando' || o.estado === 'dormindo') o.estado = 'cacando';
+    sangrar(o.x, o.y, O.ux, O.uy); tocarSom('soco', 0.8, o, 0.85); tocarSom('zdor', 0.5, o);
+  }
+  return false;
+}
 function chutarNaVoadora(z, A) {
   const T = ZTIPOS[z.tipo];
   if (T.poder === 'explode' && !(z.dano > 0) && !z.correndo) {   // Roberto inteiro (Carlos 24/12): não estoura, só recua VOA.recuo m, cai e levanta
@@ -302,14 +320,13 @@ function chutarNaVoadora(z, A) {
   tremor = Math.max(tremor, 0.5); tocarSom('pancada', 1, z); vibrar(120);   // Carlos 24/12: pancada forte e alta
 }
 // Carlos 24/12: explosão de sangue; no lugar do zumbi fica a SILHUETA de sangue parada no ar (lucca.js desenha), que depois cai e vira poça;
-// o esqueleto voa longe na direção do chute, rápido, girando, e fica no chão
+// o esqueleto voa longe na direção do chute, rápido, num arco como o do combo, e fica no chão
 function estourarNaVoadora(z, f0, A) {
   const T = ZTIPOS[z.tipo], gotas = [];
   for (let i = 0; i < SANGUE.gotas * 1.5; i++) { const a = Math.random() * Math.PI * 2, v = SANGUE.vel[0] + Math.random() * (SANGUE.vel[1] - SANGUE.vel[0]); gotas.push({ dx: Math.cos(a) * v, dy: Math.sin(a) * v * 0.8 - 2.2, h: 0.3 + Math.random() * 1.1, r: 0.025 + Math.random() * 0.05 }); }
   lucca.sangue.push({ f: f0, x: z.x, y: z.y, t: 0, gotas, chao: false, para: VOA.resto.para, cai: VOA.resto.cai, poca: VOA.resto.poca });
   z.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; z.porta = null;
-  const [tx] = telaDoMundo(A.ux, A.uy);
-  z.ossoVoa = { h: 0.4, gira: 0 }; leoVoa.ossos.push({ z, ux: A.ux, uy: A.uy, foi: 0, t: 0, longe: T.poder === 'explode' ? VOA.osso.roberto : VOA.osso.longe, lado: tx >= 0 ? 1 : -1 });
+  z.ossoVoa = { h: VOA.osso.sai }; leoVoa.ossos.push({ z, ux: A.ux, uy: A.uy, foi: 0, longe: T.poder === 'explode' ? VOA.osso.roberto : VOA.osso.longe });
   tocarSom('explosao', 0.45, z, 1.6);
 }
 // RASTRO (Carlos 25/12): voando, ficam cópias do Léo nos pontos por onde ele passou, cada vez mais apagadas (degradê), e somem logo depois

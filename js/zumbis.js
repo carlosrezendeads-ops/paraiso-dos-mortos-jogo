@@ -365,12 +365,12 @@ function atualizarUm(z, dt) {
       if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) (z.acao.muro.balas !== undefined ? baterNaTorre : baterNoMuro)(z.acao.muro, z); }   // batendo na barricada (barricada.js) ou na metralhadora (metralhadora.js)
       else if (z.acao.tipo === 'bate' && !z.acao.isca && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
       if (z.acao.tipo === 'apanha' && !z.porta) { const F = u => { u = Math.min(1, u / dur); return 2 * u - u * u; }, e = (z.acao.exato ? F(z.acao.t) - F(antes) : (z.acao.sobe ? 1 / dur : Math.max(0, 1 - z.acao.t / dur) * 2 / dur) * dt) * ZCFG.empurrao * (z.acao.empurra || 1); z.x -= z.acao.nx * e; z.y -= z.acao.ny * e; resolver(z, ZCFG.raio); }   // no total recua ZCFG.empurrao (voando: velocidade igual o tempo todo)   // exato: a metralhadora (recua certinho 1 m)
-      if (z.acao.sobe && !z.acao.some) derrubarNoCaminho(z, dur);   // voando (soco do Léo): leva junto quem estiver no caminho
+      if (z.acao.sobe && !z.acao.some && !z.acao.semDano) derrubarNoCaminho(z, dur);   // semDano: levado pelo esqueleto da voadora (leo.js), só cai   // voando (soco do Léo): leva junto quem estiver no caminho
       if (z.acao.sobe) {   // 3º soco do Léo (Carlos 15/12): sobe num arco e cai; se morre, já vai trocando pra pose de caindo na descida e chega deitado
         const u = Math.min(1, z.acao.t / dur), q = T.quadrosMorte || 5; z.alto = 4 * z.acao.sobe * u * (1 - u);
         z.acao.noAr = (z.acao.morteDepois || z.acao.derruba) && u >= 0.5; if (z.acao.noAr) z.quadro = Math.min((z.acao.derruba ? 5 : q) - 1, Math.floor((u - 0.5) * 2 * (z.acao.derruba ? 5 : q)));   // derruba: chega deitado (Carlos 24/12)
       }
-      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some, viraEsq = z.acao.viraEsq; if (z.acao.derruba && !morre) z.chao = { t: 0 }; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; if (viraEsq) morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); else (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0);   // viraEsq: cúpula do Lucca, cai já virando esqueleto
+      if (z.acao.t >= dur) { const morre = z.acao.morteDepois, caiuNoAr = z.acao.noAr, limpo = z.acao.limpo, some = z.acao.some, viraEsq = z.acao.viraEsq; if (z.acao.derruba && !morre) z.chao = { t: 0, dura: z.acao.chaoDura, levanta: z.acao.levantaDura }; z.caiRapido = z.acao.rapido || 1; z.alto = 0; z.espera = z.acao.tipo === 'bate' ? ZCFG.esperaBate / (T.ataque || 1) : 0.2; z.acao = null; z.quadro = 0; if (morre) { z.dano = 1; if (viraEsq) morrerZumbi(z, ZCFG.esqueleto + ZCFG.viraEsqueleto * 0.5); else (limpo ? morrerLimpo : morrerZumbi)(z, caiuNoAr ? T.tempoMorre || ZCFG.tempoMorre : 0);   // viraEsq: cúpula do Lucca, cai já virando esqueleto
           if (some) { z.x = z.y = 1e4; } } }   // fúria: Roberto/Magrelo caem sem poder; o bebê subiu e sumiu
       return;
     }
@@ -437,9 +437,9 @@ function zumbiMaisPerto(r) {
 // DERRUBADO (Carlos 24/12): a pose de cair (a de morrer) parada no último quadro por ZCFG.derrubado.chao s, depois ela de trás pra frente = levantando devagar
 const folhaDoChao = T => { const n = T.cai || ((T.quadrosMorte || 5) <= 6 && T.morre); return n && ZFOL[n] && ZFOL[n].img ? n : null; };   // os do chão (morte de 10 quadros) não deitam
 function atualizarDerrubado(z, dt) {
-  const C = ZCFG.derrubado, q = 5, t = z.chao.t += dt; z.encarando = false; z.pronto = 0;
-  z.quadro = t < C.chao ? q - 1 : Math.max(0, q - 1 - Math.floor((t - C.chao) / C.levanta * q));
-  if (t >= C.chao + C.levanta) { z.chao = null; z.quadro = 0; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }
+  const C = ZCFG.derrubado, q = 5, t = z.chao.t += dt, ch = z.chao.dura ?? C.chao, lv = z.chao.levanta ?? C.levanta; z.encarando = false; z.pronto = 0;   // dura/levanta: os levados pelo esqueleto da voadora (leo.js)
+  z.quadro = t < ch ? q - 1 : Math.max(0, q - 1 - Math.floor((t - ch) / lv * q));
+  if (t >= ch + lv) { z.chao = null; z.quadro = 0; z.estado = 'cacando'; z.ultimo = [raf.x, raf.y]; }
 }
 function derrubarNoCaminho(z, dur) {
   const A = z.acao, rz = ZTIPOS[z.tipo].raio || ZCFG.raio;
@@ -570,7 +570,7 @@ function figuraZumbi(z) {
   if (z.desintegrado || z.levado) return null;   // virou sangue no especial do Lucca (lucca.js desenha a explosão)
   if (z.fig && !(z.local > performance.now())) return figuraDoEspelho(z);   // multiplayer: desenho que veio do anfitrião (juntos.js)
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
-  if (z.ossoVoa) return E && E.img ? { spr: E.spr, img: E.img, quadro: 0, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala, sobe: z.ossoVoa.h, gira: z.ossoVoa.gira } : null;   // voadora do Léo (leo.js): o esqueleto voando longe, girando
+  if (z.ossoVoa) return E && E.img ? { spr: E.spr, img: E.img, quadro: 0, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala, sobe: z.ossoVoa.h } : null;   // voadora do Léo (leo.js): o esqueleto voando longe, num arco
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
     const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.parto && z.pariu && ZFOL[T.pare] ? T.pare : z.caindo && ZFOL[T.cai] ? T.cai : T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)
     return { ...fig, spr: E.spr, img: E.img, quadro: 0, corpo: some > 0 ? { ...fig, spr: M.spr, img: M.img, quadro: 4, alfa: some } : null };

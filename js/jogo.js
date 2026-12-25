@@ -874,7 +874,6 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
   if (f.sobe) y -= f.sobe * C.px_por_metro;   // no ar (3º soco do Léo): o desenho sobe, a sombra fica no chão
   for (const brilho of f.pisca > 0 ? [0, f.pisca] : [0]) {   // pisca = desenha de novo por cima, somando luz (Roberto quase explodindo)
     ctx.save(); if (brilho) { ctx.globalAlpha = brilho; ctx.globalCompositeOperation = 'lighter'; }
-    if (f.gira) { const cx = x + w / 2, cy = y + h / 2; ctx.translate(cx, cy); ctx.rotate(f.gira); ctx.translate(-cx, -cy); }   // girando no ar (esqueleto da voadora)
     if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
     ctx.drawImage(f.img, sx, sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); ctx.restore();
   }
