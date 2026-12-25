@@ -57,7 +57,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
   elBat.style.width = elCargaReator.style.width = (u * 100).toFixed(1) + '%'; elBateria.classList.toggle('carregando', lucca.carregando > 0);
 }
 function prepararLucca() {
-  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoVoa.ossos.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
+  pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoVoa.ossos.length = 0; pocasSangue.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -135,7 +135,7 @@ function atualizarLucca(dt) {
   }
   for (let i = lucca.sangue.length - 1; i >= 0; i--) { const s = lucca.sangue[i]; s.t += dt;
     if (s.t >= 0 && !s.chao) { s.chao = true; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.random(); sangrar(s.x, s.y, Math.cos(a), Math.sin(a), true); } }   // sangue no chão em volta
-    if (s.para && !s.poca0 && s.t >= s.para + s.cai * 0.7) { s.poca0 = true; manchas.push({ x: s.x, y: s.y, r: s.poca, t: 0, fica: EFE.manchaForte * 2, cresce: 0.35 }); }   // voadora do Léo: a silhueta caiu e virou poça
+    if (s.para && !s.poca0 && s.t >= s.para + s.cai * 0.7) { s.poca0 = true; pocaDeSangue(s.x, s.y, s.poca); }   // voadora do Léo (leo.js): a silhueta caiu e virou poça
     if (s.t > (s.para ? Math.max(SANGUE.dura, s.para + s.cai) : SANGUE.dura)) lucca.sangue.splice(i, 1); }
   atualizarCupulas(dt);
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou

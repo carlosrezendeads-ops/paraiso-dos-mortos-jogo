@@ -223,14 +223,14 @@ const VOA = { carga: 1.5, dur: 0.75, dist: 4.2, alcance: 0.95, forca: 1.25, mira
   acerta: [0.18, 0.59], anda: [0.07, 0.59], sangue: 0.07,   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
   alto: 0.85, sobe: [0.05, 0.18, 0.45, 0.61],   // m que ele sobe (Carlos 24/12: o pé chega no peito/pescoço do zumbi); s: começa a subir, já no alto (quando o pé acerta), começa a descer, no chão
   osso: { vel: 9, longe: 12, roberto: 4, alto: 1.6, sai: 0.5 },   // Carlos 25/12: voa igual o 3º soco do combo (arco, velocidade igual, sem girar), mas 2x mais rápido (combo: 4 m em 0,9 s) e 12 m; roberto: o Roberto só 4 m; sai: m do chão quando sai
-  resto: { para: 0.5, cai: 0.35, poca: 0.85 },
+  resto: { para: 0.12, cai: 0.3, poca: 0.85 },   // Carlos 25/12: a silhueta só aparece e já cai (era 0,5 s parada)
   leva: { raio: 0.45, sobe: 0.6, chao: 1.5, levanta: 0.8 } };   // quem o esqueleto leva: m de alcance; m que sobe; s caído desacordado (Carlos 25/12); s levantando   // a silhueta de sangue fica parada no ar 0,5 s, cai em 0,35 s e vira uma poça (m de raio)
 const leoVoa = { carga: null, ativo: null, sangrando: [], ossos: [] };
 const voadoraAtiva = () => !!leoVoa.ativo;
 // atacar() (jogo.js): correndo com a mão vazia, o Léo começa a carregar a voadora em vez de socar
 function segurarVoadora() {
   if (personagem !== 'leo' || !raf.correndo || armaNaMao().nome !== 'soco' || !FOL.voadora || leoVoa.ativo || raf.tonto > 0) return false;
-  leoVoa.carga = { t: 0 }; return true;
+  leoVoa.carga = { t: 0 }; carregarPocaSangue(); return true;
 }
 function atualizarVoadora(dt) {
   const C = leoVoa.carga;
@@ -258,6 +258,7 @@ function atualizarVoadora(dt) {
     }
     if (A.t >= VOA.dur) { leoVoa.ativo = null; raf.guarda = CFG.guarda; raf.sobe = 0; }
   }
+  for (let i = pocasSangue.length - 1; i >= 0; i--) if ((pocasSangue[i].t += dt) > POCA_S.dura) pocasSangue.splice(i, 1);
   for (let i = leoVoa.ossos.length - 1; i >= 0; i--) {   // esqueletos voando longe: andam reto, em curva pro alto, e caem já esqueleto
     const O = leoVoa.ossos[i], z = O.z, P = VOA.osso, passo = Math.min(P.vel * dt, O.longe - O.foi), nx = z.x + O.ux * passo, ny = z.y + O.uy * passo;
     let bateu = dentroDeSolido(nx, ny); if (!bateu) { z.x = nx; z.y = ny; O.foi += passo; }
@@ -287,6 +288,24 @@ function comecarVoadora() {
 }
 // o esqueleto voando bate em quem está atrás: o zumbi voa junto até onde o esqueleto para e cai DESACORDADO (não morre) por VOA.leva.chao s,
 // levanta e volta a correr atrás do Léo. O Roberto e o chefão não são levados: o esqueleto bate e cai ali (devolve true)
+// POÇA DE SANGUE (Carlos 25/12): desenho do Codex (assets/objetos/poca-sangue, 4 poças); fica onde a silhueta cai, cresce rápido, fica POCA_S.dura s e some aos poucos
+const POCA_S = { dura: 20, some: 3, cresce: 0.3, largura: 1.5 };   // largura: x o diâmetro da poça (VOA.resto.poca x 2)
+let FOLPOCA = null, pedindoPoca = false; const pocasSangue = [];
+const carregarPocaSangue = () => { if (FOLPOCA || pedindoPoca) return; pedindoPoca = true; Promise.all([buscar('assets/objetos/poca-sangue.json', 'json'), carregar(`assets/objetos/poca-sangue.${EXT_DESENHO}`)]).then(([spr, img]) => { FOLPOCA = { spr, img }; }).catch(() => { pedindoPoca = false; }); };
+function pocaDeSangue(x, y, r) {   // lucca.js chama quando a silhueta caiu
+  if (FOLPOCA) pocasSangue.push({ x, y, r, t: 0, v: Math.floor(Math.random() * FOLPOCA.spr.quadros), esp: Math.random() < 0.5 });
+  else manchas.push({ x, y, r, t: 0, fica: EFE.manchaForte * 2, cresce: 0.35 });   // o desenho ainda não chegou: a mancha redonda
+}
+function desenharPocasSangue() {   // no chão (jogo.js), junto das manchas
+  if (!pocasSangue.length) return;
+  const S = FOLPOCA.spr, [qw, qh] = S.quadro, m = C.px_por_metro;
+  for (const p of pocasSangue) {
+    const [x, y] = telaDe(p.x, p.y), k = p.r * 2 * POCA_S.largura * m / S.largura[p.v] * Math.min(1, 0.35 + p.t / POCA_S.cresce);
+    ctx.globalAlpha = Math.max(0, Math.min(1, (POCA_S.dura - p.t) / POCA_S.some));
+    ctx.save(); ctx.translate(x, y); if (p.esp) ctx.scale(-1, 1); ctx.drawImage(FOLPOCA.img, p.v * qw, 0, qw, qh, -qw * k / 2, -qh * k / 2, qw * k, qh * k); ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
 function levarNoCaminho(O, z) {
   const fim = [z.x + O.ux * (O.longe - O.foi), z.y + O.uy * (O.longe - O.foi)], L = VOA.leva;
   for (const o of zumbis) {

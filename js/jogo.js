@@ -694,7 +694,7 @@ function desenhar(px, py) {
     for (let i = Math.max(0, Math.floor(vx0 / B)); i <= Math.min(nx - 1, Math.floor(vx1 / B)); i++) {
       const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
     }
-  desenharManchas(); desenharPocas(); desenharBuracos(); desenharMarcasCarlos(); desenharBuracosLeo(); desenharCargaVoadora(); desenharArena();   // sangue no chão; buracos dos zumbis do chão (chao.js); arena do chefão (arena.js)
+  desenharManchas(); desenharPocasSangue(); desenharPocas(); desenharBuracos(); desenharMarcasCarlos(); desenharBuracosLeo(); desenharCargaVoadora(); desenharArena();   // sangue no chão; buracos dos zumbis do chão (chao.js); arena do chefão (arena.js)
   desenharGranadasNoChao();   // granada no chão e o círculo do raio piscando (granada.js)
   desenharFunil();            // calibre 12: funil da mira no chão (armas.js)
   desenharGarras();    // meia-lua da garra do chefão
