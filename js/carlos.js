@@ -15,6 +15,7 @@ const FIM = {
   pavio: 1.35,        // s da faísca correndo pelo pavio, do tiro até o barril
   mira: 0.35,         // s apontando antes do tiro
   depois: 0.5,        // s parado depois da explosão (ainda intocável)
+  corre: 1.3,         // Carlos 25/12: jogou o boneco, os zumbis já correm 30% mais rápido pra ele
   acelera: 0.08, maxAcelera: 4,   // Carlos 23/12: jogou o boneco, TODOS os zumbis do mapa correm pra onde ele cai; depois que ele cai, +8% a cada segundo (até +32%)
   raio: 15,           // m da explosão
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // como a cúpula do Lucca: chefão perde 8%; o zumbi voa 2,5 m
@@ -43,7 +44,7 @@ function comecarFimCarlos() {
   tocarSom('grito', 0.7, null, 1.1); aquecerMortes();
 }
 // pra onde os zumbis correm (zumbis.js): desde que o boneco sai da mão, o lugar onde ele cai; até a explosão
-const pressaDaIsca = () => { const A = carlosFim.ativo, I = A && A.isca; return I && I.pousou ? 1 + FIM.acelera * Math.min(FIM.maxAcelera, Math.floor(A.t - I.chao)) : 1; };
+const pressaDaIsca = () => { const A = carlosFim.ativo, I = A && A.isca; return !I ? 1 : FIM.corre * (I.pousou ? 1 + FIM.acelera * Math.min(FIM.maxAcelera, Math.floor(A.t - I.chao)) : 1); };   // Carlos 25/12: já saem FIM.corre x mais rápido assim que ele joga
 const iscaDoCarlos = () => { const A = carlosFim.ativo, I = A && A.isca; return I && !A.explodiu ? (I.alvo || (I.alvo = { x: I.ax, y: I.ay })) : null; };
 
 function atualizarFimCarlos(dt) {

@@ -842,6 +842,7 @@ function desenharRafael(rr, k, alfa, semSombra) {
   }
   if (raf.folhaReal === 'girando-cano') for (const [d, a] of [[3, 0.12], [2, 0.22], [1, 0.38]])   // giro (especial.js): as poses de antes, transparentes por cima = rastro do giro
     { ctx.globalAlpha = alfa * a; ctx.drawImage(imgRafael, ((raf.quadro + d) % 8) * SPR.quadro[0], 0, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
+  if (!semSombra) rastroDaVoadora(x, y, w, h, k, alfa);   // Carlos 25/12: rastro de velocidade da voadora do Léo (leo.js)
   const imgR = emLaranja() ? laranja(imgRafael) : imgRafael;   // Lucca no especial: o brilho azul vira laranja (lucca.js)
   ctx.globalAlpha = alfa;
   const sx = raf.quadro * SPR.quadro[0], sy = raf.linha * SPR.quadro[1];

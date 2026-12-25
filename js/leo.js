@@ -312,6 +312,21 @@ function estourarNaVoadora(z, f0, A) {
   z.ossoVoa = { h: 0.4, gira: 0 }; leoVoa.ossos.push({ z, ux: A.ux, uy: A.uy, foi: 0, t: 0, longe: T.poder === 'explode' ? VOA.osso.roberto : VOA.osso.longe, lado: tx >= 0 ? 1 : -1 });
   tocarSom('explosao', 0.45, z, 1.6);
 }
+// RASTRO (Carlos 25/12): voando, ficam cópias do Léo nos pontos por onde ele passou, cada vez mais apagadas (degradê), e somem logo depois
+const RASTRO = { cada: 0.025, quantos: 7, dura: 0.2, forte: 0.5 };   // s entre cópias; quantas no máximo; s até a última sumir; transparência da mais nova
+function rastroDaVoadora(x, y, w, h, k, alfa) {
+  const R = leoVoa.rastro || (leoVoa.rastro = []), agora = relogioEfe;
+  if (leoVoa.ativo && raf.folhaReal === 'voadora' && (!R.length || agora - R[R.length - 1].t >= RASTRO.cada)) { R.push({ x: raf.x, y: raf.y, sobe: raf.sobe || 0, q: raf.quadro, l: raf.linha, esp: raf.espelhar, t: agora }); if (R.length > RASTRO.quantos) R.shift(); }
+  while (R.length && agora - R[0].t > RASTRO.dura) R.shift();
+  if (!R.length || !FOL.voadora) return;
+  const F = FOL.voadora, q = F.spr.quadro, [cx, cy] = telaDe(raf.x, raf.y), pe0 = x + SPR.pe[0] * k, pe1 = y + SPR.pe[1] * k + (raf.sobe || 0) * C.px_por_metro;   // o pé dele no chão, na tela
+  for (let i = 0; i < R.length; i++) { const g = R[i], [gx, gy] = telaDe(g.x, g.y), u = 1 - (agora - g.t) / RASTRO.dura; if (Math.hypot(gx - cx, gy - cy) < 3) continue;
+    const fx = pe0 + gx - cx, fy = pe1 + gy - cy - g.sobe * C.px_por_metro;   // o pé da cópia
+    ctx.globalAlpha = alfa * RASTRO.forte * u * (i + 1) / R.length;   // a mais velha, a mais apagada
+    ctx.save(); ctx.translate(fx, fy); if (g.esp) ctx.scale(-1, 1);
+    ctx.drawImage(F.img, g.q * q[0], g.l * q[1], q[0], q[1], -F.spr.pe[0] * k, -F.spr.pe[1] * k, q[0] * k, q[1] * k); ctx.restore(); }
+  ctx.globalAlpha = alfa;
+}
 function poseDaVoadora() {
   const A = leoVoa.ativo; if (!A) return null;
   const q = VOA.quadros.findIndex(t => A.t < t); return ['voadora', q < 0 ? 4 : q];
