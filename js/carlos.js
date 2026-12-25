@@ -1,19 +1,20 @@
 // Paraíso dos Mortos — FINALIZAÇÃO DO ESPECIAL DO CARLOS (Carlos 23/12), como a do Lucca: acabou o Velho Oeste, ele joga pra cima e pra frente
 // (FIM.dist m) um boneco de pano amarrado num barril de pólvora (a ISCA). Todos os zumbis do mapa largam tudo e correm pra ela, cada segundo mais rápido (pressaDaIsca).
 // O barril tem um pavio longo em curva: FIM.ate - FIM.pavio s depois do arremesso, o Carlos atira na ponta dele; a faísca corre FIM.pavio s pelo pavio
-// (chiado e faíscas) e, chegando no barril (5 s depois do arremesso), EXPLOSÃO enorme, e todo zumbi até FIM.raio m espirra sangue,
+// (chiado e faíscas) e, chegando no barril (FIM.ate s depois do arremesso), EXPLOSÃO enorme, e todo zumbi até FIM.raio m espirra sangue,
 // voa e cai virando esqueleto (poderes.js jogarVirandoEsqueleto, igual à cúpula do Lucca); o chefão perde FIM.chefao da vida. Não pega no Carlos
 // nem nos amigos. Do arremesso até a explosão ninguém atinge o Carlos (jogo.js rafaelApanha) e ele fica parado.
 // Desenho da isca: assets/objetos/isca.png (2 quadros: em pé no chão, voando). Usa raf, zumbis, ctx, telaDe, C, FOL (folhas arremessando/atirando).
 'use strict';
 
 const FIM = {
-  arremesso: 0.7,     // s da pose de arremesso (folha 'arremessando')
-  voo: 0.8, dist: 5, arco: 2.6, mao: 1.7,   // s no ar; m na frente; m que sobe a mais no meio; m da mão
-  ate: 5,             // s do arremesso até explodir (Carlos 23/12: tempo pra juntar zumbi)
-  pavio: 1.8,         // s da faísca correndo pelo pavio, do tiro até o barril
-  mira: 0.45,         // s apontando antes do tiro
-  depois: 0.7,        // s parado depois da explosão (ainda intocável)
+  // Carlos 25/12: o processo todo ~25% mais rápido (era 0,7 / 0,8 / 5 / 1,8 / 0,45 / 0,7)
+  arremesso: 0.55,    // s da pose de arremesso (folha 'arremessando')
+  voo: 0.6, dist: 5, arco: 2.6, mao: 1.7,   // s no ar; m na frente; m que sobe a mais no meio; m da mão
+  ate: 3.75,          // s do arremesso até explodir (Carlos 23/12: tempo pra juntar zumbi)
+  pavio: 1.35,        // s da faísca correndo pelo pavio, do tiro até o barril
+  mira: 0.35,         // s apontando antes do tiro
+  depois: 0.5,        // s parado depois da explosão (ainda intocável)
   acelera: 0.08, maxAcelera: 4,   // Carlos 23/12: jogou o boneco, TODOS os zumbis do mapa correm pra onde ele cai; depois que ele cai, +8% a cada segundo (até +32%)
   raio: 15,           // m da explosão
   chefao: 0.08, joga: 2.5, voa: 0.5, sobe: 0.8,   // como a cúpula do Lucca: chefão perde 8%; o zumbi voa 2,5 m
@@ -59,7 +60,7 @@ function atualizarFimCarlos(dt) {
     if (u >= 1) { const dx = raf.x - I.x, dy = raf.y - I.y, d = Math.hypot(dx, dy) || 1; I.ux = dx / d; I.uy = dy / d; I.pousou = true; I.z = 0; I.chao = A.t; tocarSom('chute', 0.9, I, 0.6); tremor = Math.max(tremor, 0.15); fazerBarulho(I.x, I.y, 30); }
   }
   if (I && I.pousou && !A.explodiu) {
-    const r = A.t - I.solta, tiro = FIM.ate - FIM.pavio;   // Carlos 23/12: atira na ponta do pavio; a faísca corre até o barril e aí explode, 5 s depois do arremesso
+    const r = A.t - I.solta, tiro = FIM.ate - FIM.pavio;   // Carlos 23/12: atira na ponta do pavio; a faísca corre até o barril e aí explode, FIM.ate s depois do arremesso
     if (!A.atirou && r >= tiro - FIM.mira) { const [px, py] = pontaDoPavio(I); virarPro({ x: px, y: py }); raf.naMao = 'pistola'; }   // aponta pra ponta do pavio
     if (!A.atirou && r >= tiro) { A.atirou = true; A.tiro = A.t; tocarSom('tiro', 1); const [px, py] = pontaDoPavio(I); faiscar(px, py, 0, 26); A.chiado = chiado(); }
     if (!A.atirou && r > 2 && !A.aqueceu) { A.aqueceu = true; aquecerMortes(); }   // de novo, com quem chegou depois
