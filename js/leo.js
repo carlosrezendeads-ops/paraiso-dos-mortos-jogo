@@ -214,10 +214,11 @@ function desenharCacosLeo() {
   ctx.globalAlpha = 1;
 }
 
-// VOADORA (Carlos 24/12): o Léo chegando CORRENDO e SEGURANDO o socar por VOA.carga s dá uma voadora: pula, voa VOA.dist m pra frente com a perna esticada
+// VOADORA (Carlos 24/12): o Léo chegando CORRENDO e SEGURANDO o socar por VOA.carga s carrega a voadora; ao SOLTAR o botão (Carlos 25/12) ela sai sozinha no zumbi mais perto
+// (até VOA.mira m, qualquer direção): voa até ele com a perna esticada. Sem zumbi nesse raio: voadora no ar, VOA.dist m pra onde ele está virado
 // e acerta todo zumbi do caminho: ESTOURA em sangue pra todo lado (o Magrelo também); o Roberto só estoura se já levou dano, senão recua 4 m, cai e levanta; o chefão leva um pouco mais que o 3º soco (combo x VOA.forca).
 // Precisa estar correndo quando aperta ("chegar correndo"); depois pode parar. Soltou antes: é o soco de sempre. Folha leo-voadora: 5 linhas = as 5 direções (esquerda = espelho), 5 quadros = sai do chão, pula, chute, ainda no ar, cai.
-const VOA = { carga: 2, dur: 0.64, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 5, recuo: 4,   // recuo: m que o Roberto inteiro recua. Carlos 24/12: voo 25% mais rápido (era 0,85 s)
+const VOA = { carga: 1.5, dur: 0.64, dist: 4.2, alcance: 0.95, forca: 1.25, mira: 8, passa: 0.6, recuo: 4,   // carga: s segurando (Carlos 25/12); mira: m até o zumbi mais perto; passa: m que voa além dele; recuo: m que o Roberto inteiro recua. Voo 25% mais rápido (era 0,85 s)
   quadros: [0.06, 0.13, 0.35, 0.47],   // s em que troca de quadro (o 5º, caindo agachado, vai até o fim)
   acerta: [0.15, 0.5], anda: [0.06, 0.5], sangue: 0.07,   // s em que o pé acerta; s em que ele avança; s entre espirros de sangue de quem voa
   alto: 0.85, sobe: [0.04, 0.15, 0.38, 0.52],   // m que ele sobe (Carlos 24/12: o pé chega no peito/pescoço do zumbi); s: começa a subir, já no alto (quando o pé acerta), começa a descer, no chão
@@ -233,15 +234,16 @@ function segurarVoadora() {
 function atualizarVoadora(dt) {
   const C = leoVoa.carga;
   if (C) {
-    if (!(segurando || teclas.has('Space')) || raf.morto || raf.tonto > 0) { leoVoa.carga = null; if (!raf.morto) { leoVoa.pula = true; atacar(); leoVoa.pula = false; } }   // soltou ou parou: soco normal
-    else if ((C.t += dt) >= VOA.carga) { leoVoa.carga = null; comecarVoadora(); }
+    if (raf.morto || raf.tonto > 0) leoVoa.carga = null;
+    else if (!(segurando || teclas.has('Space'))) { leoVoa.carga = null; if (C.t >= VOA.carga) comecarVoadora(); else { leoVoa.pula = true; atacar(); leoVoa.pula = false; } }   // soltou: carregada = voadora; antes disso = soco normal
+    else if ((C.t += dt) >= VOA.carga && !C.pronta) { C.pronta = true; tocarSom('pegar', 0.6, null, 1.3); vibrar(40); }   // carregou: avisa (aí é só soltar)
   }
   const A = leoVoa.ativo;
   if (A) {
     const antes = A.t; A.t += dt;
     if (A.t > VOA.anda[0] && antes < VOA.anda[1]) {   // avança no ar (devagar no começo e no fim)
       const F = t => { const u = Math.max(0, Math.min(1, (t - VOA.anda[0]) / (VOA.anda[1] - VOA.anda[0]))); return u * u * (3 - 2 * u); };
-      const e = (F(A.t) - F(antes)) * VOA.dist, ax = raf.x, ay = raf.y;
+      const e = (F(A.t) - F(antes)) * A.dist, ax = raf.x, ay = raf.y;
       for (let k = 0; k < 4; k++) { raf.x += A.ux * e / 4; raf.y += A.uy * e / 4; resolver(raf); }
       raf.dist += Math.hypot(raf.x - ax, raf.y - ay);
     }
@@ -274,11 +276,11 @@ function atualizarVoadora(dt) {
 }
 function comecarVoadora() {
   let [ux, uy] = frenteDoRafael(); const d0 = Math.hypot(ux, uy) || 1; ux /= d0; uy /= d0;
-  let alvo = null, melhor = VOA.mira;   // zumbi na frente (até 45° pro lado): vai nele
-  for (const z of zumbis) { if (!apanhavel(z) || z.porta) continue; const px = z.x - raf.x, py = z.y - raf.y, d = Math.hypot(px, py); if (d < melhor && (px * ux + py * uy) / (d || 1) > 0.7) { melhor = d; alvo = z; } }
-  if (alvo) { const d = Math.hypot(alvo.x - raf.x, alvo.y - raf.y) || 1; ux = (alvo.x - raf.x) / d; uy = (alvo.y - raf.y) / d; }
+  let alvo = null, melhor = VOA.mira, dist = VOA.dist;   // o zumbi mais perto, em qualquer direção (Carlos 25/12: vai nele mesmo se estiver virado pro lado errado)
+  for (const z of zumbis) { if (!apanhavel(z) || z.porta || z.levado) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < melhor && linhaLivre(raf.x, raf.y, z.x, z.y)) { melhor = d; alvo = z; } }
+  if (alvo) { const d = melhor || 1; ux = (alvo.x - raf.x) / d; uy = (alvo.y - raf.y) / d; dist = d + VOA.passa; }
   virarPro({ x: raf.x + ux, y: raf.y + uy });
-  leoVoa.ativo = { t: 0, ux, uy, pegos: new Set() }; raf.soco = raf.apanha = null; raf.guarda = 0;
+  leoVoa.ativo = { t: 0, ux, uy, dist, pegos: new Set() }; raf.soco = raf.apanha = null; raf.guarda = 0;
   tocarSom('vento', 0.9); tocarSom('grito', 0.5, null, 0.85); fazerBarulho(raf.x, raf.y, ZCFG.barulho.correr);
 }
 function chutarNaVoadora(z, A) {
@@ -319,5 +321,6 @@ function desenharCargaVoadora() {
   const [x, y] = telaDe(raf.x, raf.y, 0), u = Math.min(1, C.t / VOA.carga), r = 0.55 * -EZ[1];
   ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.5); ctx.lineWidth = r * 0.12; ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.283); ctx.stroke();
+  if (u >= 1) ctx.lineWidth *= 1.3 + 0.5 * Math.abs(Math.sin(C.t * 9));   // carregada: pulsa
   ctx.strokeStyle = u >= 1 ? '#fff2a0' : '#ff8a1f'; ctx.beginPath(); ctx.arc(0, 0, r, -1.571, -1.571 + u * 6.283); ctx.stroke(); ctx.restore();
 }
