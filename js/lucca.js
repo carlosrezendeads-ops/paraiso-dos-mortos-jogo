@@ -256,7 +256,7 @@ function socoDeChoque(z) {   // jogo.js: o braço esticou
   prenderNoChoque(z, null); tocarSom('pancada', 0.7, z, 1.3); vibrar(80); tremor = Math.max(tremor, 0.25); sangrar(z.x, z.y, z.x - raf.x, z.y - raf.y);
 }
 // SOCO LASER (ver o começo do arquivo): o punho anda reto PUNHO.vel m/s até PUNHO.longe m (some nos últimos PUNHO.some m)
-const PUNHO = { mira: 12, vel: 16, longe: 30, some: 4, tamanho: 2.8, raio: 1, altura: 1.1, chefao: 0.1 };   // mira: m pra achar o zumbi mais perto; tamanho: m de largura do desenho (a mão com o punho fica com ~2 m; o resto é o rastro); raio: m de quem ele pega
+const PUNHO = { mira: 12, vel: 16, longe: 30, some: 4, tamanho: 4.8, raio: 1.5, altura: 1.1, chefao: 0.1 };   // mira: m pra achar o zumbi mais perto; tamanho: m de largura do desenho (Carlos 25/12: mão de ~3 m pra pegar muitos zumbis; o resto é o rastro); raio: m de quem ele pega
 const socoLaser = { punhos: [], img: null };
 const ARMA_SOCO_LASER = { ...ARMAS.soco, nome: 'soco laser', tempo: 0.35, poseSoco: true, aoGolpe: () => soltarPunho() };
 function comecarSocoLaser() {   // leo.js atualizarVoadora: soltou o botão carregado

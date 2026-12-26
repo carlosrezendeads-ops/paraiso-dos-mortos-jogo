@@ -422,10 +422,11 @@ function atualizarUm(z, dt) {
 
 const apanhavel = z => !z.esperaFolha && !z.choque && z.estado !== 'dormindo' && z.estado !== 'morto' && z.estado !== 'saindo' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
 // zumbi acordado mais perto do Rafael (até r metros) — o soco mira nele
+const voandoDoGolpe = z => !!(z.acao && z.acao.sobe) && z.tipo !== 'gordo';   // voando do 3º soco do Léo (ou do giro/voadora): o próximo soco vai em outro zumbi ou no ar, sem arrancada (Carlos 25/12); o Roberto ainda conta
 function zumbiMaisPerto(r) {
   let alvo = null, melhor = r;
   for (const z of zumbis) {
-    if (!apanhavel(z)) continue;
+    if (!apanhavel(z) || voandoDoGolpe(z)) continue;
     const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (z.porta && d > ZCFG.alcanceCerca) continue;   // do lado de fora: só encostado na cerca
     if (d < melhor && linhaLivre(raf.x, raf.y, z.x, z.y)) { melhor = d; alvo = z; }   // Carlos 15/12: zumbi do outro lado da parede não conta
   }
@@ -474,7 +475,7 @@ function golpearUm(fx, fy, mirado, arma) {
   const livre = z => linhaLivre(raf.x, raf.y, z.x, z.y);   // Carlos 15/12: soco e cano não atravessam parede
   if (mirado && apanhavel(mirado) && Math.hypot(mirado.x - raf.x, mirado.y - raf.y) < melhor && livre(mirado)) alvo = mirado;
   else for (const z of zumbis) {
-    if (!apanhavel(z)) continue;
+    if (!apanhavel(z) || voandoDoGolpe(z)) continue;
     const dx = z.x - raf.x, dy = z.y - raf.y, d = Math.hypot(dx, dy);
     if (d < melhor && (dx * fx + dy * fy) / (d || 1) > 0.35 && livre(z)) { melhor = d; alvo = z; }
   }
