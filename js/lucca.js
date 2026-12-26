@@ -10,6 +10,8 @@
 // COMBO DE CHOQUE (Carlos 25/12): 5 mortes rápidas (cada uma até CHOQUE.janela s da anterior) e um zumbi perto = corre até ele e dá um soco de choque;
 // o zumbi fica em pé tremendo, eletrificado, e o choque pula pro mais perto dele, e dele pro próximo (até 3). Chegou no último: mais 2 s e todos caem mortos.
 // Sem zumbi perto na 5ª morte: o combo cancela e a conta recomeça. Não conta no especial nem na finalização; o chefão não leva; o Roberto só cai e levanta.
+// SOCO LASER (Carlos 25/12): igual a voadora do Léo: correndo, segura o atacar 1,5 s e solta = soca no ar e sai um PUNHO de luz azul de 2 m, reto, na direção do
+// zumbi mais perto; atravessa tudo e destrói todo zumbi no caminho (estoura em sangue) até sumir. O chefão só leva um dano grande.
 // Usa raf, zumbis, ARMAS, alvoDoTiro, golpearZumbis, telaDe, ctx, C, tocarSom, esp/ESP_CFG (jogo.js, zumbis.js, armas.js, especial.js).
 'use strict';
 
@@ -61,7 +63,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
 }
 function prepararLucca() {
   pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoVoa.ossos.length = 0; pocasSangue.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
-  choque.n = 0; choque.pronto = null; if (choque.ativo) for (const z of choque.ativo.presos) z.choque = null; choque.ativo = null; choque.claroes.length = 0;
+  socoLaser.punhos.length = 0; choque.n = 0; choque.pronto = null; if (choque.ativo) for (const z of choque.ativo.presos) z.choque = null; choque.ativo = null; choque.claroes.length = 0;
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -69,6 +71,7 @@ let pecasPedidas = false;
 function pecasDoLucca() {   // drone e propulsor: pra mim ou pra um amigo que joga de Lucca (juntos.js)
   if (pecasPedidas) return; pecasPedidas = true;
   carregar(`assets/lucca/drone.${EXT_DESENHO}`).then(im => { lucca.img = im; }).catch(() => {});
+  carregar(`assets/lucca/punho-laser.${EXT_DESENHO}`).then(im => { socoLaser.img = im; }).catch(() => {});
   Promise.all([carregar(`assets/lucca/lucca-propulsor.${EXT_DESENHO}`), buscar('assets/lucca/lucca-propulsor.json', 'json')]).then(([img, spr]) => { lucca.propulsor = { img, spr }; }).catch(() => { pecasPedidas = false; });
 }
 
@@ -141,7 +144,7 @@ function atualizarLucca(dt) {
     if (s.t >= 0 && !s.chao) { s.chao = true; for (let k = 0; k < 5; k++) { const a = k * Math.PI * 2 / 5 + Math.random(); sangrar(s.x, s.y, Math.cos(a), Math.sin(a), true); } }   // sangue no chão em volta
     if (s.para && !s.poca0 && s.t >= s.para + s.cai * 0.7) { s.poca0 = true; pocaDeSangue(s.x, s.y, s.poca); }   // voadora do Léo (leo.js): a silhueta caiu e virou poça
     if (s.t > (s.para ? Math.max(SANGUE.dura, s.para + s.cai) : SANGUE.dura)) lucca.sangue.splice(i, 1); }
-  atualizarCupulas(dt); atualizarChoque(dt);
+  atualizarCupulas(dt); atualizarChoque(dt); atualizarSocoLaser(dt);
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone) {   // drone do amigo: anda suave até onde ele mandou
     const d = o.drone, k = 1 - Math.exp(-8 * dt); d.x += (d.tx - d.x) * k; d.y += (d.ty - d.y) * k; d.t += dt; }
   if (!ehLucca() || !jogando) return;
@@ -193,14 +196,14 @@ function luccaEspecial(A, dt) {
 // COMBO DE CHOQUE (Carlos 25/12): ver o começo do arquivo. Os zumbis presos (z.choque) ficam parados (zumbis.js atualizarUm) e tremendo (figuraZumbi)
 const CHOQUE = { mortes: 5, janela: 3, alcance: 5, corre: 12, salto: 5, quantos: 3, pula: 0.3, dura: 2, zap: 0.42, espera: 0.8, roberto: 2 };   // janela: s entre uma morte e outra; alcance: m até o zumbi do soco; corre: m/s indo até ele; salto: m do choque pular; pula: s entre um pulo e outro; espera: s esperando o golpe que estava no meio acabar
 const choque = { n: 0, ultima: -99, relogio: 0, pronto: null, ativo: null, claroes: [] };
-const ARMA_CHOQUE = { ...ARMAS.soco, nome: 'choque', choque: true, tempo: 0.4 };
+const ARMA_CHOQUE = { ...ARMAS.soco, nome: 'choque', tempo: 0.4, poseSoco: true, aoGolpe: z => socoDeChoque(z) };
 const presoNoChoque = z => apanhavel(z) && !ehChefe(z) && !usandoPoder(z);
 function zumbiPraChoque(x, y, r) {
   let alvo = null; for (const z of zumbis) { if (!presoNoChoque(z)) continue; const d = Math.hypot(z.x - x, z.y - y); if (d < r && linhaLivre(x, y, z.x, z.y)) { r = d; alvo = z; } }
   return alvo;
 }
 function luccaMatou(z) {   // poderes.js morrerZumbi: toda morte enquanto joga de Lucca
-  if (!ehLucca() || z.doChoque || choque.ativo || choque.pronto !== null || (raf.soco && raf.soco.choque) || sobrecarga() || lucca.fim) return;
+  if (!ehLucca() || z.doChoque || choque.ativo || choque.pronto !== null || (raf.soco && raf.soco.arma === ARMA_CHOQUE) || sobrecarga() || lucca.fim) return;
   if (choque.relogio - choque.ultima > CHOQUE.janela) choque.n = 0;
   choque.ultima = choque.relogio;
   if (++choque.n >= CHOQUE.mortes) { choque.n = 0; choque.pronto = choque.relogio; }
@@ -214,7 +217,7 @@ function atualizarChoque(dt) {
       choque.pronto = null; const z = zumbiPraChoque(raf.x, raf.y, CHOQUE.alcance);   // ninguém perto: cancela (a conta já recomeçou)
       if (z) {
         const falta = Math.hypot(z.x - raf.x, z.y - raf.y) - distGolpe(z);
-        raf.soco = { t: 0, arma: ARMA_CHOQUE, mao: raf.mao, alvo: z, choque: true, indo: falta > 0.03, corre: falta > 0.35, vel: CHOQUE.corre }; raf.guarda = 0; virarPro(z);
+        raf.soco = { t: 0, arma: ARMA_CHOQUE, mao: raf.mao, alvo: z, indo: falta > 0.03, corre: falta > 0.35, vel: CHOQUE.corre }; raf.guarda = 0; virarPro(z);
         popups.push({ x: raf.x, y: raf.y, txt: 'CHOQUE!', t: -0.4, cor: '#5fd4ff' }); tocarSom('vento', 0.7, null, 1.3);
       }
     }
@@ -251,6 +254,58 @@ function socoDeChoque(z) {   // jogo.js: o braço esticou
   if (!z) return;
   choque.ativo = { t: 0, presos: [], arcos: [], prox: CHOQUE.pula, fim: null, zap: CHOQUE.zap };
   prenderNoChoque(z, null); tocarSom('pancada', 0.7, z, 1.3); vibrar(80); tremor = Math.max(tremor, 0.25); sangrar(z.x, z.y, z.x - raf.x, z.y - raf.y);
+}
+// SOCO LASER (ver o começo do arquivo): o punho anda reto PUNHO.vel m/s até PUNHO.longe m (some nos últimos PUNHO.some m)
+const PUNHO = { mira: 12, vel: 16, longe: 30, some: 4, tamanho: 2.8, raio: 1, altura: 1.1, chefao: 0.1 };   // mira: m pra achar o zumbi mais perto; tamanho: m de largura do desenho (a mão com o punho fica com ~2 m; o resto é o rastro); raio: m de quem ele pega
+const socoLaser = { punhos: [], img: null };
+const ARMA_SOCO_LASER = { ...ARMAS.soco, nome: 'soco laser', tempo: 0.35, poseSoco: true, aoGolpe: () => soltarPunho() };
+function comecarSocoLaser() {   // leo.js atualizarVoadora: soltou o botão carregado
+  let alvo = null, melhor = PUNHO.mira;
+  for (const z of zumbis) { if (!apanhavel(z) || z.porta) continue; const d = Math.hypot(z.x - raf.x, z.y - raf.y); if (d < melhor) { melhor = d; alvo = z; } }
+  const [fx, fy] = frenteDoRafael(), ux = alvo ? (alvo.x - raf.x) / (melhor || 1) : fx, uy = alvo ? (alvo.y - raf.y) / (melhor || 1) : fy, d = Math.hypot(ux, uy) || 1;
+  virarPro({ x: raf.x + ux, y: raf.y + uy });
+  raf.soco = { t: 0, arma: ARMA_SOCO_LASER, mao: raf.mao, alvo: null, ux: ux / d, uy: uy / d }; raf.guarda = 0;
+}
+function soltarPunho() {   // jogo.js: o braço esticou
+  const S = raf.soco; if (!S) return;
+  socoLaser.punhos.push({ x: raf.x + S.ux * 0.6, y: raf.y + S.uy * 0.6, ux: S.ux, uy: S.uy, foi: 0, t: 0, pegos: new Set() });
+  somLaserEspecial(); tocarSom('vento', 0.9, null, 0.7); tremor = Math.max(tremor, 0.2); vibrar(60); fazerBarulho(raf.x, raf.y, ZCFG.barulho.tiro);
+}
+function atualizarSocoLaser(dt) {
+  for (let i = socoLaser.punhos.length - 1; i >= 0; i--) {
+    const P = socoLaser.punhos[i], passo = PUNHO.vel * dt; P.t += dt; P.foi += passo; P.x += P.ux * passo; P.y += P.uy * passo;
+    for (const z of zumbis) {   // atravessa tudo: quem estiver perto do punho estoura
+      if (P.pegos.has(z) || z.estado === 'morto' || z.esperaFolha || z.levado || z.ossoVoa || z.estado === 'dormindo' || z.estado === 'saindo') continue;
+      if (Math.hypot(z.x - P.x, z.y - P.y) > PUNHO.raio + (ZTIPOS[z.tipo].raio || ZCFG.raio)) continue;
+      P.pegos.add(z); socarComPunho(z, P);
+    }
+    if (P.foi >= PUNHO.longe) socoLaser.punhos.splice(i, 1);
+  }
+}
+function socarComPunho(z, P) {
+  if (ehChefe(z)) { z.dano += PUNHO.chefao; z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; tocarSom('pancada', 0.8, z, 1.2); if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }   // o chefão: só dano
+  const f0 = figuraZumbi(z); z.choque = null; z.acao = null; z.chao = null; creditarMorte(z); z.dano = 1; morrerZumbi(z); explodirEmSangue(z, f0, 0);
+  sangrar(z.x, z.y, P.ux, P.uy, true); tocarSom('zmorte', 0.5, z); tocarSom('soco', 0.6, z, 0.8);
+}
+function desenharSocoLaser(ppm) {   // dentro do 'lighter' de desenharLucca: o desenho do punho (fundo preto) some no 'lighter'
+  const C2 = leoVoa.carga;
+  if (ehLucca() && C2 && C2.pronta && !raf.morto) {   // carregado: brilho azul pulsando no Lucca
+    const [cx, cy] = telaDe(raf.x, raf.y, 1), R = 0.7 * ppm, g = ctx.createRadialGradient(cx, cy, 0, cx, cy, R);
+    g.addColorStop(0, 'rgba(120,220,255,0.35)'); g.addColorStop(1, 'rgba(20,100,255,0)'); ctx.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 70); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const P of socoLaser.punhos) {
+    const [x, y] = telaDe(P.x, P.y, PUNHO.altura), [x2, y2] = telaDe(P.x + P.ux, P.y + P.uy, PUNHO.altura), ang = Math.atan2(y2 - y, x2 - x);
+    const a = Math.min(1, P.t / 0.06, (PUNHO.longe - P.foi) / PUNHO.some), L = PUNHO.tamanho * ppm;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); if (Math.abs(ang) > Math.PI / 2) ctx.scale(1, -1);   // indo pra esquerda: vira de ponta-cabeça pra os dedos ficarem em cima
+    for (let k = 1; k <= 4; k++) {   // rastro
+      ctx.globalAlpha = a * 0.18 * (5 - k) / 4; const im = socoLaser.img;
+      if (im) ctx.drawImage(im, -L / 2 - k * 0.35 * ppm, -L * im.height / im.width / 2, L, L * im.height / im.width);
+    }
+    ctx.globalAlpha = a;
+    if (socoLaser.img) { const im = socoLaser.img, h = L * im.height / im.width; ctx.drawImage(im, -L / 2, -h / 2, L, h); }
+    else { ctx.strokeStyle = '#5ae8ff'; ctx.lineWidth = 0.06 * ppm; ctx.beginPath(); ctx.arc(0, 0, L * 0.35, 0, Math.PI * 2); ctx.stroke(); }   // o desenho ainda não chegou
+    ctx.restore();
+  }
 }
 // desenho: raios pulando no corpo de cada um, o raio de um pro outro e o clarão quando caem
 function raioEletrico(x0, y0, x1, y1, ppm, larg, a) {
@@ -442,7 +497,7 @@ function desenharLucca() {
     ctx.globalAlpha = a; ctx.strokeStyle = r.cor.miolo; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     ctx.globalAlpha = a; ctx.fillStyle = r.cor.miolo; ctx.beginPath(); ctx.arc(x1, y1, w * 0.9, 0, Math.PI * 2); ctx.fill();   // a ponta do raio
   }
-  desenharChoque(ppm);
+  desenharChoque(ppm); desenharSocoLaser(ppm);
   ctx.restore(); ctx.globalAlpha = 1;
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone && !o.saiu && o.s === 0) desenharDrone(o.drone);   // drone do amigo Lucca
   desenharBola(ppm, T); for (const c of lucca.cupulas) desenharCupula(c, ppm);

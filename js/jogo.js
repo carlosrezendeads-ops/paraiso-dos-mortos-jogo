@@ -608,14 +608,14 @@ function quadro(t) {
     const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
     if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
     else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
-      const [fx, fy] = frenteDoRafael(); if (raf.soco.arma.choque) socoDeChoque(raf.soco.alvo); else golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);   // combo do Lucca (lucca.js)
+      const [fx, fy] = frenteDoRafael(); if (raf.soco.arma.aoGolpe) raf.soco.arma.aoGolpe(raf.soco.alvo); else golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);   // aoGolpe: choque e soco laser do Lucca (lucca.js)
     }
     if (raf.soco.t >= T) { const q = raf.soco.quebra, S0 = raf.soco; raf.soco = null; if (S0.granada) fimDoArremesso(S0); raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
     else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? (raf.soco.arma.coice ? 0 : quadroDoTiro(raf.soco.t / T)) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().coice ? 0 : armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
   if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !armaNaMao().leque && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
-    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : raf.soco && raf.soco.arma.choque ? 'soco' : armaNaMao().folha);
+    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : raf.soco && raf.soco.arma.poseSoco ? 'soco' : armaNaMao().folha);
     const fc = armaNaMao().como && fs.replace(raf.naMao, armaNaMao().como);   // taco: golpe com a pose do cano até a dele chegar
     if (FOL[fs]) f = fs; else if (fc && FOL[fc]) f = fc;
   }
