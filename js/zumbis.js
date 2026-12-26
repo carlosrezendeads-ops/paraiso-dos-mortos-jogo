@@ -348,7 +348,7 @@ function atualizarUm(z, dt) {
     if (z.esperaFolha) { if (!tipoPronto(z.tipo)) return; z.esperaFolha = false; z.nasceu = 0; }   // jogo salvo (salvar.js): surge quando o desenho chegar
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
-    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto)
+    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado && !z.doChoque) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto; morta no choque do Lucca não pare: Carlos 25/12)
     if (z.choque) return;   // combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
     if (usandoPoder(z)) { atualizarPoder(z, dt); return; }
     if (z.estado === 'saindo') return saindoDoChao(z, dt);   // do chão (chao.js)
