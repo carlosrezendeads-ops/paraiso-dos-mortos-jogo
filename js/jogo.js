@@ -386,7 +386,7 @@ function atacar() {
   const bf = bauPerto(); if (bf && !bf.aberto && !zumbiMaisPerto(1.5)) return chutarBau();   // perto de caixa fechada e sem zumbi em cima: o soco vira chute na caixa (Carlos 16/12; bau.js)
   btAtacar.classList.add('golpe'); setTimeout(() => btAtacar.classList.remove('golpe'), 150);
   if (armaNaMao().comer) return comer();                      // sanduíche: come (passivas/armas.js)
-  if (raf.soco || raf.chute || raf.comendo || luccaTravado() || carlosTravado() || leoTravado() || raf.tonto > 0 || leoVoa.carga) return;   // tonto: cabeça do Magrelo; carga: segurando pra voadora (leo.js)
+  if (raf.soco || raf.chute || raf.comendo || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado() || raf.tonto > 0 || leoVoa.carga) return;   // tonto: cabeça do Magrelo; carga: segurando pra voadora (leo.js)
   if (!leoVoa.pula && segurarVoadora()) return;   // Léo correndo: segurar o socar = voadora (leo.js)   // Lucca travado na finalização do especial (lucca.js)
   if (armaNaMao().chama) return;   // lança-chamas: o fogo sai enquanto segura (lancachamas.js)
   if (armaNaMao().tiro && !armaNaMao().leque) return atirar(armaNaMao());   // pistola: armas.js
@@ -431,7 +431,7 @@ function mostrarTempo() {
 }
 function perderVida(n) {
   if (raf.morto) return;
-  if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
+  if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
   raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra); if (raf.vida > 0.01) return;
   const volta = gastarSegundaVida();   // coração 2 (suprimentos.js): cai morto, depois levanta e continua
   if (!volta && juntos.ativo) return cair();   // multiplayer: cai e espera um amigo reanimar (juntos.js)
@@ -453,7 +453,7 @@ document.getElementById('deNovo').addEventListener('click', e => { e.currentTarg
 const vibrar = ms => { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} };
 function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // tira = parte da vida cheia; forte = explosão ou golpe do chefão
   if (juntos.alvo && apanhaDoAmigo(z, tira, forte)) return;   // multiplayer: o zumbi pegou um amigo (juntos.js)
-  if (luccaTravado() || carlosTravado() || leoTravado()) return;   // Carlos 22/12 (noite): na finalização do especial ninguém atinge o Lucca (nem pose, nem veneno)
+  if (luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado()) return;   // Carlos 22/12 (noite): na finalização do especial ninguém atinge o Lucca (nem pose, nem veneno)
   if (raf.morto || bloqueouDano()) return;   // campo de força: nem sangra nem envenena
   vibrar(forte || ehChefe(z) ? 1500 : 400);
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
@@ -465,7 +465,7 @@ function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // t
 // ATORDOADO (Carlos 24/12): a cabeça do Magrelo acertou = TONTO.dura s sem andar nem atacar, de cabeça baixa (folha 'atordoado'), com estrelinhas girando em cima da cabeça
 const TONTO = { dura: 3, raio: 0.42, gira: 4.5, estrelas: 3, estrela: 0.36 };   // m: raio da roda de estrelas e tamanho de cada uma
 function atordoar(s) {
-  if (raf.morto || raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado()) return;
+  if (raf.morto || raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado()) return;
   raf.tonto = s; raf.soco = raf.martelo = raf.chute = raf.comendo = raf.apanha = null; raf.guarda = 0; leoVoa.carga = null; soltarMira();
 }
 function atualizarTonto(dt) { if (raf.tonto > 0) raf.tonto = raf.morto ? 0 : Math.max(0, raf.tonto - dt); }
@@ -562,7 +562,7 @@ function quadro(t) {
   if (raf.martelo && m > 0.6) raf.martelo = null;          // empurrou o direcional com força: larga o martelo
   atualizarBau(dt); atualizarCeu(dt); atualizarFogo(dt, segurando || teclas.has('Space'));   // lança-chamas (lancachamas.js)
   if (raf.fimRajada != null && (raf.soco || raf.morto || (raf.fimRajada += dt) >= 1.5)) raf.fimRajada = null;   // fim da rajada: 6 poses em 1,5 s; atacar corta
-  raf.andando = m > 0 && raf.fimRajada == null && !(raf.tonto > 0) && !luccaTravado() && !carlosTravado() && !leoTravado() && (!raf.soco || raf.soco.giro || raf.soco.anda) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
+  raf.andando = m > 0 && raf.fimRajada == null && !(raf.tonto > 0) && !luccaTravado() && !carlosTravado() && !leoTravado() && !rafaelTravado() && (!raf.soco || raf.soco.giro || raf.soco.anda) && !raf.martelo && !raf.chute && !mira;   // socando/martelando/chutando/mirando a granada: fica plantado
   atualizarMira(m > 0 ? e.x : 0, m > 0 ? e.y : 0); atualizarObra();
   if (raf.soco && raf.soco.alvo) virarPro(raf.soco.alvo);     // mirando um zumbi: continua de frente pra ele
   else if (raf.soco && m > 0) escolherDirecao(e.x, e.y);     // sem alvo: vira pra onde o jogador aponta
@@ -589,7 +589,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarSemtex(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) / (furia() ? ESP_CFG.leo.resiste : 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -611,11 +611,11 @@ function quadro(t) {
       const [fx, fy] = frenteDoRafael(); if (raf.soco.arma.aoGolpe) raf.soco.arma.aoGolpe(raf.soco.alvo); else golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);   // aoGolpe: choque e soco laser do Lucca (lucca.js)
     }
     if (raf.soco.t >= T) { const q = raf.soco.quebra, S0 = raf.soco; raf.soco = null; if (S0.granada) fimDoArremesso(S0); raf.guarda = CFG.guarda; if (q) quebrarArma(q); }   // último golpe da arma: quebra no fim
-    else raf.quadro = raf.soco.granada ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? (raf.soco.arma.coice ? 0 : quadroDoTiro(raf.soco.t / T)) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
+    else raf.quadro = raf.soco.granada || raf.soco.arma.arremesso ? quadroDoArremesso(raf.soco.t / T) : raf.soco.arma.tiro ? (raf.soco.arma.coice ? 0 : quadroDoTiro(raf.soco.t / T)) : 1 + raf.soco.mao * 2 + (raf.soco.t > T * 0.5 ? 1 : 0);
   } else if (raf.guarda > 0 && !raf.andando) { raf.guarda -= dt; raf.quadro = armaNaMao().coice ? 0 : armaNaMao().tiro ? QTIRO.mira : mira ? 1 : 0; }
   if (!raf.soco && (segurando || teclas.has('Space')) && armaNaMao().tiro && !armaNaMao().leque && !falta) atacar();   // segurando o botão com a pistola: vai atirando
   if ((raf.soco || raf.guarda > 0) && !raf.andando) {
-    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : raf.soco && raf.soco.arma.poseSoco ? 'soco' : armaNaMao().folha);
+    const fs = raf.soco && raf.soco.indo && raf.soco.corre ? (raf.agachado ? 'agachado' : 'correndo') : (raf.agachado ? armaNaMao().folhaAgachado || armaNaMao().folha + '-agachado' : raf.soco && raf.soco.arma.pose ? raf.soco.arma.pose : armaNaMao().folha);
     const fc = armaNaMao().como && fs.replace(raf.naMao, armaNaMao().como);   // taco: golpe com a pose do cano até a dele chegar
     if (FOL[fs]) f = fs; else if (fc && FOL[fc]) f = fc;
   }
@@ -652,7 +652,7 @@ function quadro(t) {
   if (raf.fimRajada != null && FOL['fim-rajada']) { f = 'fim-rajada'; raf.quadro = Math.min(5, Math.floor(raf.fimRajada / 0.25)); }
   if (luccaTravado() && FOL.finalizacao) { f = 'finalizacao'; raf.quadro = quadroDaFinalizacao(lucca.fim.t); }   // Carlos 22/12: finalização da sobrecarga (lucca.js): punho erguido, pulo, soco no chão
   if (raf.tonto > 0 && FOL.atordoado && !raf.morto) { f = 'atordoado'; raf.apanha = null; const t = TONTO.dura - raf.tonto; raf.quadro = t < 0.35 ? 0 : 1 + Math.floor((t - 0.35) / 0.4) % 4; }   // cabeça baixa, balançando (Carlos 24/12)
-  const pc = poseDoFimCarlos() || poseDoStrike() || poseDaVoadora(); if (pc && FOL[pc[0]]) { [f, raf.quadro] = pc; }   // finalização do Léo (leo.js): levanta e joga o zumbi ou o concreto   // finalização do Carlos (carlos.js): arremesso do boneco, depois mira e tiro no barril
+  const pc = poseDoFimCarlos() || poseDoFimRafael() || poseDoStrike() || poseDaVoadora(); if (pc && FOL[pc[0]]) { [f, raf.quadro] = pc; }   // finalização do Léo (leo.js): levanta e joga o zumbi ou o concreto   // finalização do Carlos (carlos.js): arremesso do boneco, depois mira e tiro no barril
   raf.folha = f;
   if (giro) { raf.linha = 0; raf.espelhar = false; }
   else if (duas) { raf.linha = raf.dir; raf.espelhar = raf.espelho; }
@@ -694,7 +694,7 @@ function desenhar(px, py) {
     for (let i = Math.max(0, Math.floor(vx0 / B)); i <= Math.min(nx - 1, Math.floor(vx1 / B)); i++) {
       const im = imgsChao[j * nx + i]; if (im) ctx.drawImage(im, i * B, j * B, im.width + 0.6, im.height + 0.6);
     }
-  desenharManchas(); desenharPocasSangue(); desenharPocas(); desenharBuracos(); desenharMarcasCarlos(); desenharBuracosLeo(); desenharCargaVoadora(); desenharArena();   // sangue no chão; buracos dos zumbis do chão (chao.js); arena do chefão (arena.js)
+  desenharManchas(); desenharPocasSangue(); desenharTerremoto(); desenharPocas(); desenharBuracos(); desenharMarcasCarlos(); desenharBuracosLeo(); desenharCargaVoadora(); desenharArena();   // sangue no chão; buracos dos zumbis do chão (chao.js); arena do chefão (arena.js)
   desenharGranadasNoChao();   // granada no chão e o círculo do raio piscando (granada.js)
   desenharFunil();            // calibre 12: funil da mira no chão (armas.js)
   desenharGarras();    // meia-lua da garra do chefão
@@ -813,7 +813,7 @@ function desenhar(px, py) {
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
   desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
-  desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharPersonagemArdendo(); desenharOndasChefe(); desenharExplosoesCarlos();   // faíscas do pavio e explosão do barril do Carlos (carlos.js)
+  desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharPersonagemArdendo(); desenharOndasChefe(); desenharExplosoesCarlos(); desenharCabecasCarlos(); desenharSemtex(); desenharSerra();   // cabeças estourando e Semtex (carlos-golpes.js); faíscas do pavio e explosão do barril do Carlos (carlos.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   desenharArenaNoAr();   // fumaça e faíscas da arena do chefão (arena.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)

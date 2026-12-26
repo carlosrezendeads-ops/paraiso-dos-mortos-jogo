@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-26-sprite-rafael-finalizacao.png",
+ "altura_parado": 272,
+ "quadro": [
+  260,
+  319
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  119.32842018642714,
+  292.90166177483286
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "levanta",
+  "erguido",
+  "armado",
+  "descendo",
+  "bate-chao",
+  "impacto",
+  "olhando",
+  "levantando",
+  "parado"
+ ]
+}

@@ -39,7 +39,7 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo';
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano', 'finalizacao'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
     FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) { FOL[fe] = f; if (f.img.decode) f.img.decode().catch(() => {}); } else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }
@@ -88,7 +88,7 @@ function atualizarEspecial(dt) {
   if (A.quem === 'lucca') return luccaEspecial(A, dt);
   if (A.quem === 'rafael') {
     const R = ESP_CFG.rafael, ang = A.g / R.volta * Math.PI * 2;
-    if (A.t >= R.dura) return terminarEspecial();
+    if (A.t >= R.dura) { terminarEspecial(); comecarTerremoto(); return; }   // Carlos 26/12: a finalização TERREMOTO (rafael-golpes.js)
     A.gira = giraAgora(); A.pedido = false;
     if (!A.gira) { if (raf.soco && raf.soco.giro) raf.soco = null; return; }   // soltou o atacar: para de girar (anda normal com o cano)
     [raf.dir, raf.espelho] = direcaoDoMundo(Math.cos(ang), Math.sin(ang));

@@ -229,6 +229,8 @@ const leoVoa = { carga: null, ativo: null, sangrando: [], ossos: [] };
 const voadoraAtiva = () => !!leoVoa.ativo;
 // atacar() (jogo.js): correndo com a mão vazia, o Léo começa a carregar a voadora em vez de socar (o Lucca, o soco laser: Carlos 25/12)
 function segurarVoadora() {
+  if (personagem === 'carlos') { if (!raf.correndo || esp.ativo || carlosFim.ativo || raf.tonto > 0) return false; leoVoa.carga = { t: 0 }; pedirSemtex(); return true; }   // Carlos: a Semtex (carlos-golpes.js)
+  if (personagem === 'rafael') { if (!podeSerra()) return false; leoVoa.carga = { t: 0 }; return true; }   // Rafael: o cano serra (rafael-golpes.js)
   if (personagem === 'lucca') { if (!raf.correndo || ARMAS[raf.naMao] || sobrecarga() || lucca.fim || raf.tonto > 0) return false; leoVoa.carga = { t: 0 }; pecasDoLucca(); return true; }   // Lucca: o soco laser (lucca.js)
   if (personagem !== 'leo' || !raf.correndo || armaNaMao().nome !== 'soco' || !FOL.voadora || leoVoa.ativo || raf.tonto > 0) return false;
   leoVoa.carga = { t: 0 }; carregarPocaSangue(); return true;
@@ -237,7 +239,7 @@ function atualizarVoadora(dt) {
   const C = leoVoa.carga;
   if (C) {
     if (raf.morto || raf.tonto > 0) leoVoa.carga = null;
-    else if (!(segurando || teclas.has('Space'))) { leoVoa.carga = null; if (C.t >= VOA.carga) { if (ehLucca()) comecarSocoLaser(); else comecarVoadora(); } else { leoVoa.pula = true; atacar(); leoVoa.pula = false; } }   // soltou: carregada = voadora; antes disso = soco normal
+    else if (!(segurando || teclas.has('Space'))) { leoVoa.carga = null; if (C.t >= VOA.carga) { ({ lucca: comecarSocoLaser, carlos: comecarSemtex, rafael: comecarSerra }[personagem] || comecarVoadora)(); } else { leoVoa.pula = true; atacar(); leoVoa.pula = false; } }   // soltou: carregada = voadora; antes disso = soco normal
     else if ((C.t += dt) >= VOA.carga && !C.pronta) { C.pronta = true; tocarSom('pegar', 0.6, null, 1.3); vibrar(40); }   // carregou: avisa (aí é só soltar)
   }
   const A = leoVoa.ativo;

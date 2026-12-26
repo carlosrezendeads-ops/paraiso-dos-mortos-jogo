@@ -61,7 +61,8 @@ ARMAS.laser = { tiro: true, laser: true, infinito: true, chance: 0.1, vezes: 3, 
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino']) ZTIPOS[t].queima = `zumbi-${t}-queimando`;   // morte queimada (lancachamas.js)
-for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino', 'esqueleto', 'arrasta']) ZTIPOS[t].eletro = `zumbi-${t}-eletrocutado`;   // levando o choque do combo do Lucca (lucca.js)
+for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino', 'esqueleto', 'arrasta']) { ZTIPOS[t].eletro = `zumbi-${t}-eletrocutado`; ZTIPOS[t].decap = `zumbi-${t}-decapitado`; }
+for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'arrasta']) ZTIPOS[t].partido = `zumbi-${t}-partido`;   // partido ao meio pelo cano serra do Rafael (rafael-golpes.js); menino e esqueleto: o gerador de imagem recusou, morrem do jeito normal   // levando o choque do combo do Lucca (lucca.js)
 const armaNaMao = () => ARMAS[raf.naMao] || (typeof laserLigado === 'function' && laserLigado() ? ARMAS.laser : ARMAS.soco);   // Lucca com a chavinha ligada: mão vazia = laser (lucca.js)
 const ZCFG = {
   raio: 0.32,           // m, colisão
@@ -150,7 +151,7 @@ const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] &&
 const folhaPronta = ([, , tipo, , , emPe]) => { const n = emPe ? ZTIPOS[tipo].emPe : ZTIPOS[tipo].levanta; return tipoPronto(tipo) && !!(n && ZFOL[n] && ZFOL[n].img); };   // sem o desenho de dormir (em pé ou deitado), não entra: ficaria invisível
 async function carregarZumbisDepois() {
   carregarCabeca(); carregarAcido(); carregarRosto(); carregarChao();
-  const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima, T.eletro, T.grito]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
+  const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima, T.eletro, T.decap, T.partido, T.grito]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}
   }));
@@ -348,8 +349,8 @@ function atualizarUm(z, dt) {
     if (z.esperaFolha) { if (!tipoPronto(z.tipo)) return; z.esperaFolha = false; z.nasceu = 0; }   // jogo salvo (salvar.js): surge quando o desenho chegar
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
-    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado && !z.doChoque) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto; morta no choque do Lucca não pare: Carlos 25/12)
-    if (z.choque) return;   // combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
+    if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado && !z.doChoque && !z.partido) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto; morta no choque do Lucca não pare: Carlos 25/12)
+    if (z.choque || z.decap) return;   // decap: combo do Carlos (carlos-golpes.js), na mira / sem cabeça em pé; combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
     if (usandoPoder(z)) { atualizarPoder(z, dt); return; }
     if (z.estado === 'saindo') return saindoDoChao(z, dt);   // do chão (chao.js)
     if (z.estado === 'acordando') {
@@ -420,7 +421,7 @@ function atualizarUm(z, dt) {
     z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
 }
 
-const apanhavel = z => !z.esperaFolha && !z.choque && z.estado !== 'dormindo' && z.estado !== 'morto' && z.estado !== 'saindo' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
+const apanhavel = z => !z.esperaFolha && !z.choque && !z.decap && z.estado !== 'dormindo' && z.estado !== 'morto' && z.estado !== 'saindo' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
 // zumbi acordado mais perto do Rafael (até r metros) — o soco mira nele
 const voandoDoGolpe = z => !!(z.acao && z.acao.sobe) && z.tipo !== 'gordo';   // voando do 3º soco do Léo (ou do giro/voadora): o próximo soco vai em outro zumbi ou no ar, sem arrancada (Carlos 25/12); o Roberto ainda conta
 function zumbiMaisPerto(r) {
@@ -488,7 +489,8 @@ function golpearUm(fx, fy, mirado, arma) {
   sangrar(alvo.x, alvo.y, -nx, -ny, golpeDoEspecial(arma) || furia());   // mesmo sangue do Rafael; especial: muito mais e fica no chão (efeitos.js); vale pra todo tipo de zumbi (Carlos 07/12)
   soltarTabua(alvo, 0);
   // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
-  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && passiva().combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo
+  // combo do Rafael (Carlos 26/12): 3º golpe seguido de cano ou taco no mesmo zumbi = tacada de beisebol, voa 6 m (o Roberto só recua 3 m, sem cair)
+  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && passiva().combo || personagem === 'rafael' && (arma.nome === 'cano' || arma.nome === 'taco') && !golpeDoEspecial(arma) && PASSIVAS.rafael.combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo
   if (CB && furia()) combo = true;
   else if (CB) {
     const c = raf.combo || (raf.combo = { n: 0, t: -99, alvo: null }), agora = performance.now() / 1000;
@@ -496,8 +498,8 @@ function golpearUm(fx, fy, mirado, arma) {
     c.n++; c.t = agora; c.alvo = alvo; if (c.n >= CB.socos) { combo = true; c.n = 0; }
   }
   const L3 = PASSIVAS.leo.combo;   // Carlos 18/12: o giro do Rafael joga o zumbi longe igual o 3º soco do Léo (e quem estiver no caminho voa junto: derrubarNoCaminho)
-  const voa = combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : arma.voa3 && !ZTIPOS[alvo.tipo].chefe ? { empurra: L3.recuo / ZCFG.empurrao, dura: L3.dura, sobe: L3.sobe, limpo: !!ZTIPOS[alvo.tipo].poder } : null;
-  const MN = alvo.tipo === 'menino' && CB ? (furia() ? ESP_CFG.leo.menino : passiva().menino) : null;   // Carlos 24/12: o soco do Léo joga o menino mais longe e mais rápido (na fúria, mais ainda)
+  const voa = combo && CB.roberto && alvo.tipo === 'gordo' ? { empurra: CB.roberto / ZCFG.empurrao, dura: CB.robertoDura, exato: true } : combo ? { empurra: CB.recuo / ZCFG.empurrao, dura: CB.dura, sobe: CB.sobe } : arma.voa3 && !ZTIPOS[alvo.tipo].chefe ? { empurra: L3.recuo / ZCFG.empurrao, dura: L3.dura, sobe: L3.sobe, limpo: !!ZTIPOS[alvo.tipo].poder } : null;
+  const MN = alvo.tipo === 'menino' && CB && !CB.roberto ? (furia() ? ESP_CFG.leo.menino : passiva().menino) : null;   // Carlos 24/12: o soco do Léo joga o menino mais longe e mais rápido (na fúria, mais ainda)
   if (voa && alvo.tipo === 'menino') { const r = ESP_CFG.leo.rapido.menino * (MN ? MN.rapido : 1); voa.dura /= r; voa.rapido = r; }   // Carlos 18/12: o menino (mais leve) voa e cai 40% mais rápido, no 3º soco e na fúria
   if (voa && furia()) {   // FÚRIA do Léo (Carlos 18/12): voa mais longe que o 3º soco, por tipo (especial.js ESP_CFG.leo.longe); o bebê sobe e some
     const k = ESP_CFG.leo.longe[alvo.tipo] ?? ESP_CFG.leo.longe.outro;
@@ -507,7 +509,7 @@ function golpearUm(fx, fy, mirado, arma) {
   }
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
   golpeAgora = { critico };   // fase.js: o tipo do golpe no placar de dano
-  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? (T.chefe ? ESP_CFG.leo.danoChefe : ESP_CFG.leo.dano) : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? (T.chefe ? ESP_CFG.leo.danoChefe : ESP_CFG.leo.dano) : CB.roberto && alvo.tipo === 'gordo' ? 1 : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder && !arma.laser || arma.laser && arma.doEspecial) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata (o do laser do Lucca não: só dano triplo; Carlos 23/12); no especial do Lucca, os 40% matam com 1
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)
@@ -566,13 +568,15 @@ function parir(z, T) {
     [b.dir, b.espelho] = direcaoDoMundo(dx, dy); zumbis.push(b);
   }
 }
-const esqueletoDe = z => z.queimado ? null : z.esqueleto || ZTIPOS[z.tipo].esqueleto;   // queimado vira cinza, não esqueleto
+const esqueletoDe = z => z.queimado || z.semCabeca || z.partido ? null : z.esqueleto || ZTIPOS[z.tipo].esqueleto;   // queimado vira cinza, não esqueleto
 const fimDoCorpo = z => z.queimado ? LANCA.cinzas : ZCFG.esqueleto;   // s até o corpo começar a sumir (cinza: 2 min, Carlos 16/12)
 // figura pra desenhar: folha, quadro, linha, espelho
 function figuraZumbi(z) {
   if (z.desintegrado || z.levado) return null;   // virou sangue no especial do Lucca (lucca.js desenha a explosão)
   if (z.fig && !(z.local > performance.now())) return figuraDoEspelho(z);   // multiplayer: desenho que veio do anfitrião (juntos.js)
   const T = ZTIPOS[z.tipo], E = ZFOL[esqueletoDe(z)];
+  if (z.semCabeca && (z.estado === 'morto' || z.decap)) { const f = figuraSemCabeca(z, T); if (f) return f; }   // combo do Carlos: sem cabeça (carlos-golpes.js)
+  if (z.partido && z.estado === 'morto') { const f = figuraPartido(z, T); if (f) return f; }   // cano serra do Rafael: partido ao meio (rafael-golpes.js)
   if (z.ossoVoa) return E && E.img ? { spr: E.spr, img: E.img, quadro: 0, linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala, sobe: z.ossoVoa.h } : null;   // voadora do Léo (leo.js): o esqueleto voando longe, num arco
   if (z.estado === 'morto' && z.t > ZCFG.esqueleto && E && E.img) {
     const some = 1 - (z.t - ZCFG.esqueleto) / ZCFG.viraEsqueleto, M = ZFOL[T.parto && z.pariu && ZFOL[T.pare] ? T.pare : z.caindo && ZFOL[T.cai] ? T.cai : T.morre], fig = { linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, escala: T.escala };   // escala: o esqueleto e o corpo sumindo do tamanho do zumbi (Menino menor, Roberto maior)

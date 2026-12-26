@@ -13,7 +13,9 @@ const PASSIVAS = {
   rafael: { forca: 75, velocidade: 74, resistencia: 68,   // barras da tela de escolha (0 a 100)
     lista: ['Braço pesado: com barra de ferro ou taco, bate mais forte e às vezes derruba o zumbi de uma vez só', 'Barra de ferro e taco duram o dobro na mão dele'],   // Carlos 18/12: só o mais importante; 21/12: sem duplo sentido
     especial: { nome: 'TORNADO', texto: 'Vira um furacão de ferro: enquanto você segura o atacar, ele roda no meio da zumbizada. Quem chegar perto sai voando longe e ainda derruba os outros pelo caminho.' },
-    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1, bracos: 1.15, corrida: 1.07, cansaco: 1.03,
+    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1,
+    combo: { socos: 3, janela: 1.3, dano: 2, recuo: 6, dura: 2.6, sobe: 1, roberto: 3, robertoDura: 1.4 },   // Carlos 26/12: 3º golpe de cano/taco = tacada (zumbis.js); roberto = só recua 3 m, de pé
+    bracos: 1.15, corrida: 1.07, cansaco: 1.03,
     // Carlos 23/12: quadros da escolha no padrão do Lucca (sem número nenhum nos textos)
     skin: 'Empresário de Ferro',
     historia: 'Antes do fim do mundo, o Rafael era um empresário de sucesso, dono da Bella Casa Shop e do Paraíso do Encanador. Quando o apocalipse começou, ele fez o que qualquer dono de loja faria: baixou as portas, trancou tudo e se escondeu lá dentro, esperando a poeira baixar. Mas a poeira não baixou. Quando finalmente criou coragem e pisou na rua, encontrou um mundo completamente diferente daquele que conhecia: vitrines quebradas, carros abandonados e mortos andando onde antes passavam clientes. Sem cliente pra atender e sem nota fiscal pra emitir, o Rafael pegou a primeira barra de ferro do estoque e se adaptou do único jeito possível: virou um verdadeiro guerreiro do fim. Hoje ele defende cada esquina do bairro como defendia as próprias lojas.',

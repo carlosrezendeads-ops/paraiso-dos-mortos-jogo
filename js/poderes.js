@@ -76,7 +76,7 @@ function jogarVirandoEsqueleto(z, cx, cy, P) {
 }
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
-  if (z.estado !== 'morto') { placar.mortes++; luccaMatou(z); if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
+  if (z.estado !== 'morto') { placar.mortes++; luccaMatou(z); carlosMatou(z); if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
   if (z.chao) { t = Math.max(t, ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre); z.chao = null; }   // derrubado (zumbis.js): já está deitado, não levanta pra cair de novo
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
@@ -142,7 +142,7 @@ function deixarPoca(x, y, avisa) { if (pocas.some(p => p.t < 2 && Math.hypot(p.x
 function atualizarPocas(dt) {
   for (let i = pocas.length - 1; i >= 0; i--) {
     const p = pocas[i]; p.t += dt; if (p.t > POCA.dura) { pocas.splice(i, 1); continue; }
-    if (!raf.morto && p.t > POCA.surge && Math.hypot(raf.x - p.x, raf.y - p.y) < POCA.raio && !leoTravado() && !luccaTravado() && !carlosTravado()) envenenar();
+    if (!raf.morto && p.t > POCA.surge && Math.hypot(raf.x - p.x, raf.y - p.y) < POCA.raio && !leoTravado() && !rafaelTravado() && !luccaTravado() && !carlosTravado()) envenenar();
     if (Math.random() < dt * POCA.bolhas) fumacas.push({ x: p.x + (Math.random() - 0.5) * 1.2, y: p.y + (Math.random() - 0.5) * 0.8, vx: 0, vy: 0, z: 0.05, r: 0.18 + Math.random() * 0.15, t: 0, sobe: 0.35, forca: 0.5 });
   }
 }
