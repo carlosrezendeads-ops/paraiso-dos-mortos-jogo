@@ -14,7 +14,7 @@
 // O anfitrião do começo voltou: ele volta a ser o anfitrião.
 // Usa rede.js (R, rede), sala.js (corDe, SALA), jogo.js, zumbis.js, poderes.js.
 'use strict';
-const JUNTOS = { envio: 0.1, envioZ: 0.16, suave: 12, caido: 30, reanimar: 5, perto: 1.6, vidaVolta: 0.2, maisZumbis: 0.6, golpeLocal: 1200, mortoLocal: 3000, cercaLocal: 1000,
+const JUNTOS = { envio: 0.1, envioZ: 0.16, suave: 12, caido: 30, reanimar: 5, perto: 1.6, vidaVolta: 0.2, maisZumbis: 1, golpeLocal: 1200, mortoLocal: 3000, cercaLocal: 1000,
   sumiu: 4000, filaCada: 6, barulho: 400, voltaDono: 1500 };   // ms sem notícia = saiu; a fila da onda vai a cada 6 envios; ms entre barulhos mandados; ms parado ao voltar (esperando saber quem manda)
 const juntos = { ativo: false, dono: false, donoAtual: null, original: null, eu: null, ordem: 0, sala: null, mult: 1, cor: SALA.cores[0], outros: {}, tP: 0, tZ: 0, nZ: 0, nP: 0, proxId: 0, proxItem: 0, porId: new Map(),
   estado: 0, caidoT: 0, reanimando: null, alvo: null, minhaExplosao: null, fim: false, tiros: 0, armaTiro: '', ultimoEst: null, fila: null, filaT: 0, barulhoT: 0, calado: 0 };   // estado: 0 vivo, 1 caído, 2 fora

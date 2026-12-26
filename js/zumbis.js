@@ -184,7 +184,7 @@ function direcaoDoMundo(wx, wy) {   // direção no mundo -> [linha da folha, es
 
 // ---------- chegada pelas passagens ----------
 const onda = { n: 1, fila: [], t: 0, tempo: 0, comecou: false };   // fila = quem ainda vai chegar [{t, tipo, b, dano}]; t = s de descanso que faltam; tempo = s desde o começo da onda
-const VEL_GERAL = 1.15 * 1.15;   // Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo, e depois mais 15% em cima disso (o ganho por onda continua por cima); o passo da animação acompanha porque conta por distância
+const VEL_GERAL = 1.15 * 1.15 * 1.15;   // Carlos 26/12: mais 15% pra todos (o chefão também; o Roberto correndo pra explodir não: poderes.js velRobertoCorrendo). Carlos 14/12: todo zumbi (andando, correndo, Roberto, chefão) 15% mais rápido, em todo o jogo, e depois mais 15% em cima disso (o ganho por onda continua por cima); o passo da animação acompanha porque conta por distância
 const ganhoDaOnda = () => { const G = ZCFG.onda.ganho; return 1 + G[Math.min(Math.max(onda.n, 1), G.length) - 1]; };
 // Carlos 18/12: em todas as ondas, todo zumbi +15% de velocidade, menos o Roberto, que fica 15% mais lento (andando e correndo). O chefão não muda (chefao.js)
 // Carlos 18/12 PISTOLA: João, Maria, grávida, Magrelo, menino e bebê caem com 3 tiros; Roberto com 5 (Léo e Rafael, 15% de headshot).
@@ -197,10 +197,14 @@ const velRobertoCorrendo = () => Math.min(ROBERTO_CORRE[Math.min(Math.max(onda.n
 const velOnda = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).vel) || 1;   // Carlos 23/12: +25% nas ondas 1-3, +10% da 4 em diante (menos na do chefão)
 const velRoberto = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).robertoVel) || 1;   // Carlos 23/12: Roberto 50% mais rápido só na onda 9
 const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda() * velOnda() * (T === ZTIPOS.gordo ? velRoberto() : 1);   // vel = outra velocidade do mesmo tipo (Roberto correndo)
-const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque
+const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque (também acelera os golpes do jogador: jogo.js)
+const ATAQUE_GERAL = 1.15;   // Carlos 26/12: zumbis (e chefão: chefao.js) atacam 15% mais rápido; o ritmo do jogador não muda
+const ritmoZumbi = () => ataqueZumbi() * ATAQUE_GERAL;
+const MAIS_ZUMBIS = 1.15;   // Carlos 26/12: 15% mais zumbis nas ondas 1 a 9 (todos os tipos, também os do chão e as grávidas da 2ª parte)
+const multZumbis = () => (typeof juntos !== 'undefined' ? juntos.mult : 1) * (onda.n < FASE.ondaFinal ? MAIS_ZUMBIS : 1);   // multiplayer: x jogadores (juntos.js)
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
-  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], mult = typeof juntos !== 'undefined' ? juntos.mult : 1, vezes = k => Array.from({ length: Math.round((D[k] || 0) * mult) }, () => TIPOS_ONDA[k]);   // multiplayer: mais zumbis (juntos.js)
+  const D = dadosDaOnda(n), K = ZCFG.onda, fila = [], mult = (typeof juntos !== 'undefined' ? juntos.mult : 1) * (n < FASE.ondaFinal ? MAIS_ZUMBIS : 1), vezes = k => Array.from({ length: Math.round((D[k] || 0) * mult) }, () => TIPOS_ONDA[k]);   // multiplayer: mais zumbis (juntos.js)
   const espalhar = l => { const r = []; for (const t of l) { r.push(t); for (let i = r.length - 1; i > 0 && r[i] === r[i - 1]; i--) { const j = r.findIndex((x, k) => k < i - 1 && x !== t && r[k + 1] !== t); if (j < 0) break; [r[i], r[j]] = [r[j], r[i]]; } } return r; };   // mesma espécie nunca colada na outra, quando dá
   const lista = espalhar(embaralhar(Object.keys(TIPOS_ONDA).flatMap(vezes)));
   const junta = Math.max(0, 1 - K.juntaPorOnda * Math.max(0, n - K.aPartir + 1));   // parte do intervalo normal entre um e outro: 0 = todos juntos
@@ -245,7 +249,7 @@ function chegarZumbis(dt) {
   onda.tempo += dt;
   reforcarChefao(dt);
   const DC = dadosDaOnda(onda.n).doChao;   // Carlos 23/12: os do chão saem 'aos' s depois do começo da onda (não esperam a 2ª parte)
-  if (DC && DC.aos && !onda.chao9 && onda.tempo >= DC.aos && typeof soltarDoChao === 'function') { onda.chao9 = true; soltarDoChao(DC, typeof juntos !== 'undefined' ? juntos.mult : 1); }
+  if (DC && DC.aos && !onda.chao9 && onda.tempo >= DC.aos && typeof soltarDoChao === 'function') { onda.chao9 = true; soltarDoChao(DC, multZumbis()); }
   const chaoFalta = DC && DC.aos && !onda.chao9;   // a onda não acaba antes deles saírem
   // zumbi da onda preso atrás de algo fora da tela chega de novo pela passagem mais perto (senão a onda nunca acabaria)
   for (let i = zumbis.length - 1; i >= 0; i--) {
@@ -264,7 +268,7 @@ function chegarZumbis(dt) {
   }
   const D9 = dadosDaOnda(onda.n);
   if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta && D9.depois && !onda.parte2) {   // 2ª parte da onda: todas juntas, uma passagem pra cada
-    onda.parte2 = true; const mult = typeof juntos !== 'undefined' ? juntos.mult : 1; let i = 0; const bs = embaralhar(BAR);
+    onda.parte2 = true; const mult = multZumbis(); let i = 0; const bs = embaralhar(BAR);
     for (const [k, q] of Object.entries(D9.depois)) for (let j = 0; j < Math.round(q * mult); j++) onda.fila.push({ t: onda.tempo + j * (D9.depoisCada || 0.15), b: bs[i++ % bs.length], tipo: TIPOS_ONDA[k] });
     if (D9.doChao && !D9.doChao.aos && typeof soltarDoChao === 'function') soltarDoChao(D9.doChao, mult);   // chao.js: começa junto com a 1ª grávida (se não tiver hora marcada)
     return;
@@ -311,7 +315,7 @@ function zumbiNaPassagem(z, dt, d) {
     [z.dir, z.espelho] = direcaoDoMundo(-b.n[0], -b.n[1]);
     if (!b.feitas && z.t < ZCFG.tempoArranca * 5 / 7) { z.estado = 'entrando'; z.t = 0; return; }   // não sobrou tábua pra ele: entra
     // Rafael colado na cerca: larga a tábua e ataca pelo vão
-    if (z.t === 0 && d < ZCFG.alcanceCerca) { if ((z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ataqueZumbi()) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; tocarSom('zataque', 0.6, z); } z.quadro = 0; return; }
+    if (z.t === 0 && d < ZCFG.alcanceCerca) { if ((z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ritmoZumbi()) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; tocarSom('zataque', 0.6, z); } z.quadro = 0; return; }
     z.pronto = 0;
     const antes = z.t / ZCFG.tempoArranca * 7; z.t += dt; const p = z.t / ZCFG.tempoArranca * 7;
     z.quadro = [0, 1, 2, 1, 2, 3, 4][Math.min(6, Math.floor(p))];
@@ -363,7 +367,7 @@ function atualizarUm(z, dt) {
     if (T.chefe) { atualizarChefe(z, dt, d); return; }
     // ataque / reação ao golpe: fica plantado até terminar
     if (z.acao) {
-      const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ataqueZumbi() / (T.ataque || 1) : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
+      const antes = z.acao.t; z.acao.t += dt; const dur = z.acao.tipo === 'bate' ? ZCFG.tempoBate / ritmoZumbi() / (T.ataque || 1) : ZCFG.tempoApanha * (z.acao.dura || 1);   // dura: o 3º soco do Léo (voa mais tempo)
       z.quadro = Math.min(4, Math.floor(z.acao.t / dur * 5));
       if (z.acao.muro) { if (antes < dur * 0.6 && z.acao.t >= dur * 0.6) (z.acao.muro.balas !== undefined ? baterNaTorre : baterNoMuro)(z.acao.muro, z); }   // batendo na barricada (barricada.js) ou na metralhadora (metralhadora.js)
       else if (z.acao.tipo === 'bate' && !z.acao.isca && antes < dur * 0.6 && z.acao.t >= dur * 0.6 && d <= (z.porta ? ZCFG.alcanceCerca : ZCFG.alcance + 0.3)) rafaelApanha(z);   // agarrou/mordeu 
@@ -394,7 +398,7 @@ function atualizarUm(z, dt) {
     if (z.encarando) {
       [z.dir, z.espelho] = direcaoDoMundo(raf.x - z.x, raf.y - z.y);
       z.balanco = (z.balanco || 0) + dt;
-      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ataqueZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
+      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ritmoZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0 }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
       return;
     }
     if (!muroNoCaminho(z) && !torreColada(z)) z.pronto = 0;
@@ -404,7 +408,7 @@ function atualizarUm(z, dt) {
     const muro = z.estado === 'cacando' && (muroNoCaminho(z) || torreColada(z));   // barricada colada e o jogador do outro lado, ou metralhadora colada: para e bate nela (barricada.js, metralhadora.js)
     if (muro) {
       [z.dir, z.espelho] = direcaoDoMundo(muro.x - z.x, muro.y - z.y);
-      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ataqueZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0, muro }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
+      if (!(z.espera > 0) && (z.pronto = (z.pronto || 0) + dt) >= ZCFG.preparo / ritmoZumbi() / (T.ataque || 1)) { z.pronto = 0; z.acao = { tipo: 'bate', t: 0, muro }; z.quadro = 0; tocarSom('zataque', 0.6, z); }
       z.quadro = 0; return;
     }
     if (z.estado === 'cacando' && z.ultimo) {

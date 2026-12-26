@@ -79,7 +79,7 @@ function vozDoChefe(z, dt, d, dx, dy) {
 }
 const ACIDO_TAM = 1.9;   // Carlos 23/12: tamanho da bola de veneno (quase o dobro)
 function golpeDoChefe(z, dt, d, dx, dy) {
-  if (z.correndo) dt *= CHEFE.furia;   // na fúria: golpes e especiais 20% mais rápidos
+  dt *= ATAQUE_GERAL; if (z.correndo) dt *= CHEFE.furia;   // Carlos 26/12: golpes 15% mais rápidos (zumbis.js); na fúria: golpes e especiais 20% mais rápidos
   const tipo = z.acao.tipo, G = CHEFE[tipo], antes = z.acao.t / G.dur; z.acao.t += dt; const p = z.acao.t / G.dur, passou = v => antes < v && p >= v;
   z.quadro = Math.min(4, Math.floor(p * 5));
   if (tipo === 'cotovelada') { if (p < 0.3) { z.frente = [dx / (d || 1), dy / (d || 1)]; [z.dir, z.espelho] = direcaoDoMundo(dx, dy); } if (passou(G.bate)) abrirArena(z.x, z.y); }
@@ -123,7 +123,7 @@ const presoPeloChefe = z => { const c = z.chefe, A = c && c.acao, I = CHEFE.invo
 function atualizarChefe(z, dt, d) {
   const b = z.porta, dx = raf.x - z.x, dy = raf.y - z.y, T = ZTIPOS[z.tipo];
   z.brilho = Math.max(0, (z.brilho || 0) - dt); z.lento = Math.max(0, (z.lento || 0) - dt);
-  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6; const fu = z.correndo ? CHEFE.furia : 1;   // fúria: os relógios dos ataques andam 20% mais rápido (ataca mais vezes)
+  z.correndo = z.dano >= 1 - CHEFE.raiva - 1e-6; const fu = (z.correndo ? CHEFE.furia : 1) * ATAQUE_GERAL;   // Carlos 26/12: +15% (zumbis.js); fúria: os relógios dos ataques andam 20% mais rápido (ataca mais vezes)
   if (!b && !arena.feita) z.fuga = (z.fuga || 0) + dt;   // Carlos 23/12: tempo sem a arena abrir; passou de ARENA.fuga, ele corre atrás
   if (!b) { z.relogio = (z.relogio || 0) + dt * fu; z.invoca = (z.invoca ?? CHEFE.invocando.cada - CHEFE.invocando.primeira) + dt * fu; }   // conta desde que entrou
   if (z.acao) return golpeDoChefe(z, dt, d, dx, dy);
