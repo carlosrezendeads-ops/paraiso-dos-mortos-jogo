@@ -61,6 +61,7 @@ ARMAS.laser = { tiro: true, laser: true, infinito: true, chance: 0.1, vezes: 3, 
 ARMAS.chute = { danoChefe: 15, tempo: 0.7, alcance: 1.3, perto: 0, som: 'chute', golpesComo: 'soco', folha: 'chutando' };
 for (const n in ARMAS) ARMAS[n].nome = n;
 for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino']) ZTIPOS[t].queima = `zumbi-${t}-queimando`;   // morte queimada (lancachamas.js)
+for (const t of ['lento', 'mulher', 'gordo', 'magro', 'gravida', 'bebe', 'menino', 'esqueleto', 'arrasta']) ZTIPOS[t].eletro = `zumbi-${t}-eletrocutado`;   // levando o choque do combo do Lucca (lucca.js)
 const armaNaMao = () => ARMAS[raf.naMao] || (typeof laserLigado === 'function' && laserLigado() ? ARMAS.laser : ARMAS.soco);   // Lucca com a chavinha ligada: mão vazia = laser (lucca.js)
 const ZCFG = {
   raio: 0.32,           // m, colisão
@@ -149,7 +150,7 @@ const tipoPronto = t => ZACOES.every(a => !ZTIPOS[t][a] || ZFOL[ZTIPOS[t][a]] &&
 const folhaPronta = ([, , tipo, , , emPe]) => { const n = emPe ? ZTIPOS[tipo].emPe : ZTIPOS[tipo].levanta; return tipoPronto(tipo) && !!(n && ZFOL[n] && ZFOL[n].img); };   // sem o desenho de dormir (em pé ou deitado), não entra: ficaria invisível
 async function carregarZumbisDepois() {
   carregarCabeca(); carregarAcido(); carregarRosto(); carregarChao();
-  const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima, T.grito]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
+  const faltam = ZUMBIS_MAPA.filter(m => !m.morto), nomes = new Set(Object.values(ZTIPOS).flatMap(T => [...ZACOES.map(a => T[a]), T.emPe, T.queima, T.eletro, T.grito]).filter(n => n && !ZFOL[n]));   // queima: morte queimada (lancachamas.js), não segura o zumbi de aparecer
   await Promise.all([...nomes].map(async n => {
     try { const [spr, img] = await Promise.all([fetch(`assets/zumbis/${n}.json`).then(r => r.json()), carregar(`assets/zumbis/${n}.${EXT_DESENHO}`)]); ZFOL[n] = { spr, img }; } catch (e) {}
   }));
@@ -348,6 +349,7 @@ function atualizarUm(z, dt) {
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
     if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto)
+    if (z.choque) return;   // combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
     if (usandoPoder(z)) { atualizarPoder(z, dt); return; }
     if (z.estado === 'saindo') return saindoDoChao(z, dt);   // do chão (chao.js)
     if (z.estado === 'acordando') {
@@ -418,7 +420,7 @@ function atualizarUm(z, dt) {
     z.dist += andou; z.quadro = andou > 0 ? 1 + Math.floor(z.dist / T.passo) % 4 : 0;
 }
 
-const apanhavel = z => !z.esperaFolha && z.estado !== 'dormindo' && z.estado !== 'morto' && z.estado !== 'saindo' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
+const apanhavel = z => !z.esperaFolha && !z.choque && z.estado !== 'dormindo' && z.estado !== 'morto' && z.estado !== 'saindo' && (!usandoPoder(z) || z.estado === 'furioso' && z.incha == null);   // Roberto correndo (estoura) ou surtado (poderes.js: golpeNoSurto)
 // zumbi acordado mais perto do Rafael (até r metros) — o soco mira nele
 function zumbiMaisPerto(r) {
   let alvo = null, melhor = r;
@@ -580,11 +582,17 @@ function figuraZumbi(z) {
   if (z.estado === 'saindo') { const S = ZFOL[T[z.sai]]; return S && S.img ? { spr: S.spr, img: S.img, quadro: z.quadro, escala: (T.escala || 1) * (S.spr.escala || 1), linha: 0, espelhar: false, x: z.x, y: z.y } : null; }   // saindo do buraco (chao.js)
   const parado = !z.acao && z.encarando && ZFOL[T.parado] && ZFOL[T.parado].img;
   if (z.estado === 'morto' && T.parto && z.quadroParto !== undefined) { const P = ZFOL[T.pare]; return { spr: P.spr, img: P.img, quadro: z.pariu ? 4 : z.quadroParto, escala: (T.escala || 1) * (P.spr.escala || 1), linha: z.dir, espelhar: z.espelho, x: z.x, y: z.y, ...resto }; }   // grávida: barriga rasgando
-  const nome = z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.chao && !z.acao ? folhaDoChao(T) || T.anda : z.acao ? (z.acao.noAr ? (z.acao.derruba ? folhaDoChao(T) : T.morre) : z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
+  const ch = z.choque && z.estado !== 'morto' ? z.choque : null;   // combo de choque do Lucca: pose de apanhando, tremendo e piscando
+  if (ch && ZFOL[T.eletro] && ZFOL[T.eletro].img) {   // folha do eletrocutado: tremendo (1-4), raio-X piscando (5-6), depois de 1,2 s chamuscado com fumaça (7-8)
+    const E2 = ZFOL[T.eletro], k = Math.floor(ch.t * 12) % 4, raioX = ch.t * 1000 % 520 < 80;
+    const q = raioX ? (k < 2 ? 4 : 5) : ch.t > 1.2 && k % 2 === 0 ? (k === 0 ? 6 : 7) : k;
+    return { spr: E2.spr, img: E2.img, quadro: q, escala: (T.escala || 1) * (E2.spr.escala || 1), linha: 0, espelhar: z.espelho, x: z.x + (Math.random() - 0.5) * 0.05, y: z.y, pisca: raioX ? 0 : 0.15 + 0.15 * Math.sin(ch.t * 40) ** 2 };
+  }
+  const nome = ch ? T.apanha : z.estado === 'morto' || z.estado === 'jogando' ? (z.caindo && ZFOL[T.cai] && ZFOL[T.cai].img ? T.cai : T.morre) : z.estado === 'furioso' ? (z.incha === null ? T.corre : T.incha) : z.chao && !z.acao ? folhaDoChao(T) || T.anda : z.acao ? (z.acao.noAr ? (z.acao.derruba ? folhaDoChao(T) : T.morre) : z.acao.tiro && ZFOL[T.baleado] && ZFOL[T.baleado].img ? T.baleado : T[z.acao.tipo]) : z.estado === 'arrancando' && ZFOL[T.arranca] ? T.arranca : parado ? T.parado : z.estado === 'dormindo' || z.estado === 'acordando' ? (z.emPe ? T.emPe : T.levanta) : z.correndo ? T.corre : T.anda, F = ZFOL[nome];
   if (!F || !F.img) return null;
-  const q = parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
-  return { spr: F.spr, img: F.img, quadro: q, pisca: z.pisca, sobe: z.alto || 0, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)
-    golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x, y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
+  const q = ch ? 1 + Math.floor(ch.t * 16) % 2 : parado ? [0, 1, 2, 3, 4, 3, 2, 1][Math.floor(z.balanco * 5) % 8] : z.estado === 'dormindo' ? (z.emPe ? Math.floor((relogioEfe + Math.abs(z.x)) / ZCFG.balancoSono) % 2 : 0) : z.quadro;   // parado: balança devagar, vai e volta
+  return { spr: F.spr, img: F.img, quadro: q, pisca: ch ? 0.35 + 0.35 * Math.sin(ch.t * 40) ** 2 : z.pisca, sobe: z.alto || 0, escala: (T.escala || 1) * (F.spr.escala || 1),   // spr.escala: folha recortada em outro tamanho (Roberto caindo)
+    golpe: z.brilho > 0 && z.estado !== 'morto' ? { forca: z.brilho / CHEFE.brilho, lado: z.ladoBrilho } : null, linha: F.spr.linhas === 1 ? 0 : F.spr.linhas === 2 ? +(z.dir > 2) : z.dir, espelhar: z.espelho, x: z.x + (ch ? (Math.random() - 0.5) * 0.07 : 0), y: z.y, segura: z.tabua && nome === T.arranca && F.spr.tabua && q === 3 ? z : null,   // folha de 2 linhas: baixo-direita e cima-direita
     ...resto, ...(z.nasceu < 1.5 ? { alfa: z.nasceu / 1.5 } : {}) };   // surge aos poucos lá fora
 }
 

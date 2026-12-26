@@ -76,7 +76,7 @@ function jogarVirandoEsqueleto(z, cx, cy, P) {
 }
 function morrerZumbi(z, t = 0) {
   if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
-  if (z.estado !== 'morto') { placar.mortes++; if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
+  if (z.estado !== 'morto') { placar.mortes++; luccaMatou(z); if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
   if (z.chao) { t = Math.max(t, ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre); z.chao = null; }   // derrubado (zumbis.js): já está deitado, não levanta pra cair de novo
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }
 
