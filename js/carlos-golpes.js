@@ -1,5 +1,5 @@
 // Paraíso dos Mortos — COMBO e SEMTEX do Carlos (Carlos 25/12). A finalização do especial dele fica em carlos.js.
-// COMBO "MIRA FINA": 3 mortes rápidas (cada uma até MIRA3.janela s da anterior) = ele saca a pistola e atira bem rápido em até 3 zumbis
+// COMBO "MIRA FINA": o golpe depois de 2 mortes em até 10 s (passivas.js COMBO) = ele saca a pistola e atira bem rápido em até 3 zumbis
 // mais perto (até MIRA3.alcance m, sem parede no meio), MIRA3.tiros tiros em cada um; no último a CABEÇA EXPLODE. O zumbi fica MIRA3.emPe s
 // em pé sem cabeça (folha zumbi-TIPO-decapitado, jorrando sangue) e cai sem cabeça. Ninguém perto na 3ª morte: cancela e recomeça a conta.
 // Não conta no especial nem na finalização; o chefão não entra (o Roberto também perde a cabeça e morre).
@@ -9,32 +9,23 @@
 // Usa raf, zumbis, ZTIPOS, ZFOL, ARMAS, telaDe, ctx, C, tocarSom (jogo.js, zumbis.js, armas.js, granada.js, poderes.js).
 'use strict';
 
-const MIRA3 = { mortes: 3, janela: 3, alcance: 10, quantos: 3, tiros: 3, entre: 0.09, troca: 0.14, emPe: 2, cai: 0.8, espera: 0.8 };   // entre: s entre os tiros; troca: s mudando de zumbi; cai: s caindo depois dos 2 s
-const carlosCombo = { n: 0, ultima: -99, relogio: 0, pronto: null, ativo: null, cabecas: [] };
+const MIRA3 = { alcance: 10, quantos: 3, tiros: 3, entre: 0.09, troca: 0.14, emPe: 2, cai: 0.8 };   // entre: s entre os tiros; troca: s mudando de zumbi; cai: s caindo depois dos 2 s
+const carlosCombo = { ativo: null, cabecas: [] };
 const ARMA_MIRA3 = { ...ARMAS.pistola, nome: 'mira fina', tempo: MIRA3.entre * 1.5, pose: 'atirando' };
 const alturaCabeca = z => (ZTIPOS[z.tipo].escala || 1) * (z.tipo === 'bebe' ? 0.32 : z.tipo === 'arrasta' ? 0.55 : 1.6);
-function carlosMatou(z) {   // poderes.js morrerZumbi: toda morte enquanto joga de Carlos
-  const C3 = carlosCombo;
-  if (personagem !== 'carlos' || z.decap || z.doCombo || C3.ativo || C3.pronto !== null || esp.ativo || carlosFim.ativo) return;
-  if (C3.relogio - C3.ultima > MIRA3.janela) C3.n = 0;
-  C3.ultima = C3.relogio;
-  if (++C3.n >= MIRA3.mortes) { C3.n = 0; C3.pronto = C3.relogio; }
+function comecarMiraFina() {   // passivas.js golpeDeCombo: o golpe depois das 2 mortes
+  const alvos = alvosDaMira(); if (!alvos.length) return false;
+  carlosCombo.ativo = { alvos, i: 0, k: 0, prox: 0 }; popups.push({ x: raf.x, y: raf.y, txt: 'MIRA FINA!', t: -0.4, cor: '#ffd25a' });
+  return true;
 }
 function alvosDaMira() {   // até 3 zumbis mais perto, sem parede no meio (o chefão não)
   return zumbis.filter(z => apanhavel(z) && !ehChefe(z) && !usandoPoder(z) && Math.hypot(z.x - raf.x, z.y - raf.y) < MIRA3.alcance && linhaLivre(raf.x, raf.y, z.x, z.y))
     .sort((a, b) => Math.hypot(a.x - raf.x, a.y - raf.y) - Math.hypot(b.x - raf.x, b.y - raf.y)).slice(0, MIRA3.quantos);
 }
 function atualizarCarlosGolpes(dt) {
-  const C3 = carlosCombo; C3.relogio += dt;
+  const C3 = carlosCombo;
   for (let i = C3.cabecas.length - 1; i >= 0; i--) if ((C3.cabecas[i].t += dt) > 0.9) C3.cabecas.splice(i, 1);
   for (const z of zumbis) if (z.decap && z.estado !== 'morto' && (z.decap.t += dt) >= MIRA3.emPe && z.decap.cabeca) cairSemCabeca(z);
-  if (C3.pronto !== null) {
-    if (personagem !== 'carlos' || raf.morto || carlosFim.ativo || raf.tonto > 0 || C3.relogio - C3.pronto > MIRA3.espera) C3.pronto = null;
-    else if (!raf.soco && !raf.chute) {
-      C3.pronto = null; const alvos = alvosDaMira();   // ninguém perto: cancela (a conta já recomeçou)
-      if (alvos.length) { C3.ativo = { alvos, i: 0, k: 0, prox: 0 }; popups.push({ x: raf.x, y: raf.y, txt: 'MIRA FINA!', t: -0.4, cor: '#ffd25a' }); }
-    }
-  }
   const A = C3.ativo;
   if (A && (A.prox -= dt) <= 0) {
     let z = A.alvos[A.i];
@@ -144,6 +135,6 @@ function desenharSemtex() {   // por cima das figuras (jogo.js)
   ctx.lineWidth = 1;
 }
 function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucca)
-  Object.assign(carlosCombo, { n: 0, pronto: null, ativo: null }); carlosCombo.cabecas.length = 0; semtex.bombas.length = 0;
+  carlosCombo.ativo = null; carlosCombo.cabecas.length = 0; semtex.bombas.length = 0;
   if (personagem === 'carlos') pedirSemtex();
 }

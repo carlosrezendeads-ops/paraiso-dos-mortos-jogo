@@ -76,3 +76,26 @@ function presenteNaCaixa(b) {
   const it = PRESENTE[personagem]; if (!it || b.sorteio || quantasTem(it) >= 2 || b.itens.includes(it)) return;
   b.itens.push(it); avisarMundo({ t: 'bp', id: b.id, it });
 }
+
+// COMBO DE MORTES (Carlos 26/12): Carlos, Lucca e Rafael matam 2 zumbis em até COMBO.em s (da 1ª à 2ª) e o PRÓXIMO golpe é o combo
+// (Carlos: MIRA FINA, carlos-golpes.js; Lucca: soco de CHOQUE, lucca.js; Rafael: CANO SERRA, rafael-golpes.js). Fica guardado até ele usar;
+// sem zumbi pro combo na hora do golpe, sai o golpe normal e o combo continua guardado. Mortes do próprio combo, do especial e da finalização não contam.
+const COMBO = { mortes: 2, em: 10, quem: ['carlos', 'lucca', 'rafael'], cor: { carlos: '#ffd25a', lucca: '#5fd4ff', rafael: '#ff9a3c' } };
+const comboMortes = { relogio: 0, mortes: [], pronto: false };
+function zerarComboMortes() { comboMortes.mortes.length = 0; comboMortes.pronto = false; }
+function atualizarComboMortes(dt) { comboMortes.relogio += dt; }
+function contarMorteCombo(z) {   // poderes.js morrerZumbi: toda morte
+  const C = comboMortes;
+  if (!COMBO.quem.includes(personagem) || C.pronto || z.doCombo || z.doChoque || z.decap || z.partido || z.daSerra) return;
+  if (esp.ativo || carlosFim.ativo || lucca.fim || rafaelFim.ativo || carlosCombo.ativo || choque.ativo || serra.voo || raf.soco && (raf.soco.arma === ARMA_CHOQUE || raf.soco.arma === ARMA_SERRA)) return;
+  C.mortes = C.mortes.filter(t => C.relogio - t <= COMBO.em); C.mortes.push(C.relogio);
+  if (C.mortes.length < COMBO.mortes) return;
+  C.mortes.length = 0; C.pronto = true;
+  popups.push({ x: raf.x, y: raf.y, txt: 'COMBO PRONTO!', t: -0.4, cor: COMBO.cor[personagem] }); tocarSom('pegar', 0.6, null, 1.3);
+}
+function golpeDeCombo() {   // jogo.js atacar: o golpe que vem depois das 2 mortes
+  if (!comboMortes.pronto) return false;
+  const ok = personagem === 'carlos' ? comecarMiraFina() : personagem === 'lucca' ? comecarChoque() : personagem === 'rafael' ? comecarSerraDoCombo() : false;
+  if (ok) comboMortes.pronto = false;
+  return ok;
+}

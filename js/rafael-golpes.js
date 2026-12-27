@@ -23,6 +23,11 @@ function comecarSerra() {   // leo.js atualizarVoadora: soltou o botão carregad
   if (alvo) virarPro(alvo);
   raf.soco = { t: 0, arma: ARMA_SERRA, alvo: null, serraAlvo: alvo }; raf.guarda = 0; carregarPocaSangue();
 }
+function comecarSerraDoCombo() {   // passivas.js golpeDeCombo: o golpe depois das 2 mortes (precisa do cano/taco na mão e de um zumbi até SERRA.mira m)
+  if (personagem !== 'rafael' || raf.naMao !== 'cano' && raf.naMao !== 'taco' || serra.voo) return false;
+  if (!zumbis.some(z => apanhavel(z) && Math.hypot(z.x - raf.x, z.y - raf.y) < SERRA.mira && linhaLivre(raf.x, raf.y, z.x, z.y))) return false;
+  comecarSerra(); return true;
+}
 function soltarSerra() {   // jogo.js: o braço solta a arma
   const S = raf.soco; if (!S || serra.voo) return;
   const [fx, fy] = frenteDoRafael(), z = S.serraAlvo && S.serraAlvo.estado !== 'morto' ? S.serraAlvo : null;
@@ -56,6 +61,7 @@ function serrarZumbi(z) {
   tocarSom('soco', 1, z, 0.7); tocarSom('zmorte', 0.8, z); tremor = Math.max(tremor, 0.3);
   if (ZTIPOS[z.tipo].chefe) { z.dano = Math.min(0.999, z.dano + SERRA.chefao); z.brilho = CHEFE.brilho; return; }
   const nx = serra.voo.fx, ny = serra.voo.fy;
+  z.daSerra = true;
   if (z.tipo === 'menino') { voarComoFuriaDoLeo(z, nx, ny); return; }   // Carlos 26/12: o menino não parte, voa longe igual o soco do especial do Léo
   for (let i = 0; i < 4; i++) sangrar(z.x, z.y, nx * (0.5 + Math.random()), ny * (0.5 + Math.random()) + (Math.random() - 0.5), true);   // muito sangue
   z.choque = null; z.decap = null; z.acao = null; z.chao = null; z.partido = true;
