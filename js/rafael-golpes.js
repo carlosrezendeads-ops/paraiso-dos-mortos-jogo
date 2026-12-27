@@ -56,10 +56,19 @@ function serrarZumbi(z) {
   tocarSom('soco', 1, z, 0.7); tocarSom('zmorte', 0.8, z); tremor = Math.max(tremor, 0.3);
   if (ZTIPOS[z.tipo].chefe) { z.dano = Math.min(0.999, z.dano + SERRA.chefao); z.brilho = CHEFE.brilho; return; }
   const nx = serra.voo.fx, ny = serra.voo.fy;
+  if (z.tipo === 'menino') { voarComoFuriaDoLeo(z, nx, ny); return; }   // Carlos 26/12: o menino não parte, voa longe igual o soco do especial do Léo
   for (let i = 0; i < 4; i++) sangrar(z.x, z.y, nx * (0.5 + Math.random()), ny * (0.5 + Math.random()) + (Math.random() - 0.5), true);   // muito sangue
   z.choque = null; z.decap = null; z.acao = null; z.chao = null; z.partido = true;
   creditarMorte(z); z.dano = 1; morrerZumbi(z);
   setTimeout(() => { if (zumbis.includes(z)) pocaDeSangue(z.x, z.y, 0.85); }, 450);   // as metades caíram: a poça
+}
+// o mesmo voo do menino no soco da FÚRIA do Léo (zumbis.js golpearUm): distância do 3º soco x longe da fúria, mais rápido
+function voarComoFuriaDoLeo(z, nx, ny) {
+  const CB = PASSIVAS.leo.combo, L = ESP_CFG.leo, r = L.rapido.menino * L.menino.rapido;
+  sangrar(z.x, z.y, nx, ny, true);
+  z.choque = null; z.decap = null; z.chao = null; creditarMorte(z);
+  z.dano = 0.999; z.quadro = 0;
+  z.acao = { tipo: 'apanha', empurra: CB.recuo / ZCFG.empurrao * L.longe.menino * L.menino.longe, dura: CB.dura / r, rapido: r, sobe: CB.sobe, morteDepois: true, t: 0, nx: -nx, ny: -ny };   // n aponta pra quem bateu (igual golpearUm)
 }
 // zumbis.js figuraZumbi: o zumbi partido ao meio (8 quadros: corta, abre, caem, poça), depois some aos poucos
 function figuraPartido(z, T) {
