@@ -494,7 +494,7 @@ function golpearUm(fx, fy, mirado, arma) {
   soltarTabua(alvo, 0);
   // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
   // combo do Rafael (Carlos 26/12): 3º golpe seguido de cano ou taco no mesmo zumbi = tacada de beisebol, voa 6 m (o Roberto só recua 3 m, sem cair)
-  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && passiva().combo || personagem === 'rafael' && (arma.nome === 'cano' || arma.nome === 'taco') && !golpeDoEspecial(arma) && PASSIVAS.rafael.combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo
+  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && personagem !== 'rafael' && passiva().combo || personagem === 'rafael' && (arma.nome === 'cano' || arma.nome === 'taco') && !golpeDoEspecial(arma) && PASSIVAS.rafael.combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo // Carlos 27/12: o Rafael não tem combo de soco, só de cano/taco
   if (CB && furia()) combo = true;
   else if (CB) {
     const c = raf.combo || (raf.combo = { n: 0, t: -99, alvo: null }), agora = performance.now() / 1000;

@@ -11,9 +11,9 @@ const PASSIVAS = {
   // velocidade = corrida, 0,75% a cada ponto acima de 65 (a mesma conta que já dava o Carlos 85 = +15% e o Léo 45 = -15%);
   // resistência = cansa menos correndo, na proporção da barra antiga 70 (68 -> 70/68 = cansa mais; 80 -> 70/80)
   rafael: { forca: 75, velocidade: 74, resistencia: 68,   // barras da tela de escolha (0 a 100)
-    lista: ['Braço pesado: com barra de ferro ou taco, bate mais forte e às vezes derruba o zumbi de uma vez só', 'Barra de ferro e taco duram o dobro na mão dele'],   // Carlos 18/12: só o mais importante; 21/12: sem duplo sentido
+    lista: ['Braço pesado: com barra de ferro ou taco, bate mais forte; com a barra, às vezes derruba o zumbi de uma vez só', 'Barra de ferro e taco duram o dobro na mão dele'],   // Carlos 18/12: só o mais importante; 21/12: sem duplo sentido
     especial: { nome: 'TORNADO', texto: 'Vira um furacão de ferro: enquanto você segura o atacar, ele roda no meio da zumbizada. Quem chegar perto sai voando longe e ainda derruba os outros pelo caminho.' },
-    golpe: { cano: { chance: 0.30 }, taco: { chance: 0.25 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1,
+    golpe: { cano: { chance: 0.30 }, taco: { chance: 0 }, pistola: { chance: 0.15, mata: true } }, usos: { cano: 2, taco: 2 }, lote: 1.1,   // Carlos 27/12: crítico só com o cano (taco não; soco já não tinha)
     combo: { socos: 3, janela: 1.3, dano: 2, recuo: 6, dura: 2.6, sobe: 1, roberto: 3, robertoDura: 1.4 },   // Carlos 26/12: 3º golpe de cano/taco = tacada (zumbis.js); roberto = só recua 3 m, de pé
     bracos: 1.15, corrida: 1.07, cansaco: 1.03,
     // Carlos 23/12: quadros da escolha no padrão do Lucca (sem número nenhum nos textos)
