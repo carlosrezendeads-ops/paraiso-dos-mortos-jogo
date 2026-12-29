@@ -146,7 +146,7 @@ function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucc
 // Cada um explode MISSIL.raio m (granada.js explodirGranada: quem está dentro vira esqueleto; o chefão leva dano) e deixa fumaça que some aos poucos.
 // Os zumbis da área param de medo enquanto chove (zumbis.js atualizarUm: naChuva); a parede não protege (vem do céu).
 // O Carlos fica parado, sem levar dano, e gargalha de braços abertos (folha carlos-especial2) até MISSIL.ri s depois da última explosão. Os mortos aqui não enchem o especial.
-const MISSIL = { n: 48, porVez: 6, rajada: 0.3, entre: 0.07, area: 30, raio: 8, aneis: [[1, 0, 0], [6, 7, 0], [13, 15, 0.2], [28, 25, 0.1]],   // [quantos, raio do anel m, giro]. Carlos 29/12: o DOBRO (era 24, 3 anéis), mais juntos (sem buraco), caindo bem mais rápido (era 0,2 s)
+const MISSIL = { n: 96, porVez: 6, rajada: 0.15, entre: 0.035, area: 30, raio: 8, aneis: [[1, 0, 0], [8, 6, 0], [17, 12, 0.2], [29, 19, 0.1], [41, 27, 0.3]],   // [quantos, raio do anel m, giro]. Carlos 29/12: 24 → 48 → 96 (5 anéis, ~4 m entre um e outro); rajada e queda 2x mais rápidas pra durar o mesmo
                  dispara: 0.8, cai: 0.3, aviso: 0.45, espera: 1, ri: 4.8, sobe: 34,   // Carlos 29/12: 1 s depois do último disparo já explode o 1º; queda e explosões mais rápidas; ri 4,8: o especial 2 inteiro dá 12 s
                  altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
 const fimDaRajada = () => MISSIL.dispara + (MISSIL.n / MISSIL.porVez - 1) * MISSIL.rajada;
@@ -192,7 +192,7 @@ function atualizarMisseis(dt) {
 }
 function explodirMissil(m) {
   explodirGranada({ x: m.x, y: m.y, semtex: true, ceu: true, marca: MISSIL.marca }, MISSIL.raio);
-  for (let k = 0; k < 6; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * MISSIL.raio * 0.3;   // a fumaça nasce no meio do fogo e sobe abrindo (6 por míssil: com 48 dá a mesma fumaça dos 24 x 11 de antes)
+  for (let k = 0; k < 3; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * MISSIL.raio * 0.3;   // a fumaça nasce no meio do fogo e sobe abrindo (3 por míssil: com 96 dá a mesma fumaça de antes)
     misseis.fumacas.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, z: 0.8 + Math.random() * 2, vz: 0.7 + Math.random() * 0.9, vx: Math.cos(a) * 0.25 + 0.15, vy: Math.sin(a) * 0.25,
       r: 0.5 + Math.random() * 0.7, t: -0.35 - Math.random() * 0.5, dura: MISSIL.fumaca * (0.7 + Math.random() * 0.5), cor: 175 + Math.floor(Math.random() * 45) }); }
 }
