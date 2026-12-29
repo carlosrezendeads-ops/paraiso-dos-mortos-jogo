@@ -8,7 +8,8 @@
 'use strict';
 
 const GEISER = {
-  n: 22, raio: 30, dura: 8, entre: 0.06, alterna: 0.8,   // gêiseres (Carlos 28/12: 22, era 12); m; s jorrando; s entre um nascer e o próximo
+  n: 22, raio: 30, dura: 12,   // dura: Carlos 29/12, 12 s (era 8)
+  entre: 0.06, alterna: 0.8,   // gêiseres (Carlos 28/12: 22, era 12); m; s jorrando; s entre um nascer e o próximo
   ciclo: { sobe: 0.3, alto: 1.1, baixa: 0.45, baixo: 0.55 },   // Carlos 28/12: a água SOBE E DESCE, alternando (metade no alto enquanto a outra está baixa); só pega no alto
   largura: 2, alto: 18, grosso: 5.5,       // m de raio que pega; m de altura da coluna (Carlos 28/12: muito mais altos, era 9); grosso = a largura do desenho como se a coluna tivesse esse tanto de altura (estica só pra cima)
   aviso: 0.45, baixa: 0.9, poca: 4,   // s borbulhando antes de estourar; s baixando no fim; s da poça

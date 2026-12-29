@@ -8,7 +8,8 @@
 'use strict';
 
 const RAIO = {
-  dura: 8, propulsor: 3, grosso: 4 * 1.6, alcance: 80, largura: 0.72,   // Carlos 28/12: o feixe 60% mais largo (era 4x o laser normal; largura 0,45)
+  dura: 12, propulsor: 3,   // dura: Carlos 29/12, 12 s (era 8)
+  grosso: 4 * 1.6, alcance: 80, largura: 0.72,   // Carlos 28/12: o feixe 60% mais largo (era 4x o laser normal; largura 0,45)
   toque: 0.35, gira: 9,   // s; x o propulsor; x a grossura do laser; m (sem limite: até a parede); m pra cada lado do feixe que estoura; s de feixe num toque; rad/s girando até o próximo
   chefe: 7,   // x o dano de um tirinho normal, a cada tirinho normal (ARMAS.laser.tempo)
   drone: { cada: 0.3, alcance: 12, segue: 2.2 },   // s entre os raios do drone; m; x a rapidez do drone seguindo

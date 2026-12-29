@@ -9,10 +9,11 @@
 'use strict';
 
 const GIGANTE = {
-  dura: 8, tamanho: 2.25,   // s de gigante (Carlos 28/12: 8, igual o especial 1); x o tamanho do Léo: Carlos 28/12, do tamanho do chefão (era 3x; chefão = 300/272 x 2,145 = 2,37 Rafaéis; Léo 1,06)
+  dura: 12, tamanho: 2.25,   // s de gigante (Carlos 29/12: 12; era 8); x o tamanho do Léo: Carlos 28/12, do tamanho do chefão (era 3x; chefão = 300/272 x 2,145 = 2,37 Rafaéis; Léo 1,06)
   injecao: [[0, 0.35], [1, 0.4], [2, 0.45]],   // [quadro, s] da folha leo-especial2: tira a seringa, aplica, empurra
   transforma: 0.21,   // s de cada uma das 10 poses da transformação (folha leo-especial2-transforma, Carlos 28/12): cresce um pouco a cada pose
   encolhe: 1.6,        // s voltando ao normal (Carlos 28/12): as poses da transformação ao contrário, desinchando, soltando vapor
+  vel: 1.25,          // x a velocidade da fúria andando/correndo (Carlos 29/12: um pouco mais rápido)
   passo: 0.7,          // m andados por quadro da caminhada (passo pesado)
   pisada: 0.3,         // tremor de cada pisada
   ritmo: () => ataqueZumbi() * ESP_CFG.leo.ritmo,   // golpes mais rápidos que os normais (Carlos 28/12), como na fúria

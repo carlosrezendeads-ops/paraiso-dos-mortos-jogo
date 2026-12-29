@@ -147,7 +147,8 @@ function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucc
 // Os zumbis da área param de medo enquanto chove (zumbis.js atualizarUm: naChuva); a parede não protege (vem do céu).
 // O Carlos fica parado, sem levar dano, e gargalha de braços abertos (folha carlos-especial2) até MISSIL.ri s depois da última explosão. Os mortos aqui não enchem o especial.
 const MISSIL = { n: 24, porVez: 6, rajada: 0.3, entre: 0.2, area: 30, raio: 8, aneis: [[1, 0, 0], [8, 13.5, 0], [15, 25, 0.2]],   // [quantos, raio do anel m, giro]
-                 dispara: 0.8, cai: 0.5, aviso: 0.7, espera: 0.7, ri: 4, sobe: 34, altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
+                 dispara: 0.8, cai: 0.5, aviso: 0.7, espera: 0.7, ri: 4.4, sobe: 34,   // ri 4,4: o especial 2 inteiro dá 12 s (Carlos 29/12)
+                 altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
 const fimDaRajada = () => MISSIL.dispara + (MISSIL.n / MISSIL.porVez - 1) * MISSIL.rajada;
 const primeiroCai = () => fimDaRajada() + MISSIL.espera + 0.6;
 const fimDosMisseis = () => primeiroCai() + (MISSIL.n - 1) * MISSIL.entre + MISSIL.ri;
