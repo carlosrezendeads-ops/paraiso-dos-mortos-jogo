@@ -511,12 +511,12 @@ function lerEntrada() {
 }
 
 // ---------- câmera e tamanho ----------
-let W = 0, H = 0, dpr = 1, zoom = 1; const cam = { x: 0, y: 0 };
+let W = 0, H = 0, dpr = 1, zoom = 1, zoomBase = 1, afasta = 1; const cam = { x: 0, y: 0 };   // afasta: <1 = câmera mais longe (chuva de mísseis)
 function redimensionar() {
   dpr = Math.min(devicePixelRatio || 1, 2);
   W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
   tela.width = W; tela.height = H;
-  zoom = Math.max(W, H) / (CFG.metrosNaTela * C.px_por_metro);
+  zoomBase = Math.max(W, H) / (CFG.metrosNaTela * C.px_por_metro); zoom = zoomBase * afasta;
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 }
 
@@ -677,6 +677,7 @@ function quadro(t) {
   const cv = chefeNaCotovelada(), foco = cv ? { x: (raf.x + cv.x) / 2, y: (raf.y + cv.y) / 2 } : focoDaCamera(), [qx, qy] = foco ? telaDe(foco.x, foco.y) : [px, py], alvoX = qx, alvoY = qy - 25;   // cotovelada do chefão (arena.js): mostra os dois   // fora (multiplayer): mostra um amigo
   const k = 1 - Math.exp(-dt * 8); cam.x += (alvoX - cam.x) * k; cam.y += (alvoY - cam.y) * k;
   if (!quadro.iniciado) { cam.x = alvoX; cam.y = alvoY; quadro.iniciado = true; }
+  afasta += ((misseisAtivo() ? MISSIL.camera : 1) - afasta) * (1 - Math.exp(-dt * 3)); zoom = zoomBase * afasta;   // Carlos 29/12: na chuva de mísseis a câmera afasta um pouco (suave)
   const mw = W / zoom / 2, mh = H / zoom / 2;
   cam.x = Math.max(mw, Math.min(C.tamanho[0] - mw, cam.x)); cam.y = Math.max(mh, Math.min(C.tamanho[1] - mh, cam.y));
 
