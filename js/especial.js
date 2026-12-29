@@ -41,7 +41,7 @@ const furia = () => esp.ativo && esp.ativo.quem === 'leo' || gigante();   // Car
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano', 'finalizacao', 'especial2', 'especial2-geiser'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada', 'especial2'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike', 'especial2', 'especial2-transforma', 'especial2-golpes', 'especial2-socos', 'especial2-palma', 'especial2-costas', 'especial2-transforma-costas', 'especial2-golpes-costas', 'especial2-socos-costas', 'especial2-palma-costas'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano', 'finalizacao', 'especial2', 'especial2-geiser'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada', 'especial2'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike', ...FOLHAS_GIGANTE] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
     FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) { FOL[fe] = f; if (f.img.decode) f.img.decode().catch(() => {}); } else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }

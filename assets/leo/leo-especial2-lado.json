@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-gigante-gigante-lado.png",
+ "altura_parado": 272,
+ "quadro": [
+  200,
+  312
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  102.59925750711609,
+  304.1053491711034
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "seringa",
+  "aplica",
+  "empurra",
+  "veias",
+  "rugido",
+  "anda1",
+  "anda2",
+  "anda3",
+  "anda4",
+  "parado"
+ ]
+}

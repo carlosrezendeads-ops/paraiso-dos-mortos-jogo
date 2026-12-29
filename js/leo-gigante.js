@@ -26,6 +26,7 @@ const GIGANTE = {
   chefe: { perto: 5, alcance: 3.6, vezes: 5 },   // m do chefão pra trocar pros socos; alcance do soco; x o soco normal (Carlos 28/12)
   voo: { vel: 13, sobe: 12, g: 9.8, gira: 11, abre: 0.22, dura: 3.2 },   // arremesso: m/s pra frente, m/s pra cima, gravidade, rad/s girando, rad entre os dois, s até sumir
 };
+const FOLHAS_GIGANTE = ['especial2', 'especial2-transforma', 'especial2-golpes', 'especial2-socos', 'especial2-palma'].flatMap(f => ['', '-costas', '-baixo', '-lado', '-cima'].map(s => f + s));   // especial.js baixa todas
 const gig = { ativo: null, voando: [], ondas: [], poeira: [] };
 const gigante = () => !!gig.ativo;
 const gigTravado = () => !!gig.ativo && gig.ativo.fase !== 'gigante';   // crescendo / encolhendo: não anda nem ataca
@@ -146,10 +147,13 @@ function zerarGigante() { if (gig.ativo) { soltarPresos(gig.ativo); gig.ativo = 
 function vaporDoGigante() { const e = escalaGigante(), a = Math.random() * 6.283; gig.poeira.push({ x: raf.x + Math.cos(a) * 0.4 * e, y: raf.y + Math.sin(a) * 0.4 * e, z: 0.6 * e + Math.random() * 1.2 * e, vx: Math.cos(a) * 0.4, vy: Math.sin(a) * 0.4, sobe: 1.2, t: 0, vida: 1.1, tam: 0.3 + 0.15 * e, vapor: true }); }   // desinchando: vapor saindo do corpo
 function poeirinha(x, y, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.6 + Math.random() * r; gig.poeira.push({ x: x + Math.cos(a) * 0.3, y: y + Math.sin(a) * 0.3, z: 0.1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, sobe: 0.3 + Math.random() * 0.5, t: 0, vida: 0.8 + Math.random() * 0.7, tam: 0.35 + Math.random() * 0.5 }); } }
 
-// pose do Léo (jogo.js): [folha, quadro]; virado pra cima (cima-direita, cima e os espelhos), a mesma pose DE COSTAS (folha NOME-costas, Carlos 28/12)
+// pose do Léo (jogo.js): [folha, quadro]. A mesma pose desenhada nas 5 direções (Carlos 28/12; a esquerda é o espelho): raf.dir 0 de frente (NOME-baixo),
+// 1 frente-direita (NOME), 2 de lado (NOME-lado), 3 costas-direita (NOME-costas), 4 de costas (NOME-cima); sem a folha da direção, a mais parecida
+const LADOS_GIGANTE = [['-baixo', ''], [''], ['-lado', ''], ['-costas', ''], ['-cima', '-costas', '']];
 function poseDoGigante() {
   const p = poseDoGiganteFrente(); if (!p) return p;
-  const c = p[0] + '-costas'; return raf.dir >= 3 && FOL[c] ? [c, p[1]] : p;
+  for (const suf of LADOS_GIGANTE[raf.dir] || ['']) if (FOL[p[0] + suf]) return [p[0] + suf, p[1]];
+  return p;
 }
 function poseDoGiganteFrente() {
   const A = gig.ativo; if (!A || !FOL.especial2) return null;
@@ -171,7 +175,7 @@ function desenharGiganteChao() {
 function desenharGigante() {
   const m = C.px_por_metro, A = gig.ativo;
   for (const p of gig.poeira) { const [x, y] = telaDe(p.x, p.y, p.z), u = p.t / p.vida; ctx.fillStyle = p.vapor ? `rgba(235,240,235,${0.4 * (1 - u)})` : `rgba(150,140,125,${0.45 * (1 - u)})`; ctx.beginPath(); ctx.arc(x, y, p.tam * (0.6 + u) * m, 0, 7); ctx.fill(); }
-  if (A && A.fase === 'cresce') for (const f of ['especial2-golpes', 'especial2-socos', 'especial2', 'especial2-palma', 'especial2-costas', 'especial2-golpes-costas', 'especial2-socos-costas', 'especial2-palma-costas']) if (FOL[f] && FOL[f].img && !A['aquecida-' + f]) {   // prepara (sobe pra placa de vídeo) as folhas dos golpes durante a transformação: o 1º golpe não engasga
+  if (A && A.fase === 'cresce') for (const f of FOLHAS_GIGANTE.filter(f => !f.includes('transforma'))) if (FOL[f] && FOL[f].img && !A['aquecida-' + f]) {   // prepara (sobe pra placa de vídeo) as folhas dos golpes durante a transformação: o 1º golpe não engasga
     A['aquecida-' + f] = true; ctx.globalAlpha = 0.01; ctx.drawImage(FOL[f].img, 0, 0, 2, 2, 0, 0, 1, 1); ctx.globalAlpha = 1; }
   if (A && A.fase === 'cresce' && A.t >= comecoDoCrescer() - 0.3) {   // o efeito de crescer: brilho verde pulsando como coração, faíscas de energia subindo
     const T = A.t, e = escalaGigante(), [x, y] = telaDe(raf.x, raf.y), h = 1.9 * e * m, puls = 0.5 + 0.5 * Math.sin(T * 22);
