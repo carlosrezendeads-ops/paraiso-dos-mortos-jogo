@@ -40,6 +40,7 @@ const especial2Cheio = () => esp.carga >= ESP_CFG.acertos2;
 const furia = () => esp.ativo && esp.ativo.quem === 'leo' || gigante();   // Carlos 28/12: o gigante do especial 2 (leo-gigante.js) tem a velocidade e a força da fúria
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
+const FOLHAS_GIGANTE = ['especial2', 'especial2-transforma', 'especial2-golpes', 'especial2-socos', 'especial2-palma'].flatMap(f => ['', '-costas', '-baixo', '-lado', '-cima'].map(s => f + s));   // as folhas do Léo gigante (leo-gigante.js) nas 5 direções
 function mostrarEspecial() {
   const folhasEsp = { rafael: ['girando-cano', 'finalizacao', 'especial2', 'especial2-geiser'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada', 'especial2'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike', ...FOLHAS_GIGANTE] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {

@@ -26,7 +26,6 @@ const GIGANTE = {
   chefe: { perto: 5, alcance: 3.6, vezes: 5 },   // m do chefão pra trocar pros socos; alcance do soco; x o soco normal (Carlos 28/12)
   voo: { vel: 13, sobe: 12, g: 9.8, gira: 11, abre: 0.22, dura: 3.2 },   // arremesso: m/s pra frente, m/s pra cima, gravidade, rad/s girando, rad entre os dois, s até sumir
 };
-const FOLHAS_GIGANTE = ['especial2', 'especial2-transforma', 'especial2-golpes', 'especial2-socos', 'especial2-palma'].flatMap(f => ['', '-costas', '-baixo', '-lado', '-cima'].map(s => f + s));   // especial.js baixa todas
 const gig = { ativo: null, voando: [], ondas: [], poeira: [] };
 const gigante = () => !!gig.ativo;
 const gigTravado = () => !!gig.ativo && gig.ativo.fase !== 'gigante';   // crescendo / encolhendo: não anda nem ataca
