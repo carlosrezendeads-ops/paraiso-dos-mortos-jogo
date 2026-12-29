@@ -63,7 +63,7 @@ function mostrarBateria() {   // cheia/gastando: azul do tamanho dos tiros que r
 }
 function prepararLucca() {
   pararChiado(carlosFim.ativo); carlosFim.ativo = null; carlosFim.explosoes.length = 0; carlosFim.marcas.length = 0; carlosFim.faiscas.length = 0; if (personagem === 'carlos' && !FOLISCA) carregarIsca(); leoVoa.ativo = leoVoa.carga = null; leoVoa.sangrando.length = 0; leoVoa.ossos.length = 0; pocasSangue.length = 0; leoFim.ativo = null; leoFim.voando.length = 0; leoFim.buracos.length = 0; leoFim.cacos.length = 0; leoFim.poeira.length = 0;   // finalização do Léo (leo.js)   // finalização do Carlos (carlos.js)
-  prepararGolpesCarlos(); prepararGolpesRafael(); socoLaser.punhos.length = 0; zerarComboMortes(); if (choque.ativo) for (const z of choque.ativo.presos) z.choque = null; choque.ativo = null; choque.claroes.length = 0;
+  prepararGolpesCarlos(); prepararGolpesRafael(); zerarRaio(); socoLaser.punhos.length = 0; zerarComboMortes(); zerarGigante(); if (choque.ativo) for (const z of choque.ativo.presos) z.choque = null; choque.ativo = null; choque.claroes.length = 0;
   lucca.laser = true; lucca.drone = null; lucca.raios.length = 0; lucca.sangue.length = 0; lucca.cupulas.length = 0; lucca.saidos.length = 0; lucca.fim = null; if (lucca.somRecarga) { try { lucca.somRecarga.stop(); } catch (e) {} lucca.somRecarga = null; } raf.sobe = 0; lucca.bateria = LUCCA.bateria.tiros; lucca.carregando = 0; mostrarChave(); mostrarBateria();
   if (ehLucca()) pecasDoLucca();
 }
@@ -79,6 +79,7 @@ function pecasDoLucca() {   // drone e propulsor: pra mim ou pra um amigo que jo
 // Carlos 22/12: laser azul no normal; no especial (SOBRECARGA) tudo LARANJA: feixe, explosãozinha, fogo da saída e o brilho (drone também)
 const LASER_COR = {
   azul:    { brilho: '#1a8cff', meio: '#5ae8ff', miolo: '#eaffff', anel: '#9af4ff', c0: '235,255,255', c1: '90,232,255', c2: '20,120,255' },
+  vermelho: { brilho: '#ff0000', meio: '#ff3020', miolo: '#ffe0d8', anel: '#ff7060', c0: '255,235,225', c1: '255,60,40', c2: '200,0,0' },   // especial 2 (lucca-raio.js): o drone
   laranja: { brilho: '#ff5a0a', meio: '#ffa030', miolo: '#fff2d8', anel: '#ffc070', c0: '255,248,225', c1: '255,160,48', c2: '255,70,0' },
 };
 const sobrecarga = () => !!(esp.ativo && esp.ativo.quem === 'lucca');
@@ -160,6 +161,7 @@ function atualizarDrone(dt) {
   const d = lucca.drone || (lucca.drone = { x: alvoX, y: alvoY, prox: D.cada, t: 0, olha: 1 });
   const k = 1 - Math.exp(-D.segue * dt); d.x += (alvoX - d.x) * k; d.y += (alvoY - d.y) * k; d.t += dt;
   if (raf.morto || lucca.fim || pausado()) return;
+  if (raioVermelho()) { d.x += (alvoX - d.x) * k * (RAIO.drone.segue - 1); d.y += (alvoY - d.y) * k * (RAIO.drone.segue - 1); return droneDoRaio(d, dt); }   // especial 2: segue mais rápido e atira raios vermelhos (lucca-raio.js)
   if (sobrecarga()) { d.prox = Math.max(d.prox, 0.5); return; }   // especial: o drone espera (volta a atirar logo depois)
   if ((d.prox -= dt) > 0) return;
   let alvo = null, melhor = D.alcance;   // o zumbi mais perto do Lucca que o drone enxerga
@@ -386,7 +388,7 @@ let PERSP_MAX = 0;
 const folhaDoLaser = n => !!n && (n.startsWith('atirando-laser') || n.startsWith('andando-laser'));
 function propulsorDoLucca() {
   const nf = raf.folhaReal || raf.folha; if (!ehLucca() || !FOL[nf]) return null;   // folhaReal: com o -esq (a folha que está desenhada de verdade)
-  return propulsorCom({ S: FOL[nf].spr, nome: nf, linha: raf.linha, quadro: raf.quadro, T: raf.tela, x: raf.x, y: raf.y, agachado: raf.agachado, mira: lucca.mira, miraT: lucca.miraT, tiroT: lucca.tiroT, frente: frenteDoRafael });
+  return propulsorCom({ S: FOL[nf].spr, nome: nf, linha: raf.linha, quadro: raf.quadro, T: raf.tela, x: raf.x, y: raf.y, agachado: raf.agachado, mira: lucca.mira, miraT: lucca.miraT, tiroT: lucca.tiroT, frente: frenteDoRafael, grande: raioVermelho() });   // grande: especial 2, propulsor 3x (lucca-raio.js)
 }
 // o mesmo propulsor num amigo que joga de Lucca (jogo.js, logo depois de desenhar a figura dele); guarda a ponta pro raio dele sair dali
 function propulsorDoAmigo(f, r, k) {
@@ -404,7 +406,7 @@ function propulsorCom(P) {
   else { [wx, wy] = P.frente(); [tx, ty] = telaDe(P.x + wx * 10, P.y + wy * 10, h); }
   if (!PERSP_MAX) for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180; PERSP_MAX = Math.max(PERSP_MAX, Math.hypot(Math.cos(a) * EX[0] + Math.sin(a) * EY[0], Math.cos(a) * EX[1] + Math.sin(a) * EY[1])); }
   const wd = Math.hypot(wx, wy) || 1, enc = Math.max(0.45, Math.hypot((wx * EX[0] + wy * EY[0]) / wd, (wx * EX[1] + wy * EY[1]) / wd) / PERSP_MAX);
-  const a = Math.atan2(ty - my, tx - mx), vira = Math.cos(a) < 0, esc = T.k * L.spr.comprimento_px / (L.spr.ponta[0] - L.spr.pivo[0]);   // apontando pra esquerda: desvira (a parte de cima fica em cima)
+  const a = Math.atan2(ty - my, tx - mx), vira = Math.cos(a) < 0, esc = T.k * L.spr.comprimento_px / (L.spr.ponta[0] - L.spr.pivo[0]) * (P.grande ? RAIO.propulsor : 1);   // apontando pra esquerda: desvira (a parte de cima fica em cima)
   const recuo = Math.max(0, 1 - (agora - P.tiroT) / 0.08) * 0.25 * (L.spr.ponta[0] - L.spr.pivo[0]);   // coice do tiro (px da peça)
   const d = (L.spr.ponta[0] - L.spr.pivo[0] - recuo) * esc * enc;
   return { mx, my, a, enc, vira, esc, recuo, ponta: [mx + d * Math.cos(a), my + d * Math.sin(a)] };
@@ -486,7 +488,7 @@ function desenharLucca() {
     ctx.globalAlpha = a; ctx.strokeStyle = r.cor.miolo; ctx.lineWidth = w * 0.35; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
     ctx.globalAlpha = a; ctx.fillStyle = r.cor.miolo; ctx.beginPath(); ctx.arc(x1, y1, w * 0.9, 0, Math.PI * 2); ctx.fill();   // a ponta do raio
   }
-  desenharChoque(ppm); desenharSocoLaser(ppm);
+  desenharChoque(ppm); desenharSocoLaser(ppm); desenharFeixe(ppm);   // o feixe vermelho do especial 2 (lucca-raio.js)
   ctx.restore(); ctx.globalAlpha = 1;
   if (typeof juntos !== 'undefined' && juntos.ativo) for (const o of Object.values(juntos.outros)) if (o.drone && !o.saiu && o.s === 0) desenharDrone(o.drone);   // drone do amigo Lucca
   desenharBola(ppm, T); for (const c of lucca.cupulas) desenharCupula(c, ppm);

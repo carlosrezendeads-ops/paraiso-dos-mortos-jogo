@@ -13,6 +13,7 @@
 
 const ESP_CFG = {
   acertos: 15,   // zumbis mortos pra encher (Carlos 18/12: 15, padrão pra todos os personagens)
+  acertos2: 25,   // Carlos 28/12: ESPECIAL 2 (mais forte, a fazer): as mesmas mortes enchem as duas bordas; usou o 1 ou o 2, as duas zeram
   vale: { gordo: 3 },   // Roberto vale 3; todos os outros (até o chefão) valem 1
   leo: { ritmo: 1.2, vel: 1.2, corre: 1.1, resiste: 1.25,   // Carlos 21/12: na fúria soca e anda 20% mais rápido; 24/12: corre 10% mais que o Carlos e cansa 25% menos correndo (resiste = resistência de corrida)
     menino: { longe: 1.5, rapido: 1.3 },   // Carlos 24/12: na fúria o menino voa 50% mais longe e 30% mais rápido que antes (fora dela: PASSIVAS.leo.menino)
@@ -33,28 +34,33 @@ function ataqueNoEspecial() {
 }
 const apertandoAtaque = () => segurando || teclas.has('Space');
 const giraAgora = () => apertandoAtaque() || performance.now() - esp.toque < TOQUE_GIRO * 1000;
-const elEspecial = document.getElementById('btEspecial');
+const elEspecial = document.getElementById('btEspecial'), elEspecial2 = document.getElementById('btEsp2');
 const especialCheio = () => esp.carga >= ESP_CFG.acertos;
-const furia = () => esp.ativo && esp.ativo.quem === 'leo';
+const especial2Cheio = () => esp.carga >= ESP_CFG.acertos2;
+const furia = () => esp.ativo && esp.ativo.quem === 'leo' || gigante();   // Carlos 28/12: o gigante do especial 2 (leo-gigante.js) tem a velocidade e a força da fúria
 const golpeDoEspecial = a => !!(a && a.doEspecial);
 
 function mostrarEspecial() {
-  const folhasEsp = { rafael: ['girando-cano', 'finalizacao'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
+  const folhasEsp = { rafael: ['girando-cano', 'finalizacao', 'especial2', 'especial2-geiser'], carlos: ['duas-pistolas', 'duas-pistolas-andando', 'duas-pistolas-fogo', 'fim-rajada', 'especial2'], lucca: ['andando-laser', 'andando-laser-esq', 'finalizacao'], leo: ['strike', 'especial2', 'especial2-transforma', 'especial2-golpes', 'especial2-socos'] }[personagem] || [];   // as folhas do especial baixam quando a borda passa da metade
   if (esp.carga >= ESP_CFG.acertos * 0.5) for (const fe of folhasEsp) if (FOL[fe] === undefined) {
     FOL[fe] = null; const quem = personagem; folhaDe(quem, fe).then(f => { if (personagem === quem) { FOL[fe] = f; if (f.img.decode) f.img.decode().catch(() => {}); } else delete FOL[fe]; }, () => { delete FOL[fe]; });
   }
   if (!esp.ativo) elEspecial.style.setProperty('--p', Math.min(1, esp.carga / ESP_CFG.acertos));
   elEspecial.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
   elEspecial.classList.toggle('cheio', especialCheio() && !esp.ativo);
-  if (especialCheio() && !esp.ativo && personagem === 'lucca') prepararLaranja();   // Lucca: as cópias laranja do especial (lucca.js)
+  if (especialCheio() && !esp.ativo && personagem === 'lucca') prepararLaranja();
+  if (personagem === 'lucca' && esp.carga >= ESP_CFG.acertos2 * 0.5) carregarPedacos();   // especial 2: os pedaços dos zumbis (lucca-raio.js)   // Lucca: as cópias laranja do especial (lucca.js)
   elEspecial.classList.toggle('usando', !!esp.ativo);
+  elEspecial2.style.setProperty('--p', esp.ativo ? 0 : Math.min(1, esp.carga / ESP_CFG.acertos2)); elEspecial2.style.setProperty('--cor', ESP_CFG.cor[personagem] || '#ffd34a');
+  elEspecial2.classList.toggle('cheio', especial2Cheio() && !esp.ativo);
 }
 // zumbi que EU matei (golpe, tiro, granada, fogo): enche a borda. Os mortos pelo próprio especial não enchem
 function creditarMorte(z) {
   if (z.creditado) return; z.creditado = true;
-  if (esp.ativo || especialCheio()) return;
-  esp.carga = Math.min(ESP_CFG.acertos, esp.carga + (ESP_CFG.vale[z.tipo] || 1)); mostrarEspecial();
-  if (especialCheio()) { tocarSom('cura', 0.9, null, 0.7); popups.push({ x: raf.x, y: raf.y, txt: 'ESPECIAL PRONTO!', t: -0.6, cor: ESP_CFG.cor[personagem] }); }
+  if (esp.ativo || especial2Ativo() || especial2Cheio()) return;
+  const antes = esp.carga; esp.carga = Math.min(ESP_CFG.acertos2, esp.carga + (ESP_CFG.vale[z.tipo] || 1)); mostrarEspecial();
+  const pronto = n => antes < ESP_CFG[n] && esp.carga >= ESP_CFG[n];
+  if (pronto('acertos') || pronto('acertos2')) { tocarSom('cura', 0.9, null, 0.7); popups.push({ x: raf.x, y: raf.y, txt: pronto('acertos2') ? 'ESPECIAL 2 PRONTO!' : 'ESPECIAL 1 PRONTO!', t: -0.6, cor: ESP_CFG.cor[personagem] }); }
 }
 function zerarEspecial() { terminarEspecial(); esp.carga = 0; mostrarEspecial(); }
 
@@ -156,5 +162,14 @@ function desenharEspecial() {
 }
 
 elEspecial.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); usarEspecial(); });
-addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyE' && jogando) usarEspecial(); });
+const ESPECIAL2 = { carlos: () => comecarMisseis(), leo: () => comecarGigante(), lucca: () => comecarRaioVermelho(), rafael: () => comecarGeiser() };   // Carlos 28/12: o especial 2 de cada um (os outros ainda vão ser criados)
+const especial2Ativo = () => misseisAtivo() || gigante() || raioVermelho() || geiser();
+function usarEspecial2() {   // botão 2 cheio: usa o especial 2 e as duas bordas zeram
+  if (!especial2Cheio() || esp.ativo || especial2Ativo() || raf.morto || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado()) return;
+  const f = ESPECIAL2[personagem];
+  if (!f) { popups.push({ x: raf.x, y: raf.y, txt: 'ESPECIAL 2 EM BREVE', t: 0, cor: ESP_CFG.cor[personagem] }); return; }
+  esp.carga = 0; mostrarEspecial(); f();
+}
+elEspecial2.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); usarEspecial2(); });
+addEventListener('keydown', e => { if (!e.repeat && e.code === 'KeyE' && jogando) usarEspecial(); if (!e.repeat && e.code === 'KeyR' && jogando) usarEspecial2(); });
 mostrarEspecial();

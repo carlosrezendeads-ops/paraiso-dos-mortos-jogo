@@ -1,0 +1,25 @@
+{
+ "fonte": "imagens/2026-12-28-efeito-geiser.png",
+ "quadro": [
+  405,
+  383
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  200.8,
+  350.1
+ ],
+ "colunas_quadro": [
+  "buraco",
+  "estoura",
+  "estoura2",
+  "jorra1",
+  "jorra2",
+  "jorra3",
+  "jorra4",
+  "baixa",
+  "baixa2",
+  "poca"
+ ]
+}

@@ -18,7 +18,7 @@
 <script>window.SOM_MEGA = new Audio('assets/sons/mega.mp3'); SOM_MEGA.preload = 'auto'; SOM_MEGA.volume = .9;</script>
 <script>   // Carlos 18/12: som padrão de TODOS os botões (menu, opções, extras, caixa...). Fora: os de luta (correr, soco, agachar, especial), que se aperta toda hora
   window.SOM_BOTAO = new Audio('assets/sons/botao.mp3'); SOM_BOTAO.preload = 'auto'; window.SOM_PROXIMO = new Audio('assets/sons/botao-proximo.mp3'); SOM_PROXIMO.preload = 'auto';   // botões PRÓXIMO (Carlos 18/12)
-  const SEM_SOM_BOTAO = new Set(['correr', 'atacar', 'agachar', 'btEspecial']);
+  const SEM_SOM_BOTAO = new Set(['correr', 'atacar', 'agachar', 'btEspecial', 'btEsp2']);
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest('button, .retrato, [role=button]'); if (!b || b.disabled || SEM_SOM_BOTAO.has(b.id)) return;
     const c = typeof sonsCfg === 'object' ? sonsCfg : { ativa: true }; if (!c.ativa) return;
@@ -53,8 +53,8 @@
   .bt img { width: 70%; height: 70%; object-fit: contain; pointer-events: none; }
   .bt.ativo { background: #9bd65a66; border-color: var(--toxico); }
   body.toque .bt { display: flex; align-items: center; justify-content: center; }
-  #correr { width: 58px; height: 58px; right: calc(34px + env(safe-area-inset-right)); bottom: calc(150px + env(safe-area-inset-bottom)); }
-  #atacar { width: 96px; height: 96px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
+  #correr { width: 52px; height: 52px; right: calc(31px + env(safe-area-inset-right)); bottom: calc(136px + env(safe-area-inset-bottom)); }   /* Carlos 28/12: botões ~12% menores */
+  #atacar { width: 84px; height: 84px; right: calc(16px + env(safe-area-inset-right)); bottom: calc(40px + env(safe-area-inset-bottom)); }
   #atacar.golpe { background: #c33a; }
   /* ESPECIAL (Carlos 18/12, especial.js): foto do personagem; a borda enche em sentido horário com os acertos. Cheio = o maior destaque da tela:
      pulsa, treme, brilha e solta fogo. Usando: a borda fica acesa */
@@ -64,13 +64,21 @@
   #btLaser[hidden] { display: none !important; }   /* só o Lucca tem a chavinha (o estilo do toque mostrava pra todos) */
   #btLaser i { display: block; width: 22px; height: 22px; border-radius: 50%; background: #888; transition: transform .15s, background .15s; }
   #btLaser.ligado { background: #0b3a55cc; border-color: #5ae8ff; box-shadow: 0 0 10px #5ae8ff88; } #btLaser.ligado i { transform: translateX(24px); background: #5ae8ff; box-shadow: 0 0 8px #5ae8ff; }
-  #btEspecial { width: 78px; height: 78px; right: calc(112px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); border: 0; padding: 5px; overflow: visible;
+  /* Carlos 28/12: especiais 1 e 2 menores, em arco em volta do soco, com o número no canto (estilo da referência dele) */
+  #btEspecial { right: calc(90px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom)); }
+  #btEsp2 { right: calc(120px + env(safe-area-inset-right)); bottom: calc(69px + env(safe-area-inset-bottom)); }
+  #btEsp2 span { width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(#3a3a3a, #111); }   /* sem desenho ainda (personagem sem especial 2) */
+  #btEsp2 img:not([hidden]) + span { display: none; }
+  #btEspecial::after, #btEsp2::after { position: absolute; left: -4px; top: -4px; width: 17px; height: 17px; border-radius: 50%; background: #1a1208; border: 1.5px solid #e9c46a;
+    color: #ffe9a8; font: 800 11px/14px system-ui, sans-serif; text-align: center; pointer-events: none; }
+  #btEspecial::after { content: '1'; } #btEsp2::after { content: '2'; }
+  #btEspecial, #btEsp2 { width: 50px; height: 50px; border: 0; padding: 3px; overflow: visible;
     background: conic-gradient(var(--cor, #ffd34a) calc(var(--p, 0) * 360deg), #fff2 0); }
-  #btEspecial img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: radial-gradient(#3a3a3a, #111); filter: saturate(.1) brightness(.8); }   /* vazio/enchendo: quase sem cor (Carlos 18/12) */
-  #btEspecial .fogo { position: absolute; inset: -14px; border-radius: 50%; pointer-events: none; opacity: 0; }
-  #btEspecial.cheio { animation: espPulsa .55s ease-in-out infinite, espTreme .18s linear infinite; box-shadow: 0 0 18px 4px var(--cor), 0 0 40px 10px color-mix(in srgb, var(--cor) 50%, transparent); }
-  #btEspecial.cheio img, #btEspecial.usando img { filter: none; }
-  #btEspecial.cheio .fogo { opacity: 1; background: radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--cor) 80%, transparent) 58%, #ff3a0a66 66%, transparent 74%);
+  #btEspecial img, #btEsp2 img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: radial-gradient(#3a3a3a, #111); filter: saturate(.1) brightness(.8); }   /* vazio/enchendo: quase sem cor (Carlos 18/12) */
+  #btEspecial .fogo, #btEsp2 .fogo { position: absolute; inset: -14px; border-radius: 50%; pointer-events: none; opacity: 0; }
+  #btEspecial.cheio, #btEsp2.cheio { animation: espPulsa .55s ease-in-out infinite, espTreme .18s linear infinite; box-shadow: 0 0 18px 4px var(--cor), 0 0 40px 10px color-mix(in srgb, var(--cor) 50%, transparent); }
+  #btEspecial.cheio img, #btEspecial.usando img, #btEsp2.cheio img { filter: none; }
+  #btEspecial.cheio .fogo, #btEsp2.cheio .fogo { opacity: 1; background: radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--cor) 80%, transparent) 58%, #ff3a0a66 66%, transparent 74%);
     -webkit-mask: conic-gradient(from 0deg, #000 0 8%, #0006 12%, #000 18% 30%, #0004 36%, #000 42% 55%, #0006 60%, #000 66% 80%, #0004 86%, #000 92%); mask: conic-gradient(from 0deg, #000 0 8%, #0006 12%, #000 18% 30%, #0004 36%, #000 42% 55%, #0006 60%, #000 66% 80%, #0004 86%, #000 92%);
     animation: espFogo .5s linear infinite, espChama .25s ease-in-out infinite alternate; }
   #btEspecial.usando { box-shadow: 0 0 14px 3px var(--cor); }
@@ -122,12 +130,12 @@
   #municao img { width: 28px; height: 28px; object-fit: contain; }
   #municao.acabou { color: #ff5a4a; border-color: #ff5a4a88; }
   #municao[hidden] { display: none; }
-  #btMochila { width: 44px; height: 44px; right: calc(41px + env(safe-area-inset-right)); bottom: calc(218px + env(safe-area-inset-bottom)); }
+  #btMochila { width: 40px; height: 40px; right: calc(37px + env(safe-area-inset-right)); bottom: calc(196px + env(safe-area-inset-bottom)); }
   /* caixinha de remédio guardada: em cima da mochila, mesmo tamanho; número = quantas tem (de 2 pra cima) */
-  #btKit { width: 44px; height: 44px; right: calc(41px + env(safe-area-inset-right)); bottom: calc(272px + env(safe-area-inset-bottom)); }
+  #btKit { width: 40px; height: 40px; right: calc(37px + env(safe-area-inset-right)); bottom: calc(244px + env(safe-area-inset-bottom)); }
   #btKit[hidden] { display: none; }
   #btKit b { position: absolute; right: -4px; bottom: -4px; min-width: 18px; font: 800 14px system-ui, sans-serif; color: #fff; text-shadow: 0 0 3px #000, 0 1px 2px #000; }
-  #agachar { width: 58px; height: 58px; right: calc(124px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+  #agachar { width: 52px; height: 52px; right: calc(110px + env(safe-area-inset-right)); bottom: calc(16px + env(safe-area-inset-bottom)); }
   /* mochila: quadradinhos embaixo, no meio */
   #mochila { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(2px + env(safe-area-inset-bottom));
     display: flex; gap: 3px; padding: 3px; background: #0006; border-radius: 6px; }
@@ -492,6 +500,7 @@
 <button id="agachar" class="bt"><img alt=""></button>
 <button id="btLaser" class="bt ligado" hidden aria-label="Laser"><i></i></button>   <!-- Lucca: chavinha laser/soco (lucca.js) -->
 <button id="btEspecial" class="bt"><img alt=""><i class="fogo"></i></button>   <!-- especial do personagem (especial.js): a borda enche com os acertos -->
+<button id="btEsp2" class="bt"><img alt="" hidden><span></span><i class="fogo"></i></button>   <!-- especial 2 (Carlos 28/12): a borda enche com 25 mortes; desenho especial2-QUEM (jogo.js botoesDoPersonagem) -->
 <div id="mochila"></div>
 <button id="btMochila" class="bt"><img alt=""></button>
 <button id="btKit" class="bt" hidden><img alt=""><b></b></button>
@@ -590,7 +599,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/escudo.js"></script>
 <script src="js/especial.js"></script>
 <script src="js/lucca.js"></script>
-<script src="js/carlos.js"></script><script src="js/carlos-golpes.js"></script><script src="js/rafael-golpes.js"></script><script src="js/leo.js"></script>
+<script src="js/carlos.js"></script><script src="js/carlos-golpes.js"></script><script src="js/rafael-golpes.js"></script><script src="js/leo.js"></script><script src="js/leo-gigante.js"></script><script src="js/lucca-raio.js"></script><script src="js/rafael-geiser.js"></script>
 <script src="js/menu.js"></script>
 <script src="js/salvar.js"></script>
 <script src="js/fase.js"></script>

@@ -1,0 +1,77 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-gigante-golpes-v3.png",
+ "altura_parado": 268.7,
+ "quadro": [
+  251,
+  296
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  118.75043684434846,
+  285.2639820240005
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "chute-arma",
+  "chute",
+  "chute-volta",
+  "palma-abre",
+  "palma",
+  "pega",
+  "segura",
+  "joga1",
+  "joga2",
+  "parado"
+ ],
+ "maos": [
+  null,
+  null,
+  null,
+  null,
+  null,
+  [
+   [
+    107.8,
+    163.8
+   ],
+   [
+    231.6,
+    177.6
+   ]
+  ],
+  [
+   [
+    48.1,
+    21.3
+   ],
+   [
+    185.7,
+    17.8
+   ]
+  ],
+  [
+   [
+    134.4,
+    176.3
+   ],
+   [
+    186.0,
+    31.8
+   ]
+  ],
+  [
+   [
+    29.1,
+    114.9
+   ],
+   [
+    228.6,
+    149.3
+   ]
+  ],
+  null
+ ]
+}

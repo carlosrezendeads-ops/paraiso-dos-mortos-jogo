@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-gigante-socos-v3.png",
+ "altura_parado": 241.82999999999998,
+ "quadro": [
+  242,
+  319
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  110.50296600753937,
+  306.0727709684575
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "guarda",
+  "jab",
+  "guarda",
+  "direto-arma",
+  "direto",
+  "guarda",
+  "gancho-arma",
+  "gancho",
+  "marreta-arma",
+  "marreta"
+ ]
+}

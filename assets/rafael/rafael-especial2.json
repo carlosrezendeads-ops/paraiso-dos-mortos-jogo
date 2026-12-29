@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-rafael-especial2-geiser.png",
+ "altura_parado": 272,
+ "quadro": [
+  198,
+  305
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  87.41253224819015,
+  293.76305050460553
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "parado",
+  "ergue",
+  "crava",
+  "torce",
+  "torce2",
+  "olha",
+  "puxa",
+  "grita",
+  "grita2",
+  "parado2"
+ ]
+}

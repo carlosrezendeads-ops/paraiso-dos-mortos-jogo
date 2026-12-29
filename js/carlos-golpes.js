@@ -135,6 +135,112 @@ function desenharSemtex() {   // por cima das figuras (jogo.js)
   ctx.lineWidth = 1;
 }
 function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucca)
-  carlosCombo.ativo = null; carlosCombo.cabecas.length = 0; semtex.bombas.length = 0;
+  carlosCombo.ativo = null; carlosCombo.cabecas.length = 0; semtex.bombas.length = 0; misseis.ativo = null; misseis.subindo.length = misseis.caindo.length = misseis.fumacas.length = 0;
   if (personagem === 'carlos') pedirSemtex();
+}
+
+// ---------- ESPECIAL 2: CHUVA DE MÍSSEIS (Carlos 28/12) ----------
+// Botão 2 cheio (25 mortes, especial.js): o Carlos saca um lança-mísseis de 6 canos, aponta pro céu e solta MISSIL.porVez mísseis a cada MISSIL.rajada s
+// (Carlos 28/12: bem rápido), até sair MISSIL.n; eles somem lá em cima. Caem OS MESMOS MISSIL.n, um a cada MISSIL.entre s (0,2 s), cobrindo TODO o raio de
+// MISSIL.area m em volta dele sem buraco (MISSIL.aneis: o do meio + anéis; conta feita pra 8 m cobrirem os 30 m), de fora pra dentro, intercalando os lados (o do meio por último).
+// Cada um explode MISSIL.raio m (granada.js explodirGranada: quem está dentro vira esqueleto; o chefão leva dano) e deixa fumaça que some aos poucos.
+// Os zumbis da área param de medo enquanto chove (zumbis.js atualizarUm: naChuva); a parede não protege (vem do céu).
+// O Carlos fica parado, sem levar dano, e gargalha de braços abertos (folha carlos-especial2) até MISSIL.ri s depois da última explosão. Os mortos aqui não enchem o especial.
+const MISSIL = { n: 24, porVez: 6, rajada: 0.3, entre: 0.2, area: 30, raio: 8, aneis: [[1, 0, 0], [8, 13.5, 0], [15, 25, 0.2]],   // [quantos, raio do anel m, giro]
+                 dispara: 0.8, cai: 0.5, aviso: 0.7, espera: 0.7, ri: 4, sobe: 34, altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
+const fimDaRajada = () => MISSIL.dispara + (MISSIL.n / MISSIL.porVez - 1) * MISSIL.rajada;
+const primeiroCai = () => fimDaRajada() + MISSIL.espera + 0.6;
+const fimDosMisseis = () => primeiroCai() + (MISSIL.n - 1) * MISSIL.entre + MISSIL.ri;
+const misseis = { ativo: null, subindo: [], caindo: [], fumacas: [] };
+const misseisAtivo = () => !!misseis.ativo;
+function pontosDosMisseis() {   // os 24 lugares em volta do Carlos (giro sorteado): de FORA pra DENTRO (os zumbis vêm andando pra ele), intercalando os lados
+  const g = Math.random() * Math.PI * 2, ord = [];
+  for (const [n, r, giro] of [...MISSIL.aneis].reverse()) {
+    const passo = n > 2 ? Math.floor(n / 2) - (n % 4 === 0 ? 1 : 0) : 1;   // meia volta (sem divisor comum com n): pula pro outro lado do anel
+    for (let k = 0; k < n; k++) { const a = g + giro + (k * passo % n) / n * Math.PI * 2; ord.push({ x: raf.x + Math.cos(a) * r, y: raf.y + Math.sin(a) * r }); }
+  }
+  return ord;
+}
+function comecarMisseis() {   // especial.js usarEspecial2
+  if (raf.morto) return;
+  misseis.ativo = { t: 0, saiu: 0, prox: 0, alvos: pontosDosMisseis() }; raf.soco = null; raf.chute = null; raf.andando = false;
+  tocarSom('pegar', 0.9, null, 0.6);
+}
+function atualizarMisseis(dt) {
+  for (let i = misseis.fumacas.length - 1; i >= 0; i--) { const f = misseis.fumacas[i]; f.t += dt; f.z += f.vz * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.t > f.dura) misseis.fumacas.splice(i, 1); }
+  for (let i = misseis.subindo.length - 1; i >= 0; i--) { const m = misseis.subindo[i]; m.t += dt; m.z += MISSIL.sobe * dt; if (m.z > MISSIL.ceu * 1.5) misseis.subindo.splice(i, 1); }
+  for (let i = misseis.caindo.length - 1; i >= 0; i--) {
+    const m = misseis.caindo[i]; m.t += dt;
+    if (m.t >= MISSIL.aviso) { misseis.caindo.splice(i, 1); explodirMissil(m); }
+  }
+  const A = misseis.ativo; if (!A) return;
+  if (raf.morto) { for (const z of A.travou || []) z.naChuva = false; misseis.ativo = null; return; }
+  A.t += dt;
+  if (A.saiu && !A.travou) {   // os mísseis subiram: os zumbis da área param de medo até a chuva acabar (todos lá dentro são pegos)
+    A.travou = zumbis.filter(z => z.estado !== 'morto' && !ehChefe(z) && Math.hypot(z.x - raf.x, z.y - raf.y) <= MISSIL.area + MISSIL.raio * 0.5);
+    for (const z of A.travou) { z.naChuva = true; z.acao = null; }
+  }
+  while (A.saiu < MISSIL.n && A.t >= MISSIL.dispara + A.saiu / MISSIL.porVez * MISSIL.rajada) {   // 6 de uma vez (um por cano) pro céu, bem rápido
+    tocarSom('explosao', 0.35, null, 1.7); tocarSom('vento', 0.8, null, 0.6); tremor = Math.max(tremor, 0.3); vibrar(60); A.tiro = A.t;
+    for (let k = 0; k < MISSIL.porVez; k++, A.saiu++) misseis.subindo.push({ x: raf.x + (k % 3 - 1) * 0.16, y: raf.y + (k < 3 ? -0.08 : 0.08), z: MISSIL.altura + k * 0.05, t: 0 });   // os 6 canos: 2 fileiras de 3
+  }
+  while (A.prox < MISSIL.n && A.t >= primeiroCai() + A.prox * MISSIL.entre - MISSIL.aviso) {   // marca no chão e o míssil descendo
+    const p = A.alvos[A.prox++]; misseis.caindo.push({ x: p.x, y: p.y, t: 0 });
+  }
+  if (A.t >= fimDosMisseis()) { for (const z of A.travou || []) z.naChuva = false; misseis.ativo = null; }
+}
+function explodirMissil(m) {
+  explodirGranada({ x: m.x, y: m.y, semtex: true, ceu: true, marca: MISSIL.marca }, MISSIL.raio);
+  for (let k = 0; k < 11; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * MISSIL.raio * 0.3;   // a fumaça nasce no meio do fogo e sobe abrindo
+    misseis.fumacas.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, z: 0.8 + Math.random() * 2, vz: 0.7 + Math.random() * 0.9, vx: Math.cos(a) * 0.25 + 0.15, vy: Math.sin(a) * 0.25,
+      r: 0.5 + Math.random() * 0.7, t: -0.35 - Math.random() * 0.5, dura: MISSIL.fumaca * (0.7 + Math.random() * 0.5), cor: 175 + Math.floor(Math.random() * 45) }); }
+}
+// pose (jogo.js): 0-2 saca e aponta pro céu, 3 coice (a cada rajada), 4-5 abaixa; depois a gargalhada (6-7 de braços abertos, 8-9 com o braço esticado), alternando
+function poseDosMisseis() {
+  const A = misseis.ativo; if (!A || !FOL.especial2) return null;
+  const fr = fimDaRajada() + 0.25;
+  if (A.t < MISSIL.dispara) return ['especial2', A.t < 0.25 ? 0 : A.t < 0.5 ? 1 : 2];
+  if (A.t < fr) return ['especial2', A.tiro != null && A.t - A.tiro < 0.1 ? 3 : 2];   // apontando pro céu; coice a cada rajada
+  if (A.t < fr + 0.5) return ['especial2', A.t < fr + 0.25 ? 4 : 5];
+  const r = A.t - fr - 0.5, par = Math.floor(r / 1.4) % 2 ? 8 : 6;
+  return ['especial2', par + Math.floor(r / MISSIL.riso) % 2];
+}
+function desenharUmMissil(x, y, ang, m) {   // corpo cinza-oliva, ponta vermelha, aletas e o fogo atrás
+  const L = 0.9 * m, W = 0.17 * m;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const g = ctx.createLinearGradient(0, L * 0.5, 0, L * 1.6); g.addColorStop(0, '#fff3b0'); g.addColorStop(0.3, '#ff9a2a'); g.addColorStop(1, 'rgba(255,80,20,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-W * 0.4, L * 0.5); ctx.lineTo(0, L * (1.3 + Math.random() * 0.3)); ctx.lineTo(W * 0.4, L * 0.5); ctx.fill();
+  ctx.fillStyle = '#3c3f33'; ctx.beginPath(); ctx.moveTo(-W, L * 0.5); ctx.lineTo(-W * 1.9, L * 0.62); ctx.lineTo(-W, L * 0.2); ctx.moveTo(W, L * 0.5); ctx.lineTo(W * 1.9, L * 0.62); ctx.lineTo(W, L * 0.2); ctx.fill();
+  ctx.fillStyle = '#6d7259'; ctx.fillRect(-W / 2, -L * 0.3, W, L * 0.8);
+  ctx.fillStyle = '#c9a43a'; ctx.fillRect(-W / 2, L * 0.05, W, L * 0.06);
+  ctx.fillStyle = '#b8281e'; ctx.beginPath(); ctx.moveTo(-W / 2, -L * 0.3); ctx.quadraticCurveTo(0, -L * 0.62, W / 2, -L * 0.3); ctx.fill();
+  ctx.restore();
+}
+function desenharMisseisChao() {   // no chão (jogo.js): o círculo vermelho de aviso onde o míssil vai cair
+  const m = C.px_por_metro;
+  for (const c of misseis.caindo) {
+    const u = c.t / MISSIL.aviso; ctx.save();
+    ctx.globalAlpha = 0.07 + 0.08 * u; ctx.fillStyle = '#ff2a1a'; caminhoDoCirculo(c.x, c.y, MISSIL.raio * u); ctx.fill();   // enche de leve até a hora de cair
+    ctx.globalAlpha = 0.35 + 0.35 * (Math.sin(c.t * 30) * 0.5 + 0.5); ctx.strokeStyle = '#ff3a22'; ctx.lineWidth = 0.04 * m; caminhoDoCirculo(c.x, c.y, MISSIL.raio); ctx.stroke();
+    ctx.globalAlpha = 0.8; ctx.lineWidth = 0.06 * m; caminhoDoCirculo(c.x, c.y, 0.5); ctx.stroke();   // o miolo: onde cai
+    ctx.restore();
+  }
+}
+const NUVENS = {};   // a bolinha de fumaça desenhada uma vez só por tom (a cada quadro só escala)
+function nuvemDeFumaca(c) {
+  c = c - c % 10; if (NUVENS[c]) return NUVENS[c];
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, `rgba(${c},${c - 4},${c - 8},1)`); gr.addColorStop(0.55, `rgba(${c},${c - 4},${c - 8},0.55)`); gr.addColorStop(1, `rgba(${c},${c - 4},${c - 8},0)`);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return (NUVENS[c] = cv);
+}
+function desenharMisseis() {   // por cima das figuras (jogo.js): subindo, descendo e a fumaça
+  const m = C.px_por_metro;
+  for (const s of misseis.subindo) { const [x, y] = telaDe(s.x, s.y, s.z); desenharUmMissil(x, y, 0, m); }
+  for (const c of misseis.caindo) { const u = Math.max(0, (c.t - (MISSIL.aviso - MISSIL.cai)) / MISSIL.cai); if (u <= 0) continue; const [x, y] = telaDe(c.x, c.y, MISSIL.ceu * (1 - u)); desenharUmMissil(x, y, Math.PI, m); }
+  for (const f of misseis.fumacas) {
+    if (f.t < 0) continue; const u = f.t / f.dura, [x, y] = telaDe(f.x, f.y, f.z), r = f.r * (0.7 + u * 1.6) * m;
+    ctx.globalAlpha = 0.6 * (1 - u * u) * Math.min(1, f.t * 3);   // fumaça macia, some aos poucos
+    ctx.drawImage(nuvemDeFumaca(f.cor), x - r, y - r, r * 2, r * 2);
+  }
+  ctx.globalAlpha = 1;
 }

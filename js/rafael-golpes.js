@@ -13,7 +13,7 @@ const ARMA_SERRA = { ...ARMAS.soco, nome: 'serra', tempo: 0.45, pose: 'arremessa
 
 const TERRA = { raio: 5, dura: 1.5, bate: 0.75, quadros: 10, chefao: 0.08, rachas: 14, poeira: 1.4 };
 const rafaelFim = { ativo: null, ondas: [] };
-const rafaelTravado = () => !!rafaelFim.ativo;
+const rafaelTravado = () => !!rafaelFim.ativo || geiserTravado();   // geiserTravado: cravando o cano no especial 2 (rafael-geiser.js)
 
 function podeSerra() { return personagem === 'rafael' && raf.correndo && (raf.naMao === 'cano' || raf.naMao === 'taco') && !esp.ativo && !rafaelFim.ativo && !serra.voo && !(raf.tonto > 0); }
 function comecarSerra() {   // leo.js atualizarVoadora: soltou o botão carregado
@@ -159,4 +159,4 @@ function desenharTerremoto() {   // no chão (jogo.js), depois das manchas: rach
     ctx.restore();
   }
 }
-function prepararGolpesRafael() { serra.voo = null; rafaelFim.ativo = null; rafaelFim.ondas.length = 0; }
+function prepararGolpesRafael() { zerarGeiser(); serra.voo = null; rafaelFim.ativo = null; rafaelFim.ondas.length = 0; }

@@ -119,15 +119,16 @@ function atualizarGranadas(dt) {
 }
 
 function explodirGranada(b, RAIO = GRA.raio) {   // RAIO: a Semtex do Carlos (carlos-golpes.js) é maior
-  const pega = z => z.estado !== 'morto' && !ZTIPOS[z.tipo].chefe && Math.hypot(z.x - b.x, z.y - b.y) <= RAIO && linhaLivre(b.x, b.y, z.x, z.y);
-  estouros.push({ x: b.x, y: b.y, t: 0, zumbi: zumbis.some(pega), raio: RAIO });   // pegou zumbi: a dos pedaços voando
+  const livre = (x, y) => b.ceu || linhaLivre(b.x, b.y, x, y);   // ceu: os mísseis do Carlos caem do alto, a parede não protege
+  const pega = z => z.estado !== 'morto' && !ZTIPOS[z.tipo].chefe && Math.hypot(z.x - b.x, z.y - b.y) <= RAIO && livre(z.x, z.y);
+  estouros.push({ x: b.x, y: b.y, t: 0, zumbi: zumbis.some(pega), raio: RAIO, marca: b.marca });   // marca: raio da marca queimada (os mísseis do Carlos: menor)   // pegou zumbi: a dos pedaços voando
   const dr = Math.hypot(raf.x - b.x, raf.y - b.y);
   tocarSom('explosao', 1, b); tremor = Math.max(tremor, Math.max(0.25, 1 - dr / 15)); fazerBarulho(b.x, b.y, ZCFG.barulho.tiro);
   if (b.copia) return;   // granada de um amigo: aqui só o desenho e o som (sem fogo amigo)
   for (const z of [...zumbis]) {
     if (z.estado === 'morto') continue;
     const dx = z.x - b.x, dy = z.y - b.y, d = Math.hypot(dx, dy);
-    if (d > RAIO || !linhaLivre(b.x, b.y, z.x, z.y)) continue;   // atrás de parede: não pega
+    if (d > RAIO || !livre(z.x, z.y)) continue;   // atrás de parede: não pega
     sangrar(z.x, z.y, dx, dy); sangrar(z.x, z.y, dx, dy); marcarFonte(z, 'Explosão');   // placar (fase.js)
     const T = ZTIPOS[z.tipo];
     if (T.chefe) { z.dano += ARMAS.granada.danoChefe / (T.vida * CFG.vida); freiarChefe(z, ARMAS.granada.danoChefe); z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } continue; }
@@ -151,7 +152,7 @@ function caminhoDoCirculo(x, y, r) {
 function desenharGranadasNoChao() {
   for (const e of estouros) {
     const s = 1 - Math.max(0, e.t - GRA.marca * 0.6) / (GRA.marca * 0.4);
-    ctx.globalAlpha = 0.45 * s; ctx.fillStyle = '#140c06'; caminhoDoCirculo(e.x, e.y, 1.1 * (e.raio || GRA.raio) / GRA.raio); ctx.fill();
+    ctx.globalAlpha = 0.45 * s; ctx.fillStyle = '#140c06'; caminhoDoCirculo(e.x, e.y, e.marca || 1.1 * (e.raio || GRA.raio) / GRA.raio); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }

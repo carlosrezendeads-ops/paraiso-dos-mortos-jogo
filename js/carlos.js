@@ -22,7 +22,7 @@ const FIM = {
   marca: 25,          // s da marca queimada no chão
 };
 const carlosFim = { ativo: null, explosoes: [], marcas: [], faiscas: [] };
-const carlosTravado = () => !!carlosFim.ativo;
+const carlosTravado = () => !!carlosFim.ativo || misseisAtivo();   // misseis: especial 2 (carlos-golpes.js)
 let FOLISCA = null;
 const carregarIsca = async () => { try { const [spr, img] = await Promise.all([buscar('assets/objetos/isca.json', 'json'), carregar(`assets/objetos/isca.${EXT_DESENHO}`)]); FOLISCA = { spr, img }; } catch (e) {} };
 

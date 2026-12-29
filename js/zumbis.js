@@ -354,7 +354,7 @@ function atualizarUm(z, dt) {
     if (z.nasceu < 1.5) z.nasceu += dt;
     if (z.estado === 'dormindo') return;
     if (z.estado === 'morto') { const q = z.caindo ? 5 : ZTIPOS[z.tipo].quadrosMorte || 5; z.t += dt; z.quadro = Math.min(q - 1, Math.floor(z.t * (z.caiRapido || 1) / (ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre) * q)); if (ZTIPOS[z.tipo].parto && !z.queimado && !z.doChoque && !z.partido) parir(z, ZTIPOS[z.tipo]); return; }   // cai e fica no chão (grávida: o parto; morta no choque do Lucca não pare: Carlos 25/12)
-    if (z.choque || z.decap) return;   // decap: combo do Carlos (carlos-golpes.js), na mira / sem cabeça em pé; combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
+    if (z.choque || z.decap || z.naChuva) return;   // naChuva: chuva de mísseis do Carlos (carlos-golpes.js), parados de medo até acabar; decap: combo do Carlos (carlos-golpes.js), na mira / sem cabeça em pé; combo do Lucca (lucca.js): em pé levando choque, tremendo, até cair morto
     if (usandoPoder(z)) { atualizarPoder(z, dt); return; }
     if (z.estado === 'saindo') return saindoDoChao(z, dt);   // do chão (chao.js)
     if (z.estado === 'acordando') {
@@ -494,7 +494,7 @@ function golpearUm(fx, fy, mirado, arma) {
   soltarTabua(alvo, 0);
   // combo do Léo (passivas.js): 3º soco seguido no mesmo zumbi bate mais forte e joga ele longe
   // combo do Rafael (Carlos 26/12): 3º golpe seguido de cano ou taco no mesmo zumbi = tacada de beisebol, voa 6 m (o Roberto só recua 3 m, sem cair)
-  const CB = (arma.nome === 'soco' || furia() && !arma.tiro) && personagem !== 'rafael' && passiva().combo || personagem === 'rafael' && (arma.nome === 'cano' || arma.nome === 'taco') && !golpeDoEspecial(arma) && PASSIVAS.rafael.combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo // Carlos 27/12: o Rafael não tem combo de soco, só de cano/taco
+  const CB = !arma.semCombo && (arma.nome === 'soco' || furia() && !arma.tiro) && personagem !== 'rafael' && passiva().combo || personagem === 'rafael' && (arma.nome === 'cano' || arma.nome === 'taco') && !golpeDoEspecial(arma) && PASSIVAS.rafael.combo; let combo = false;   // fúria do Léo (especial.js): todo golpe sem arma de fogo // Carlos 27/12: o Rafael não tem combo de soco, só de cano/taco
   if (CB && furia()) combo = true;
   else if (CB) {
     const c = raf.combo || (raf.combo = { n: 0, t: -99, alvo: null }), agora = performance.now() / 1000;

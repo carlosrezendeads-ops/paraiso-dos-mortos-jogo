@@ -28,7 +28,7 @@ const STRIKE = {
   quadroZumbi: 28, quadroPedra: 29, quadroBuraco: 30,
 };
 const leoFim = { ativo: null, voando: [], buracos: [], cacos: [], poeira: [] };
-const leoTravado = () => !!leoFim.ativo || !!(typeof leoVoa !== 'undefined' && leoVoa.ativo);   // na finalização e no ar da voadora: não anda, não ataca, não leva dano
+const leoTravado = () => !!leoFim.ativo || !!(typeof leoVoa !== 'undefined' && leoVoa.ativo) || gigTravado();   // gigTravado: crescendo/encolhendo no especial 2 (leo-gigante.js)   // na finalização e no ar da voadora: não anda, não ataca, não leva dano
 const folhaDoStrike = t => STRIKE.folhas[t] && FOL[STRIKE.folhas[t]] ? STRIKE.folhas[t] : null;
 const PODE_AGARRAR = t => !['bebe', 'arrasta'].includes(t) && !ZTIPOS[t].chefe && (t !== 'gordo' || !!folhaDoStrike(t));   // o Roberto só com a folha dele (é bem maior)
 const vivoNoMapa = z => z.estado !== 'morto' && !z.porta && !z.levado && z.estado !== 'saindo' && z.estado !== 'dormindo';

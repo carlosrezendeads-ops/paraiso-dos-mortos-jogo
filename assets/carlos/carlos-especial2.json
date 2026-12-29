@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-carlos-especial2-misseis-v2.png",
+ "altura_parado": 272,
+ "quadro": [
+  279,
+  308
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  159.86162801529974,
+  297.98398822542583
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "segura",
+  "levanta",
+  "mira-ceu",
+  "coice",
+  "abaixa",
+  "sorri",
+  "ri-aberto",
+  "ri-aberto2",
+  "ri-esticado",
+  "ri-esticado2"
+ ]
+}
