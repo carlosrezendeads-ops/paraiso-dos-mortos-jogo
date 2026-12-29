@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-gigante-golpes-costas.png",
+ "altura_parado": 268.7,
+ "quadro": [
+  247,
+  295
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  118.27210415344334,
+  284.40233219489903
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "chute-arma",
+  "chute",
+  "chute-volta",
+  "palma-abre",
+  "palma",
+  "pega",
+  "segura",
+  "joga1",
+  "joga2",
+  "parado"
+ ]
+}

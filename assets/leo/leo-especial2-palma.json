@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-gigante-palma.png",
+ "altura_parado": 268.7,
+ "quadro": [
+  285,
+  336
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  143.0386109742943,
+  325.86504692021566
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "ergue",
+  "desce",
+  "esmaga",
+  "esmaga2",
+  "levanta",
+  "abre",
+  "fecha",
+  "palma-alta",
+  "segura",
+  "guarda"
+ ]
+}

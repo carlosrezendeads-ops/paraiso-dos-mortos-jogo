@@ -1,0 +1,29 @@
+{
+ "fonte": "imagens/2026-12-28-sprite-leo-transformando-costas.png",
+ "altura_parado": 255.265,
+ "quadro": [
+  232,
+  291
+ ],
+ "colunas": 10,
+ "linhas": 1,
+ "pe": [
+  110.51092767700294,
+  280.1223674792102
+ ],
+ "linhas_direcao": [
+  "baixo-direita"
+ ],
+ "colunas_quadro": [
+  "dor",
+  "grita",
+  "curvado",
+  "abre",
+  "gorila",
+  "torce",
+  "caranguejo",
+  "urra",
+  "monstro",
+  "biceps"
+ ]
+}

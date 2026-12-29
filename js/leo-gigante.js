@@ -17,11 +17,12 @@ const GIGANTE = {
   pisada: 0.3,         // tremor de cada pisada
   ritmo: () => ataqueZumbi() * ESP_CFG.leo.ritmo,   // golpes mais rápidos que os normais (Carlos 28/12), como na fúria
   chute: { passos: [[0, 0.12], [1, 0.16, 'bate'], [2, 0.12]], alcance: 3.4, frente: 0.2 },   // frente: cos do ângulo (cone largo, é um pé gigante)
-  palma: { passos: [[3, 0.16], [4, 0.26, 'bate']], raio: 4.2 },
+  palma: { passos: [[3, 0.16], [4, 0.26, 'bate']], raio: 4.2,
+           baixa: [[0, 0.14], [1, 0.1], [2, 0.2, 'bate'], [3, 0.12], [4, 0.08]] },   // Carlos 28/12: nos zumbis a palma é BAIXA, esmagando no chão (folha especial2-palma 0-4); a alta (5-9) é pro chefão
   pega:  { passos: [[5, 0.14, 'pega'], [6, 0.3], [7, 0.2, 'joga1'], [8, 0.22, 'joga2'], [9, 0.08]], alcance: 4.2, puxa: 0.14 },
   // contra o chefão (Carlos 28/12): jab, direto, CHUTE PRA FRENTE com a sola do pé (folha dos golpes), gancho, marretada; f = a folha
   socos: [{ passos: [[0, 0.06], [1, 0.12, 'bate'], [2, 0.06]] }, { passos: [[3, 0.08], [4, 0.13, 'bate'], [5, 0.06]] }, { passos: [[0, 0.1], [1, 0.16, 'bate'], [2, 0.1]], f: 'especial2-golpes' },
-          { passos: [[6, 0.09], [7, 0.13, 'bate']] }, { passos: [[8, 0.14], [9, 0.18, 'bate']] }],
+          { passos: [[6, 0.09], [7, 0.13, 'bate']] }, { passos: [[8, 0.14], [9, 0.18, 'bate']] }, { passos: [[5, 0.1], [6, 0.07], [7, 0.14, 'bate'], [8, 0.06], [9, 0.06]], f: 'especial2-palma' }],   // a última: palma alta (Carlos 28/12)
   chefe: { perto: 5, alcance: 3.6, vezes: 5 },   // m do chefão pra trocar pros socos; alcance do soco; x o soco normal (Carlos 28/12)
   voo: { vel: 13, sobe: 12, g: 9.8, gira: 11, abre: 0.22, dura: 3.2 },   // arremesso: m/s pra frente, m/s pra cima, gravidade, rad/s girando, rad entre os dois, s até sumir
 };
@@ -56,6 +57,7 @@ function golpeDoGigante() {   // jogo.js atacar: com o gigante ligado, o atacar 
   if (tipo === 'pega' && !pegaveis().length) { tipo = 'chute'; A.ordem++; }   // ninguém pra pegar: chuta
   const perto = zumbiMaisPerto(tipo === 'chute' ? GIGANTE.chute.alcance : GIGANTE.pega.alcance); if (perto) virarPro(perto);
   A.golpe = { tipo, t: 0, passos: GIGANTE[tipo].passos, feito: new Set(), presos: [] };
+  if (tipo === 'palma' && FOL['especial2-palma']) { A.golpe.passos = GIGANTE.palma.baixa; A.golpe.folha = 'especial2-palma'; }
   tocarSom('vento', 0.9, null, 0.6);
   return true;
 }
@@ -144,8 +146,12 @@ function zerarGigante() { if (gig.ativo) { soltarPresos(gig.ativo); gig.ativo = 
 function vaporDoGigante() { const e = escalaGigante(), a = Math.random() * 6.283; gig.poeira.push({ x: raf.x + Math.cos(a) * 0.4 * e, y: raf.y + Math.sin(a) * 0.4 * e, z: 0.6 * e + Math.random() * 1.2 * e, vx: Math.cos(a) * 0.4, vy: Math.sin(a) * 0.4, sobe: 1.2, t: 0, vida: 1.1, tam: 0.3 + 0.15 * e, vapor: true }); }   // desinchando: vapor saindo do corpo
 function poeirinha(x, y, r, n) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = 0.6 + Math.random() * r; gig.poeira.push({ x: x + Math.cos(a) * 0.3, y: y + Math.sin(a) * 0.3, z: 0.1, vx: Math.cos(a) * v, vy: Math.sin(a) * v, sobe: 0.3 + Math.random() * 0.5, t: 0, vida: 0.8 + Math.random() * 0.7, tam: 0.35 + Math.random() * 0.5 }); } }
 
-// pose do Léo (jogo.js): [folha, quadro]
+// pose do Léo (jogo.js): [folha, quadro]; virado pra cima (cima-direita, cima e os espelhos), a mesma pose DE COSTAS (folha NOME-costas, Carlos 28/12)
 function poseDoGigante() {
+  const p = poseDoGiganteFrente(); if (!p) return p;
+  const c = p[0] + '-costas'; return raf.dir >= 3 && FOL[c] ? [c, p[1]] : p;
+}
+function poseDoGiganteFrente() {
   const A = gig.ativo; if (!A || !FOL.especial2) return null;
   if (A.fase === 'cresce') { let ini = 0; for (const [q, d] of GIGANTE.injecao) { if (A.t < ini + d) return ['especial2', q]; ini += d; }
     const q = Math.min(9, Math.floor((A.t - ini) / GIGANTE.transforma)); return FOL['especial2-transforma'] ? ['especial2-transforma', q] : ['especial2', q < 5 ? 3 : 4]; }
@@ -165,7 +171,7 @@ function desenharGiganteChao() {
 function desenharGigante() {
   const m = C.px_por_metro, A = gig.ativo;
   for (const p of gig.poeira) { const [x, y] = telaDe(p.x, p.y, p.z), u = p.t / p.vida; ctx.fillStyle = p.vapor ? `rgba(235,240,235,${0.4 * (1 - u)})` : `rgba(150,140,125,${0.45 * (1 - u)})`; ctx.beginPath(); ctx.arc(x, y, p.tam * (0.6 + u) * m, 0, 7); ctx.fill(); }
-  if (A && A.fase === 'cresce') for (const f of ['especial2-golpes', 'especial2-socos', 'especial2']) if (FOL[f] && FOL[f].img && !A['aquecida-' + f]) {   // prepara (sobe pra placa de vídeo) as folhas dos golpes durante a transformação: o 1º golpe não engasga
+  if (A && A.fase === 'cresce') for (const f of ['especial2-golpes', 'especial2-socos', 'especial2', 'especial2-palma', 'especial2-costas', 'especial2-golpes-costas', 'especial2-socos-costas', 'especial2-palma-costas']) if (FOL[f] && FOL[f].img && !A['aquecida-' + f]) {   // prepara (sobe pra placa de vídeo) as folhas dos golpes durante a transformação: o 1º golpe não engasga
     A['aquecida-' + f] = true; ctx.globalAlpha = 0.01; ctx.drawImage(FOL[f].img, 0, 0, 2, 2, 0, 0, 1, 1); ctx.globalAlpha = 1; }
   if (A && A.fase === 'cresce' && A.t >= comecoDoCrescer() - 0.3) {   // o efeito de crescer: brilho verde pulsando como coração, faíscas de energia subindo
     const T = A.t, e = escalaGigante(), [x, y] = telaDe(raf.x, raf.y), h = 1.9 * e * m, puls = 0.5 + 0.5 * Math.sin(T * 22);
