@@ -8,13 +8,18 @@
 'use strict';
 
 const GEISER = {
-  n: 22, raio: 30, dura: 12,   // dura: Carlos 29/12, 12 s (era 8)
-  entre: 0.06, alterna: 0.8,   // gêiseres (Carlos 28/12: 22, era 12); m; s jorrando; s entre um nascer e o próximo
-  ciclo: { sobe: 0.3, alto: 1.1, baixa: 0.45, baixo: 0.55 },   // Carlos 28/12: a água SOBE E DESCE, alternando (metade no alto enquanto a outra está baixa); só pega no alto
-  largura: 2, alto: 18, grosso: 5.5,       // m de raio que pega; m de altura da coluna (Carlos 28/12: muito mais altos, era 9); grosso = a largura do desenho como se a coluna tivesse esse tanto de altura (estica só pra cima)
-  aviso: 0.45, baixa: 0.9, poca: 4,   // s borbulhando antes de estourar; s baixando no fim; s da poça
+  n: 37, raio: 30, dura: 12,   // n: Carlos 29/12, 70% a mais (era 22)
+    // dura: Carlos 29/12, 12 s (era 8)
+  entre: 0.03, alterna: 0.6,   // Carlos 29/12: tudo mais rápido (era 0,06 e 0,8)
+    // gêiseres (Carlos 28/12: 22, era 12); m; s jorrando; s entre um nascer e o próximo
+  ciclo: { sobe: 0.2, alto: 0.9, baixa: 0.3, baixo: 0.4 },   // Carlos 29/12: mais rápido (era 0,3 / 1,1 / 0,45 / 0,55)
+    // Carlos 28/12: a água SOBE E DESCE, alternando (metade no alto enquanto a outra está baixa); só pega no alto
+  largura: 1.4, alto: 18, grosso: 3.8,   // Carlos 29/12: mais FINOS (era 2 e 5,5)
+        // m de raio que pega; m de altura da coluna (Carlos 28/12: muito mais altos, era 9); grosso = a largura do desenho como se a coluna tivesse esse tanto de altura (estica só pra cima)
+  aviso: 0.3, baixa: 0.9, poca: 4,   // aviso: Carlos 29/12, mais rápido (era 0,45)
+    // s borbulhando antes de estourar; s baixando no fim; s da poça
   jorra: 0.09,                               // s de cada quadro jorrando (3-6, em vaivém)
-  intro: [[0, 0.1], [1, 0.24], [2, 0.14, 'crava'], [3, 0.24], [4, 0.24, 'estoura'], [5, 0.22], [6, 0.16], [7, 0.24], [8, 0.24], [9, 0.08]],
+  intro: [[0, 0.06], [1, 0.16], [2, 0.1, 'crava'], [3, 0.16], [4, 0.16, 'estoura'], [5, 0.16], [6, 0.12], [7, 0.18], [8, 0.18], [9, 0.06]],   // Carlos 29/12: crava e torce mais rápido
   chefe: { cada: 0.6, vezes: 5, empurra: 1.4 },
   voo: { sobe: [24, 30], vel: [1.5, 3.5], gira: 10, dura: 2.6 },   // m/s pra cima; m/s pro lado (pra fora do gêiser); rad/s; s até sumir (sai da tela)
 };
@@ -48,7 +53,7 @@ function estourarEncanamento() {
   L.sort((p, q) => Math.hypot(p.x - raf.x, p.y - raf.y) - Math.hypot(q.x - raf.x, q.y - raf.y));   // de perto pra longe: a água vai correndo pela tubulação
   L.forEach((p, i) => { ge.jatos.push({ x: p.x, y: p.y, t: -GEISER.aviso - i * GEISER.entre, fase: (i % 2) * GEISER.alterna, chefeT: 0, estourou: false, presos: p.presos });   // fase: os ímpares adiantados no ciclo: alternam
     for (const z of p.presos) if (!ehChefe(z)) { z.naChuva = true; z.acao = null; } });   // quem está em cima do buraco fica preso até a água subir (zumbis.js naChuva, igual a chuva de mísseis)
-  A.fimJorro = A.t + GEISER.aviso + (L.length - 1) * GEISER.entre + GEISER.dura;
+  A.fimJorro = GEISER.dura;   // Carlos 29/12: o especial inteiro (cravar + jorrar) dura GEISER.dura s
   tremor = Math.max(tremor, 1); vibrar(220); tocarSom('explosao', 1, null, 0.5);
   popups.push({ x: raf.x, y: raf.y, txt: 'ESTOURO DO ENCANAMENTO!', t: -0.8, cor: ESP_CFG.cor.rafael });
 }
@@ -72,10 +77,10 @@ function atualizarGeiser(dt) {
 }
 function atualizarJato(J, dt) {
   if (J.t < 0) { if (J.t > -GEISER.aviso && Math.random() < dt * 20) gota(J, 0.4, 2); return; }   // borbulhando
-  if (!J.estourou) { J.estourou = true; tremor = Math.max(tremor, 0.45); tocarSom('explosao', 0.55, null, 0.75 + Math.random() * 0.2); tocarSom('vento', 0.7, null, 0.5); despedacar(J.x, J.y, 8, 0.1, [1.5, 4.5]); for (let k = 0; k < 18; k++) gota(J, 3, 9); }
+  if (!J.estourou) { J.estourou = true; tremor = Math.max(tremor, 0.45); tocarSom('explosao', 0.55, null, 0.75 + Math.random() * 0.2); tocarSom('vento', 0.7, null, 0.5); despedacar(J.x, J.y, 8, 0.1, [1.5, 4.5]); for (let k = 0; k < 11; k++) gota(J, 3, 9); }
   const alto = noAlto(J); if (alto && !J.alto && Math.random() < 0.3) tocarSom('vento', 0.45, null, 0.45 + Math.random() * 0.15); J.alto = alto;
   if (J.fim != null || !noAlto(J)) return;   // baixo / acabou: não pega
-  if (Math.random() < dt * 30) gota(J, 1.6, 8);   // a água caindo em volta
+  if (Math.random() < dt * 18) gota(J, 1.6, 8);   // 18/s cada (37 gêiseres: o mesmo total de pingos dos 22 de antes)   // a água caindo em volta
   for (const z of zumbis) {
     if (z.estado === 'morto' || z.levado || z.porta || Math.hypot(z.x - J.x, z.y - J.y) > GEISER.largura) continue;
     if (ehChefe(z)) { if ((J.chefeT -= dt) <= 0) { J.chefeT = GEISER.chefe.cada; aguaNoChefe(z, J); } continue; }

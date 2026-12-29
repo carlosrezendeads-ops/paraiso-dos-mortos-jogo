@@ -146,11 +146,11 @@ function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucc
 // Cada um explode MISSIL.raio m (granada.js explodirGranada: quem está dentro vira esqueleto; o chefão leva dano) e deixa fumaça que some aos poucos.
 // Os zumbis da área param de medo enquanto chove (zumbis.js atualizarUm: naChuva); a parede não protege (vem do céu).
 // O Carlos fica parado, sem levar dano, e gargalha de braços abertos (folha carlos-especial2) até MISSIL.ri s depois da última explosão. Os mortos aqui não enchem o especial.
-const MISSIL = { n: 24, porVez: 6, rajada: 0.3, entre: 0.2, area: 30, raio: 8, aneis: [[1, 0, 0], [8, 13.5, 0], [15, 25, 0.2]],   // [quantos, raio do anel m, giro]
-                 dispara: 0.8, cai: 0.5, aviso: 0.7, espera: 0.7, ri: 4.4, sobe: 34,   // ri 4,4: o especial 2 inteiro dá 12 s (Carlos 29/12)
+const MISSIL = { n: 48, porVez: 6, rajada: 0.3, entre: 0.07, area: 30, raio: 8, aneis: [[1, 0, 0], [6, 7, 0], [13, 15, 0.2], [28, 25, 0.1]],   // [quantos, raio do anel m, giro]. Carlos 29/12: o DOBRO (era 24, 3 anéis), mais juntos (sem buraco), caindo bem mais rápido (era 0,2 s)
+                 dispara: 0.8, cai: 0.3, aviso: 0.45, espera: 1, ri: 4.8, sobe: 34,   // Carlos 29/12: 1 s depois do último disparo já explode o 1º; queda e explosões mais rápidas; ri 4,8: o especial 2 inteiro dá 12 s
                  altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
 const fimDaRajada = () => MISSIL.dispara + (MISSIL.n / MISSIL.porVez - 1) * MISSIL.rajada;
-const primeiroCai = () => fimDaRajada() + MISSIL.espera + 0.6;
+const primeiroCai = () => fimDaRajada() + MISSIL.espera;
 const fimDosMisseis = () => primeiroCai() + (MISSIL.n - 1) * MISSIL.entre + MISSIL.ri;
 const misseis = { ativo: null, subindo: [], caindo: [], fumacas: [] };
 const misseisAtivo = () => !!misseis.ativo;
@@ -192,7 +192,7 @@ function atualizarMisseis(dt) {
 }
 function explodirMissil(m) {
   explodirGranada({ x: m.x, y: m.y, semtex: true, ceu: true, marca: MISSIL.marca }, MISSIL.raio);
-  for (let k = 0; k < 11; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * MISSIL.raio * 0.3;   // a fumaça nasce no meio do fogo e sobe abrindo
+  for (let k = 0; k < 6; k++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * MISSIL.raio * 0.3;   // a fumaça nasce no meio do fogo e sobe abrindo (6 por míssil: com 48 dá a mesma fumaça dos 24 x 11 de antes)
     misseis.fumacas.push({ x: m.x + Math.cos(a) * r, y: m.y + Math.sin(a) * r, z: 0.8 + Math.random() * 2, vz: 0.7 + Math.random() * 0.9, vx: Math.cos(a) * 0.25 + 0.15, vy: Math.sin(a) * 0.25,
       r: 0.5 + Math.random() * 0.7, t: -0.35 - Math.random() * 0.5, dura: MISSIL.fumaca * (0.7 + Math.random() * 0.5), cor: 175 + Math.floor(Math.random() * 45) }); }
 }
@@ -202,8 +202,8 @@ function poseDosMisseis() {
   const fr = fimDaRajada() + 0.25;
   if (A.t < MISSIL.dispara) return ['especial2', A.t < 0.25 ? 0 : A.t < 0.5 ? 1 : 2];
   if (A.t < fr) return ['especial2', A.tiro != null && A.t - A.tiro < 0.1 ? 3 : 2];   // apontando pro céu; coice a cada rajada
-  if (A.t < fr + 0.5) return ['especial2', A.t < fr + 0.25 ? 4 : 5];
-  const r = A.t - fr - 0.5, par = Math.floor(r / 1.4) % 2 ? 8 : 6;
+  if (A.t < primeiroCai()) return ['especial2', A.t < fr + 0.25 ? 4 : 5];   // Carlos 29/12: só começa a rir quando o 1º míssil explode
+  const r = A.t - primeiroCai(), par = Math.floor(r / 1.4) % 2 ? 8 : 6;
   return ['especial2', par + Math.floor(r / MISSIL.riso) % 2];
 }
 function desenharUmMissil(x, y, ang, m) {   // corpo cinza-oliva, ponta vermelha, aletas e o fogo atrás
