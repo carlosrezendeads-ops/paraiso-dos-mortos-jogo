@@ -84,12 +84,12 @@ const ZCFG = {
   // chegada pelas passagens entre os entulhos (Carlos 08/12): vem de fora, arranca as tábuas uma a uma e entra
   chegada: { longe: 3,   // Carlos 19/12: nascem mais perto da cerca (eram 6 m)
     fora: 0.5, dentro: 2.1, fila: 0.85, lugares: [0.2, 0.5, 0.8] },   // m; até 3 lado a lado na cerca, os outros esperam atrás
-  // descanso antes de cada onda (Carlos 09/12): 10 s antes da 1, 2 e 3; depois +5 s por onda até 40 s antes da 9; 1 min antes do chefão (10).
+  // descanso antes de cada onda (Carlos 09/12): sem espera antes da 1 (Carlos 29/12), 10 s antes da 2 e 3; depois +5 s por onda até 40 s antes da 9; 1 min antes do chefão (10).
   // Da 11 em diante (assumido): 40 s, e 1 min antes de cada chefão. Conta depois de matar o último; os que dormem no mapa não contam
   // da onda 3 em diante (Carlos 09/12): os que chegam vêm cada vez mais juntos (na 9 já entra todo mundo) e todos, fora o chefão,
   // ganham +10% de velocidade (andar e correr) e +5% de velocidade de ataque a cada onda
   // ganho (Carlos 14/12) = quanto mais rápido que no começo andam E atacam, em cada onda (onda 1 = 0, onda 2 = +10%...); da 10 em diante fica o da 9
-  onda: { descanso: [10, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, ganho: [0.25, 0.30, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95] },   // Carlos 19/12: começo menos lento, fim menos absurdo (era 0/10/20/35/50/70/95/110/130%)
+  onda: { descanso: [0, 10, 10, 15, 20, 25, 30, 35, 40, 60], descansoDepois: 40, aPartir: 3, juntaPorOnda: 0.15, ganho: [0.25, 0.30, 0.35, 0.45, 0.55, 0.65, 0.75, 0.85, 0.95] },   // Carlos 19/12: começo menos lento, fim menos absurdo (era 0/10/20/35/50/70/95/110/130%)
   tempoArranca: 2.4,    // s pra arrancar uma tábua
   alcanceCerca: 1.1,    // m: Rafael encostado na cerca leva golpe pelo vão (e acerta o zumbi também)
   maxCorpos: 15,        // mais que isso, o corpo mais antigo e longe some
@@ -126,6 +126,7 @@ const ONDAS = [
     doChao: { total: 50, cada: 0.5, aos: 30, area: [-22, 6, 2, 40], entreSi: 2.2 } },   // Carlos 21/12: Robertos de 3 em 3 s; depois 10 grávidas (1 a cada 6 s) e 30 do chão (1 a cada 2 s, alternando o lugar)
   { chefoes: 1, reforco: 5 },   // Carlos 22/12 (noite): um zumbi a cada 5 s enquanto o chefão vive (chefao.js reforcarChefao)
 ];
+const GRUPO = [[2, 2], [2, 2.5], [2, 3], [2.5, 3.5], [3, 4], [3, 4.5], [3, 5], [3.5, 5.5], [4, 6]];   // Carlos 29/12: de quantos em quantos entram, por onda [menos, mais]; da 9 em diante fica o da 9
 const TIPOS_ONDA = { joao: 'lento', maria: 'mulher', menino: 'menino', magro: 'magro', gordo: 'gordo', gravida: 'gravida' };
 function dadosDaOnda(n) {   // da 11 em diante (assumido, Carlos 14/12): igual à 9 com 10% a mais de cada tipo a cada onda; chefão de novo na 20, 30...
   if (n <= ONDAS.length) return ONDAS[n - 1];
@@ -196,11 +197,12 @@ const ROBERTO_CORRE = [3.4, 3.5, 3.6, 3.8, 4.0, 4.2, 4.4, 4.7, 4.0];   // Carlos
 const velRobertoCorrendo = () => Math.min(ROBERTO_CORRE[Math.min(Math.max(onda.n, 1), ROBERTO_CORRE.length) - 1], CFG.correr * 0.85 * 0.9);
 const velOnda = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).vel) || 1;   // Carlos 23/12: +25% nas ondas 1-3, +10% da 4 em diante (menos na do chefão)
 const velRoberto = () => (onda.n !== FASE.ondaFinal && dadosDaOnda(onda.n).robertoVel) || 1;   // Carlos 23/12: Roberto 50% mais rápido só na onda 9
-const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * VEL_TIPO(T) * ganhoDaOnda() * velOnda() * (T === ZTIPOS.gordo ? velRoberto() : 1);   // vel = outra velocidade do mesmo tipo (Roberto correndo)
+const MAIS_RAPIDO = 1.15;   // Carlos 29/12: zumbis andam e atacam 15% mais rápido (o chefão NÃO: chefao.js usa VEL_GERAL e ATAQUE_GERAL direto)
+const velZumbi = (T, vel = T.vel) => vel * VEL_GERAL * MAIS_RAPIDO * VEL_TIPO(T) * ganhoDaOnda() * velOnda() * (T === ZTIPOS.gordo ? velRoberto() : 1);   // vel = outra velocidade do mesmo tipo (Roberto correndo)
 const ataqueZumbi = () => ganhoDaOnda();   // divide o tempo do preparo e do ataque (também acelera os golpes do jogador: jogo.js)
 const ATAQUE_GERAL = 1.15;   // Carlos 26/12: zumbis (e chefão: chefao.js) atacam 15% mais rápido; o ritmo do jogador não muda
-const ritmoZumbi = () => ataqueZumbi() * ATAQUE_GERAL;
-const MAIS_ZUMBIS = 1.15;   // Carlos 26/12: 15% mais zumbis nas ondas 1 a 9 (todos os tipos, também os do chão e as grávidas da 2ª parte)
+const ritmoZumbi = () => ataqueZumbi() * ATAQUE_GERAL * MAIS_RAPIDO;
+const MAIS_ZUMBIS = 1.15 * 2;   // Carlos 29/12: o DOBRO (fora a onda do chefão). Carlos 26/12: 15% mais zumbis nas ondas 1 a 9 (todos os tipos, também os do chão e as grávidas da 2ª parte)
 const multZumbis = () => (typeof juntos !== 'undefined' ? juntos.mult : 1) * (onda.n < FASE.ondaFinal ? MAIS_ZUMBIS : 1);   // multiplayer: x jogadores (juntos.js)
 const sorteio = (a, b) => a + Math.random() * (b - a), embaralhar = l => l.map(v => [Math.random(), v]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 function prepararOnda(n) {
@@ -221,10 +223,13 @@ function prepararOnda(n) {
     let i = bolsa[tipo].findIndex(b => !recentes.includes(b)); if (i < 0) i = 0;
     const b = bolsa[tipo].splice(i, 1)[0]; recentes.push(b); if (recentes.length > 3) recentes.shift(); return b;
   };
+  let noGrupo = 0, portaGrupo = null;   // quantos ainda faltam entrar do grupo da vez
   let nr = 0; const rodaRoberto = embaralhar(PORTAS.length ? PORTAS : BAR);   // os Robertos que vêm juntos: cada um por uma passagem; robertoCada: os Robertos entram um de cada vez, fora da conta dos outros
-  for (const tipo of lista) { if (D.robertoCada && tipo === 'gordo') { fila.push({ t: 2 + Math.floor(nr / (D.robertoJuntos || 1)) * D.robertoCada + Math.random() * 0.4, b: rodaRoberto[nr++ % rodaRoberto.length], tipo }); continue; } fila.push({ t, b: porta(tipo), tipo, correndo: tipo === 'gordo' && D.correndo }); t += D.ritmo * junta * sorteio(0.5, 1.5); }
+  for (const tipo of lista) { if (D.robertoCada && tipo === 'gordo') { fila.push({ t: 2 + Math.floor(nr / (D.robertoJuntos || 1)) * D.robertoCada + Math.random() * 0.4, b: rodaRoberto[nr++ % rodaRoberto.length], tipo }); continue; } if (!noGrupo) { noGrupo = Math.round(sorteio(...GRUPO[Math.min(n, GRUPO.length) - 1])); portaGrupo = porta(tipo); }
+    fila.push({ t, b: tipo === 'gordo' && D.ladosGordo ? porta(tipo) : portaGrupo, tipo, correndo: tipo === 'gordo' && D.correndo });
+    t += --noGrupo > 0 ? sorteio(0.15, 0.4) : D.ritmo * 0.6 * junta * sorteio(0.7, 1.3); }   // Carlos 29/12: entram em grupos pela mesma passagem (GRUPO), com menos tempo entre um grupo e outro
   for (let i = 0; i < (D.chefoes || 0); i++) fila.push({ t: 0, b: porta('chefao'), tipo: 'chefao' });
-  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] || (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false, parte2: false, chao9: false });
+  Object.assign(onda, { n, fila: fila.sort((p, q) => p.t - q.t), t: K.descanso[n - 1] ?? (D.chefoes ? K.descanso[9] : K.descansoDepois), tempo: 0, reforco: 0, comecou: false, parte2: false, chao9: false });
   sortearKits(n, fila.length);
 }
 // zumbi que volta a valer de onde estava (multiplayer: assumi a partida; jogo salvo: continuar): sem golpe pela metade

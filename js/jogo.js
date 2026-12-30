@@ -4,7 +4,7 @@
 'use strict';
 
 const CFG = {
-  metrosNaTela: 24,      // quantos metros cabem na largura da tela (deitada)
+  metrosNaTela: 28,      // quantos metros cabem na largura da tela (deitada). Carlos 29/12: era 24, câmera um pouco mais longe; no menu dá pra ir de 25% mais perto a 25% mais longe (menu.js)
   alturaRafael: 2.13,    // altura do Rafael EM PÉ PARADO na tela, em metros (todas as folhas têm a mesma régua)
   andar: 3.68, correr: 6.67, // m/s (Carlos 16/12: +15% pros 3 personagens; era 3,2 e 5,8)
   raio: 0.3,             // raio do Rafael pra colisão (m)
@@ -511,12 +511,12 @@ function lerEntrada() {
 }
 
 // ---------- câmera e tamanho ----------
-let W = 0, H = 0, dpr = 1, zoom = 1, zoomBase = 1, afasta = 1; const cam = { x: 0, y: 0 };   // afasta: <1 = câmera mais longe (chuva de mísseis)
+let W = 0, H = 0, dpr = 1, zoom = 1; const cam = { x: 0, y: 0 };
 function redimensionar() {
   dpr = Math.min(devicePixelRatio || 1, 2);
   W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
   tela.width = W; tela.height = H;
-  zoomBase = Math.max(W, H) / (CFG.metrosNaTela * C.px_por_metro); zoom = zoomBase * afasta;
+  zoom = Math.max(W, H) / (CFG.metrosNaTela * (1 + (window.ajusteCamera || 0) / 100) * C.px_por_metro);   // ajusteCamera: -25 (perto) a +25 (longe), menu.js
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
 }
 
@@ -677,7 +677,6 @@ function quadro(t) {
   const cv = chefeNaCotovelada(), foco = cv ? { x: (raf.x + cv.x) / 2, y: (raf.y + cv.y) / 2 } : focoDaCamera(), [qx, qy] = foco ? telaDe(foco.x, foco.y) : [px, py], alvoX = qx, alvoY = qy - 25;   // cotovelada do chefão (arena.js): mostra os dois   // fora (multiplayer): mostra um amigo
   const k = 1 - Math.exp(-dt * 8); cam.x += (alvoX - cam.x) * k; cam.y += (alvoY - cam.y) * k;
   if (!quadro.iniciado) { cam.x = alvoX; cam.y = alvoY; quadro.iniciado = true; }
-  afasta += ((misseisAtivo() ? MISSIL.camera : 1) - afasta) * (1 - Math.exp(-dt * 3)); zoom = zoomBase * afasta;   // Carlos 29/12: na chuva de mísseis a câmera afasta um pouco (suave)
   const mw = W / zoom / 2, mh = H / zoom / 2;
   cam.x = Math.max(mw, Math.min(C.tamanho[0] - mw, cam.x)); cam.y = Math.max(mh, Math.min(C.tamanho[1] - mh, cam.y));
 
@@ -940,7 +939,7 @@ async function iniciar() {
   mostrarCarga(100); bt.disabled = false;
   if (window.__musica) { __musica.menu(); __musica.carregar(); }   // a música só baixa depois que o JOGAR aparece; a do menu começa já (Carlos 18/12)
   requestAnimationFrame(quadro);
-  cenarioDepois(); criarZumbis(); carregarBau(); carregarFogo(); carregarQuebradas(); carregarGranada(); carregarBarreira(); carregarTorre(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
+  carregarBau(); cenarioDepois(); criarZumbis(); carregarFogo(); carregarQuebradas(); carregarGranada(); carregarBarreira(); carregarTorre(); carregarRafaelDepois(); carregarZumbisDepois(); carregarSons(); carregarLojasDepois();   // depois que o JOGAR aparece: não atrasa a abertura
   abrirCapa((quem, salvo) => {   // escolheu o personagem e apertou PRÓXIMO, ou CONTINUAR JOGO (salvo)
     ligarSons(); if (window.__musica) __musica.comecar();   // o som e a tela cheia só são liberados dentro do toque
     atualizarPresenca({ estado: 'jogando', quem });   // multiplayer (rede.js): na lista de online aparece "jogando"

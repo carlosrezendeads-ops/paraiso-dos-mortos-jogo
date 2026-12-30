@@ -453,6 +453,7 @@
 <div id="menu"><div id="telaMenu">
   <div data-tela="inicio"><h2>EXTRAS</h2>
     <button class="op" data-ir="musica">Música e sons</button>
+    <button class="op" data-ir="camera">Câmera</button>
     <button class="op" data-ir="controles">Controles</button>
     <button class="op voltar" data-ir="">Fechar</button></div>
   <div data-tela="pausa" hidden><h2>PAUSADO</h2>
@@ -462,8 +463,13 @@
     <button class="op" id="menuPrincipal">Menu principal</button></div>
   <div data-tela="opcoes" hidden><h2>OPÇÕES</h2>
     <button class="op" data-ir="musica">Música e sons</button>
+    <button class="op" data-ir="camera">Câmera</button>
     <button class="op" data-ir="controles">Controles</button>
     <button class="op voltar" data-ir="pausa">Voltar</button></div>
+  <div data-tela="camera" hidden><h2>CÂMERA</h2>
+    <label>Perto <input type="range" id="camAjuste" min="-25" max="25" step="5"> Longe</label>
+    <p id="camAjusteN">Padrão</p>
+    <button class="op voltar" data-ir="volta">Voltar</button></div>
   <div data-tela="musica" hidden><h2>MÚSICA E SONS</h2>
     <label>Música ligada <input type="checkbox" id="musAtiva"></label>
     <label>Volume <input type="range" id="musVol" min="0" max="100" step="5"> <span id="musVolN">70</span></label>

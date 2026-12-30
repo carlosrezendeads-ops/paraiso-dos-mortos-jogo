@@ -54,7 +54,8 @@ const folhaBau = async n => {   // caixa-grande: 3 quadros (fechada, abrindo, ab
   const [spr, img] = await Promise.all([buscar(`assets/objetos/${n}.json`, 'json'), carregar(`assets/objetos/${n}.${EXT_DESENHO}`)]);
   return { spr, img, brilho: spr.brilho && await carregar(`assets/objetos/${n}-brilho.${EXT_DESENHO}`) };
 };
-const carregarBau = async () => { try { const [a, b] = await Promise.all(['caixa', 'caixa-grande'].map(folhaBau)); FOLBAU = Object.assign(a, { grande: b }); } catch (e) {} };
+const carregarBau = async () => {   // Carlos 29/12: a caixinha primeiro e sozinha (antes esperava a grande, e com o Léo, que baixa muita folha, demorava pra aparecer)
+  try { FOLBAU = await folhaBau('caixa'); FOLBAU.grande = await folhaBau('caixa-grande'); } catch (e) {} };
 const elAbrir = document.getElementById('btAbrir'), elPainelBau = document.getElementById('painelBau');
 const meioBau = b => b.grande ? BAU.grande.meio : [0, 0];
 const distBau = b => { const [mx, my] = meioBau(b); return Math.hypot(Math.max(0, Math.abs(raf.x - b.x) - mx), Math.max(0, Math.abs(raf.y - b.y) - my)); };   // até a borda (grande) ou o meio
@@ -208,7 +209,7 @@ function devolverItem(it) {
 }
 
 function desenharBau(b) {
-  if (!FOLBAU) return;
+  if (!FOLBAU || (b.grande && !FOLBAU.grande)) return;
   const F = b.grande ? FOLBAU.grande : FOLBAU, S = F.spr, k = (b.grande ? BAU.grande.largura : BAU.largura * (b.escala || 1)) * C.px_por_metro / S.quadro[0], alto = (b.queda || 0) * C.px_por_metro;
   const [mx, my] = meioBau(b), [x] = telaDe(b.x, b.y), [, y] = telaDe(b.x - mx, b.y + my);   // pé do desenho = canto da frente, embaixo
   if (b.aereo) desenharCeu(b, x, y);   // paraquedas, sombra e anel (suprimentos.js)

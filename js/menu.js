@@ -1,4 +1,4 @@
-// Paraíso dos Mortos — menu de extras (☰): Música (ligar/desligar, volume) e Controles (mover e mudar o tamanho dos botões).
+// Paraíso dos Mortos — menu de extras (☰): Música (ligar/desligar, volume), Câmera (perto/longe) e Controles (mover e mudar o tamanho dos botões).
 // Tudo fica salvo no aparelho (localStorage).
 'use strict';
 (() => {
@@ -6,10 +6,13 @@
   const CHAVE = 'paraiso-dos-mortos-config';
   const EDITAVEIS = ['correr', 'atacar', 'agachar', 'btMochila', 'btKit', 'mochila'];
   const NOMES = { correr: 'Correr', atacar: 'Atacar', agachar: 'Agachar', btMochila: 'Mochila', btKit: 'Caixinha de remédio', mochila: 'Barra de itens' };
-  let cfg = { musica: { ativa: true, volume: 70 }, efeitos: { ...sonsCfg }, botoes: {} };
+  let cfg = { musica: { ativa: true, volume: 70 }, efeitos: { ...sonsCfg }, botoes: {}, camera: 0 };   // camera: -25 (25% mais perto) a +25 (25% mais longe), jogo.js redimensionar
   try { const s = JSON.parse(localStorage.getItem(CHAVE)); if (s) cfg = { ...cfg, ...s, musica: { ...cfg.musica, ...s.musica }, efeitos: { ...cfg.efeitos, ...s.efeitos } }; } catch (e) {}
   const aplicarEfeitos = () => { Object.assign(sonsCfg, cfg.efeitos); volumeSons(); };
   aplicarEfeitos();
+  const textoCamera = v => v ? `${Math.abs(v)}% mais ${v < 0 ? 'perto' : 'longe'}` : 'Padrão';
+  const aplicarCamera = () => { window.ajusteCamera = cfg.camera; try { redimensionar(); } catch (e) {} };   // antes do cenário carregar não dá: o jogo chama redimensionar quando começa
+  aplicarCamera();
   const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(cfg)); } catch (e) {} };
 
   // ---------- música de fundo: as faixas se alternam, com fade in no começo e fade out no fim de cada uma ----------
@@ -80,10 +83,11 @@
   let tela = null, antes = 'inicio';   // "Voltar" da música volta pra tela de onde veio (extras ou opções da pausa)
   function mostrar(qual) {
     if (qual === 'volta') qual = antes;
-    else if (qual === 'musica') antes = tela || 'inicio';
+    else if (qual === 'musica' || qual === 'camera') antes = tela || 'inicio';
     tela = qual;
     for (const s of telaMenu.querySelectorAll('[data-tela]')) s.hidden = s.dataset.tela !== qual;
     menu.classList.toggle('aberto', !!qual);
+    if (qual === 'camera') { $('camAjuste').value = cfg.camera; $('camAjusteN').textContent = textoCamera(cfg.camera); }
     if (qual === 'musica') { $('musAtiva').checked = cfg.musica.ativa; $('musVol').value = cfg.musica.volume; $('musVolN').textContent = cfg.musica.volume; $('efeAtiva').checked = cfg.efeitos.ativa; $('efeVol').value = cfg.efeitos.volume; $('efeVolN').textContent = cfg.efeitos.volume; }
   }
   window.__menu = { mostrar };   // pausa (salvar.js)
@@ -96,6 +100,7 @@
   });
   $('musAtiva').addEventListener('change', e => { cfg.musica.ativa = e.target.checked; salvar(); aplicarMusica(); });
   $('musVol').addEventListener('input', e => { cfg.musica.volume = +e.target.value; $('musVolN').textContent = e.target.value; salvar(); aplicarMusica(); });
+  $('camAjuste').addEventListener('input', e => { cfg.camera = +e.target.value; $('camAjusteN').textContent = textoCamera(cfg.camera); salvar(); aplicarCamera(); });
   $('efeAtiva').addEventListener('change', e => { cfg.efeitos.ativa = e.target.checked; salvar(); aplicarEfeitos(); });
   $('efeVol').addEventListener('input', e => { cfg.efeitos.volume = +e.target.value; $('efeVolN').textContent = e.target.value; salvar(); aplicarEfeitos(); });
   addEventListener('keydown', e => { if (e.code === 'Escape' && menu.classList.contains('aberto')) mostrar(null); });

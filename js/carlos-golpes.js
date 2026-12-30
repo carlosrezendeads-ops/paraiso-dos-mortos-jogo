@@ -14,6 +14,7 @@ const carlosCombo = { ativo: null, cabecas: [] };
 const ARMA_MIRA3 = { ...ARMAS.pistola, nome: 'mira fina', tempo: MIRA3.entre * 1.5, pose: 'atirando' };
 const alturaCabeca = z => (ZTIPOS[z.tipo].escala || 1) * (z.tipo === 'bebe' ? 0.32 : z.tipo === 'arrasta' ? 0.55 : 1.6);
 function comecarMiraFina() {   // passivas.js golpeDeCombo: o golpe depois das 2 mortes
+  if (!inv.includes('pistola') || !(balas.pistola > 0)) return false;   // Carlos 29/12: só com pistola E munição (o combo não gasta bala); sem isso sai o golpe normal e o combo fica guardado
   const alvos = alvosDaMira(); if (!alvos.length) return false;
   carlosCombo.ativo = { alvos, i: 0, k: 0, prox: 0 }; popups.push({ x: raf.x, y: raf.y, txt: 'MIRA FINA!', t: -0.4, cor: '#ffd25a' });
   return true;
@@ -146,7 +147,7 @@ function prepararGolpesCarlos() {   // começo de partida (lucca.js prepararLucc
 // Cada um explode MISSIL.raio m (granada.js explodirGranada: quem está dentro vira esqueleto; o chefão leva dano) e deixa fumaça que some aos poucos.
 // Os zumbis da área param de medo enquanto chove (zumbis.js atualizarUm: naChuva); a parede não protege (vem do céu).
 // O Carlos fica parado, sem levar dano, e gargalha de braços abertos (folha carlos-especial2) até MISSIL.ri s depois da última explosão. Os mortos aqui não enchem o especial.
-const MISSIL = { n: 96, porVez: 6, rajada: 0.15, entre: 0.2, area: 20, raio: 8, camera: 0.85, aneis: [[4, 2.5, 0], [11, 6.5, 0.3], [17, 10.5, 0.1], [27, 14.5, 0.4], [37, 19, 0.2]],   // [quantos, raio do anel m, giro]. Carlos 29/12: 96 em 20 m (antes 30 m: a maioria caía fora da tela), 1 a cada 0,2 s pra ver cada um; camera 0.85 = vê ~28 m de largura em vez de 24
+const MISSIL = { n: 96, porVez: 6, rajada: 0.15, entre: 0.2, area: 20, raio: 8, aneis: [[4, 2.5, 0], [11, 6.5, 0.3], [17, 10.5, 0.1], [27, 14.5, 0.4], [37, 19, 0.2]],   // [quantos, raio do anel m, giro]. Carlos 29/12: 96 em 20 m (antes 30 m: a maioria caía fora da tela), 1 a cada 0,2 s pra ver cada um
                  dispara: 0.8, cai: 0.3, aviso: 0.45, espera: 1, ri: 3, sobe: 34,   // Carlos 29/12: 1 s depois do último disparo já explode o 1º; queda e explosões mais rápidas; ri 4,8: o especial 2 inteiro dá 12 s
                  altura: 2.3, ceu: 26, riso: 0.17, fumaca: 4.5, marca: 2.2 };   // espera: s parado entre o último que sobe e o 1º que cai; marca = raio (m) da marca queimada
 const fimDaRajada = () => MISSIL.dispara + (MISSIL.n / MISSIL.porVez - 1) * MISSIL.rajada;
