@@ -11,7 +11,7 @@ const CFG = {
   passo: 0.42,           // metros por quadro da animação (andando)
   passoCorrida: 0.62,    // metros por quadro correndo (passada mais longa)
   // Carlos 14/12: os jogáveis pareciam pequenos perto do João e da Maria (que são curvados): Carlos e Léo do tamanho deles em pé, o Rafael um pouco mais alto
-  tamanho: { rafael: 1.1, carlos: 1.06, leo: 1.06, lucca: 0.97 },   // Carlos 29/12: Lucca um pouco mais alto (era 0,91). Carlos 22/12: o Lucca tem 1,50 m (o Carlos 1,75): 1,06 x 1,50 / 1,75
+  tamanho: { rafael: 1.1, carlos: 1.06, leo: 1.06, lucca: 1.0 },   // Carlos 29/12: Lucca um pouco mais alto (era 0,91; depois 0,97), ainda menor que os outros. Carlos 22/12: o Lucca tem 1,50 m (o Carlos 1,75): 1,06 x 1,50 / 1,75
   escalaCorrida: 1,      // ajuste de tamanho da folha de corrida pra bater com a de andar
   agachado: 1.5,         // m/s andando agachado
   tempoApanha: 0.55,     // s da reação do Rafael ao golpe do zumbi
