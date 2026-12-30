@@ -608,7 +608,7 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) investir(dt);
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
-    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
+    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1) * (personagem === 'leo' && raf.soco.arma.nome === 'soco' ? SOCO_LEO : 1); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
     if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
     else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const [fx, fy] = frenteDoRafael(); if (raf.soco.arma.aoGolpe) raf.soco.arma.aoGolpe(raf.soco.alvo); else golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);   // aoGolpe: choque e soco laser do Lucca (lucca.js)
@@ -686,6 +686,7 @@ function quadro(t) {
   barra.style.width = (100 * raf.estamina / CFG.estamina.max) + '%'; barra.classList.toggle('cansado', raf.cansado);
 }
 
+const SOCO_LEO = 1.15;   // Carlos 29/12: os socos do Léo 15% mais rápidos (só os socos: arma, chute e voadora não)
 function desenhar(px, py) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a1c1e'; ctx.fillRect(0, 0, W, H);
   const treme = () => tremor * (Math.random() - 0.5) * 0.35 * C.px_por_metro * zoom;   // explosão perto
