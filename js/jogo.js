@@ -951,26 +951,8 @@ async function iniciar() {
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');
-    }).then(() => { document.body.classList.remove('entrando'); jogando = true; modoTeste(); if (window.__musica) __musica.tocar(); });   // a música do jogo só depois do carregamento (Carlos 18/12)
+    }).then(() => { document.body.classList.remove('entrando'); jogando = true; if (window.__musica) __musica.tocar(); });   // a música do jogo só depois do carregamento (Carlos 18/12)
   });
 }
 window.__jogo = { raf, BAR, zumbis, fazerBarulho, golpearZumbis, get C() { return C; }, get moedas() { return moedas; } };
 iniciar();
-
-// LINK DE TESTE (Carlos 28/12): ?teste=especial2&quem=leo&zumbis=20 = entra com a borda do especial 2 cheia e N zumbis acordados em volta (12 a 26 m); vida sempre cheia, de tipos variados
-function modoTeste() {
-  const q = new URLSearchParams(location.search); if (q.get('teste') !== 'especial2') return;
-  esp.carga = ESP_CFG.acertos2; mostrarEspecial();
-  setInterval(() => { if (!raf.morto) raf.vida = CFG.vida; }, 500);   // no teste não morre (vida sempre cheia)
-  let falta = Math.min(60, +q.get('zumbis') || 20);
-  const soltar = () => {
-    const tipos = Object.keys(ZTIPOS).filter(t => !ZTIPOS[t].chefe && tipoPronto(t)); if (!tipos.length) return setTimeout(soltar, 1000);
-    for (let tenta = 0; falta > 0 && tenta < 400; tenta++) {
-      const a = Math.random() * 6.283, r = 12 + Math.random() * 14, x = raf.x + Math.cos(a) * r, y = raf.y + Math.sin(a) * r; if (dentroDeSolido(x, y)) continue;
-      const z = { x, y, tipo: tipos[falta % tipos.length], dir: 0, espelho: false, estado: 'cacando', t: 0, quadro: 0, dist: 0, ultimo: [raf.x, raf.y], dano: 0, deFora: true, nasceu: 0 };
-      resolver(z, ZCFG.raio); zumbis.push(z); falta--;
-    }
-    if (tipos.length < 5) setTimeout(() => { esp.carga = Math.max(esp.carga, ESP_CFG.acertos2); mostrarEspecial(); }, 3000);   // ainda baixando os outros tipos
-  };
-  setTimeout(soltar, 1500);
-}

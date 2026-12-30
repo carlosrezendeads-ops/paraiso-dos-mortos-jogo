@@ -80,7 +80,7 @@ function abrirCapa(aoJogar) {
     const multi = !soVer && capa.modo === 'multi';   // multiplayer (sala.js): personagem -> JOGADORES ONLINE -> SALA
     $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : !multi ? 'JOGAR' : sala.convite ? 'ENTRAR NA SALA' : 'PRÓXIMO') : pg === 'online' ? 'CONVIDAR' : 'PRÓXIMO';
     if (antes === 'online' && pg !== 'online') fecharOnline();
-    if (pg === 'personagem' && antes !== 'online') { escolher(soVer ? personagemDaCapa() : NOMES[new URLSearchParams(location.search).get('quem')] ? new URLSearchParams(location.search).get('quem') : 'rafael'); for (const n in NOMES) arteDoGiro(n); }   // novo jogo: o Rafael já vem escolhido (?quem=leo: o do link de teste, jogo.js modoTeste)
+    if (pg === 'personagem' && antes !== 'online') { escolher(soVer ? personagemDaCapa() : 'rafael'); for (const n in NOMES) arteDoGiro(n); }   // novo jogo: o Rafael já vem escolhido
     if (pg === 'online') abrirOnline();
     if (pg === 'sala' && sala.dados) desenharSala(sala.dados);
     if (pg === 'inicio') { capa.quem = personagemDaCapa(); capa.pose = 0; mostrarSalvo(); if (sala.convite?.aceito) sala.convite = null; }
