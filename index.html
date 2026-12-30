@@ -402,11 +402,13 @@
   /* melhoria entre as ondas (melhorias.js) */
   #melhoria { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #000a; }
   #melhoria[hidden] { display: none; }
-  #melhoria > div { width: min(560px, 90vw); padding: 18px 22px 22px; text-align: center; color: var(--osso); background: #10130fe8; border: 2px solid var(--sangue2); border-radius: 14px; box-shadow: 0 8px 30px #000c; }
-  #melhoria h2 { margin: 0 0 4px; font: 800 24px system-ui, sans-serif; letter-spacing: 1px; color: #ffd25a; }
-  #melhoria p { margin: 0 0 14px; font-size: 15px; color: #ccc; }
-  #melhoria button { width: calc(50% - 8px); margin: 0 4px; padding: 22px 8px; font: 800 19px system-ui, sans-serif; letter-spacing: .5px; color: #fff; background: linear-gradient(#3a1414, #1d0a0a); border: 2px solid var(--borda); border-radius: 12px; box-shadow: 0 4px 0 #000a; }
-  #melhoria button:active { transform: translateY(3px); box-shadow: 0 1px 0 #000a; }
+  #melhoria > div { display: flex; flex-direction: column; justify-content: center; width: min(390px, 62vw); aspect-ratio: 3 / 2; max-height: 80vh; padding: 14px 18px; box-sizing: border-box;
+    text-align: center; color: var(--osso); background: #0d110fef; border: 1px solid var(--borda); border-radius: 12px; box-shadow: 0 8px 30px #000c; }   /* Carlos 30/12: 6 x 4, sem vermelho */
+  #melhoria h2 { margin: 0 0 2px; font: 800 20px system-ui, sans-serif; letter-spacing: 1px; color: #ffd25a; }
+  #melhoria p { margin: 0 0 12px; font-size: 13px; color: var(--osso2); }
+  #melhoria button { display: block; width: 100%; margin: 5px 0; padding: 12px 8px; font: 700 16px system-ui, sans-serif; letter-spacing: .5px; color: var(--osso);
+    background: #ffffff0d; border: 1px solid var(--borda); border-radius: 8px; }
+  #melhoria button:active { background: #ffd25a22; border-color: #ffd25a; }
   /* editor de controles */
   body.editando .bt { display: flex; align-items: center; justify-content: center; }
   body.editando #correr, body.editando #atacar, body.editando #agachar, body.editando #btMochila, body.editando #btKit, body.editando #mochila { outline: 2px dashed #fff8; outline-offset: 3px; cursor: move; }
