@@ -399,6 +399,14 @@
   #telaMenu label { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 12px 0; font-size: 15px; }
   #telaMenu input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--sangue2); }
   #telaMenu input[type=range] { flex: 1; accent-color: var(--sangue2); }
+  /* melhoria entre as ondas (melhorias.js) */
+  #melhoria { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: #000a; }
+  #melhoria[hidden] { display: none; }
+  #melhoria > div { width: min(560px, 90vw); padding: 18px 22px 22px; text-align: center; color: var(--osso); background: #10130fe8; border: 2px solid var(--sangue2); border-radius: 14px; box-shadow: 0 8px 30px #000c; }
+  #melhoria h2 { margin: 0 0 4px; font: 800 24px system-ui, sans-serif; letter-spacing: 1px; color: #ffd25a; }
+  #melhoria p { margin: 0 0 14px; font-size: 15px; color: #ccc; }
+  #melhoria button { width: calc(50% - 8px); margin: 0 4px; padding: 22px 8px; font: 800 19px system-ui, sans-serif; letter-spacing: .5px; color: #fff; background: linear-gradient(#3a1414, #1d0a0a); border: 2px solid var(--borda); border-radius: 12px; box-shadow: 0 4px 0 #000a; }
+  #melhoria button:active { transform: translateY(3px); box-shadow: 0 1px 0 #000a; }
   /* editor de controles */
   body.editando .bt { display: flex; align-items: center; justify-content: center; }
   body.editando #correr, body.editando #atacar, body.editando #agachar, body.editando #btMochila, body.editando #btKit, body.editando #mochila { outline: 2px dashed #fff8; outline-offset: 3px; cursor: move; }
@@ -480,6 +488,7 @@
 <div id="editor" hidden><span id="edDica"></span>
   <button id="edPadrao">Padrão</button><button id="edCancelar">Cancelar</button><button id="edSalvar">Salvar</button></div>
 <div id="ferramentas" hidden><button id="edMenos">−</button><span id="edTam">100%</span><button id="edMais">+</button></div>
+<div id="melhoria" hidden><div><h2>ONDA CONCLUÍDA</h2><p>Escolha uma melhoria</p><button></button><button></button></div></div>
 <div id="onda"></div><div id="cenaChefao">CHEFE</div><div id="chefe" hidden><img alt=""><div><b>BRUTUMOR</b><span><i></i></span></div></div><div id="avisoOnda"></div>
 <div id="moedas"><i></i><span>0</span></div><canvas id="mapa" hidden></canvas><button id="btAbrir" hidden>ABRIR</button><button id="btDestrancar" hidden></button><button id="btComprar" hidden>COMPRAR MUNIÇÃO · 1000</button>
 <div id="mapaGrande"><div class="moldura"><canvas id="telaMapa"></canvas><button id="fecharMapa">✕</button></div></div>
@@ -604,6 +613,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/suprimentos.js"></script>
 <script src="js/escudo.js"></script>
 <script src="js/especial.js"></script>
+<script src="js/melhorias.js"></script>
 <script src="js/lucca.js"></script>
 <script src="js/carlos.js"></script><script src="js/carlos-golpes.js"></script><script src="js/rafael-golpes.js"></script><script src="js/leo.js"></script><script src="js/leo-gigante.js"></script><script src="js/lucca-raio.js"></script><script src="js/rafael-geiser.js"></script>
 <script src="js/menu.js"></script>

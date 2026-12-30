@@ -59,7 +59,7 @@ function mostrarEspecial() {
 function creditarMorte(z) {
   if (z.creditado) return; z.creditado = true;
   if (esp.ativo || especial2Ativo() || especial2Cheio()) return;
-  const antes = esp.carga; esp.carga = Math.min(ESP_CFG.acertos2, esp.carga + (ESP_CFG.vale[z.tipo] || 1)); mostrarEspecial();
+  const antes = esp.carga; esp.carga = Math.min(ESP_CFG.acertos2, esp.carga + (ESP_CFG.vale[z.tipo] || 1) * fatorMelhoria('especial'));   // +ESPECIAL (melhorias.js): cada morte enche mais mostrarEspecial();
   const pronto = n => antes < ESP_CFG[n] && esp.carga >= ESP_CFG[n];
   if (pronto('acertos') || pronto('acertos2')) { tocarSom('cura', 0.9, null, 0.7); popups.push({ x: raf.x, y: raf.y, txt: pronto('acertos2') ? 'ESPECIAL 2 PRONTO!' : 'ESPECIAL 1 PRONTO!', t: -0.6, cor: ESP_CFG.cor[personagem] }); }
 }

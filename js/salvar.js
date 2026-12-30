@@ -17,7 +17,7 @@ const contarMorte = () => { perfil.zumbisMortos++; };   // morrerZumbi (poderes.
 
 // ---------- pausa ----------
 // pausado = menu aberto (botão de pausa ou ☰), mudando os controles de lugar ou a tela ainda clareando na entrada: o jogo para (zumbis, ondas, tempo)
-const pausado = () => (!juntos.ativo && (document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando'))) || document.body.classList.contains('entrando');   // multiplayer: o jogo não para (os outros continuam)
+const pausado = () => (!juntos.ativo && (document.getElementById('menu').classList.contains('aberto') || document.body.classList.contains('editando') || document.body.classList.contains('escolhendo'))) || document.body.classList.contains('entrando');   // escolhendo: quadro de melhoria (melhorias.js)   // multiplayer: o jogo não para (os outros continuam)
 function pausar() { if (!jogando || raf.morto) return; __menu.mostrar('pausa'); }
 document.getElementById('btPausa').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); pausar(); });
 document.getElementById('salvarSair').addEventListener('click', () => { salvarJogo(); jogando = false; location.reload(); });   // volta pra tela de início (jogando = false: o pagehide não salva de novo)
@@ -49,6 +49,7 @@ function fotoDoJogo() {
     cercas: BAR.map(b => b.feitas),
     baus: baus.map(b => ({ aberto: b.aberto, itens: [...b.itens] })),
     quebradas: quebradas.map(q => ({ ...q })), abertas: LOJAS.filter(l => l.aberta).map(l => l.nome),
+    melhoria: { ...melhoria },   // melhorias.js
     escudo: escudo.tem, escudoT: escudo.t, escudoJaVeio: escudo.jaVeio, escudoOnda: escudo.onda,   // invencibilidade (escudo.js)
     ceu: { caixas: caixasDoCeu, metralhadoras: metralhadorasDoCeu, coracao: coracaoJaVeio, segundaVida },   // Carlos 15/12: antes o coração 2 se perdia ao continuar
     zumbis: zumbis.map(guardarZumbi),
@@ -100,6 +101,7 @@ function continuarJogo(s) {
   s.baus.forEach((b, i) => { if (baus[i]) Object.assign(baus[i], b, { itens: [...b.itens], roda: null, fecha: 0 }); });
   quebradas.splice(0, quebradas.length, ...s.quebradas); for (const l of LOJAS) l.aberta = (s.abertas || []).includes(l.nome);   // lojas destrancadas (lojas.js)
   for (const i of s.mortosDoMapa) { const m = ZUMBIS_MAPA[i]; if (!m) continue; m.morto = true; const z = zumbis.find(z => z.mapa === m); if (z) zumbis.splice(zumbis.indexOf(z), 1); }
+  Object.assign(melhoria, s.melhoria || {});
   Object.assign(escudo, { tem: !!s.escudo, t: s.escudoT || 0, jaVeio: !!s.escudoJaVeio }); if (s.escudoOnda) escudo.onda = s.escudoOnda; else sortearOndaEscudo();
   if (s.ceu) { caixasDoCeu = s.ceu.caixas; metralhadorasDoCeu = s.ceu.metralhadoras || 0; coracaoJaVeio = s.ceu.coracao; segundaVida = s.ceu.segundaVida; }
   prepararOnda(s.onda); salvoOnda = s.onda;   // jogo salvo antigo (sem zumbis): a onda recomeça do começo

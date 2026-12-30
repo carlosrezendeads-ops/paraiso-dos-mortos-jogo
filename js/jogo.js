@@ -435,7 +435,7 @@ function mostrarTempo() {
 function perderVida(n) {
   if (raf.morto) return;
   if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado() || gigante() || raioVermelho() || geiser()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
-  raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra); if (raf.vida > 0.01) return;
+  raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra * fatorMelhoria('vida'));   // +VIDA (melhorias.js) if (raf.vida > 0.01) return;
   const volta = gastarSegundaVida();   // coração 2 (suprimentos.js): cai morto, depois levanta e continua
   if (!volta && juntos.ativo) return cair();   // multiplayer: cai e espera um amigo reanimar (juntos.js)
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0, volta }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); if (!volta) { mostrarTempo(); perfil.perdidas++; salvarPerfil(); }
@@ -444,6 +444,7 @@ function perderVida(n) {
 // recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; cercas como no começo (tempo e recorde justos); moedas e mochila ficam
 const elMorte = document.getElementById('morte');
 function recomecar() {
+  zerarMelhorias();
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, tonto: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = pocas.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; torresGuardadas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
@@ -460,7 +461,7 @@ function rafaelApanha(z, tira = 1 / CFG.golpesPraMorrer, forte = false) {   // t
   if (raf.morto || bloqueouDano()) return;   // campo de força: nem sangra nem envenena
   vibrar(forte || ehChefe(z) ? 1500 : 400);
   sangrar(raf.x, raf.y, raf.x - z.x, raf.y - z.y); envenenar();   // pingos de sangue + veneno sempre (Carlos 07/12)
-  perderVida(CFG.vida * tira); if (raf.morto) return virarPro(z);
+  perderVida(CFG.vida * tira / fatorMelhoria('defesa')); if (raf.morto) return virarPro(z);   // +DEFESA (melhorias.js): golpe de zumbi tira menos
   tocarSom('grito', 0.75);
   if (raf.andando || raf.soco || raf.martelo) return;
   raf.apanha = { t: 0 }; raf.guarda = 0; virarPro(z);
@@ -578,7 +579,7 @@ function quadro(t) {
     : furia() && corre && !raf.agachado ? CFG.correr * PASSIVAS.carlos.corrida * ESP_CFG.leo.corre / ESP_CFG.leo.vel   // Carlos 23/12: o Léo correndo na fúria = o Carlos correndo normal (o / vel desfaz o x vel do fim)
     : (corre ? CFG.correr * (passiva().corrida || 1) : raf.agachado ? CFG.agachado : CFG.andar * (passiva().andar || 1))) * Math.max(0.45, m) * (esp.ativo && esp.ativo.quem === 'rafael' ? ESP_CFG.rafael.vel : furia() ? ESP_CFG.leo.vel : 1) * (gigante() ? GIGANTE.vel : 1);   // Tornado e Fúria (especial.js): mais rápido; gigante do Léo (leo-gigante.js) mais um pouco
     const ax = raf.x, ay = raf.y;
-    raf.x += wx * v * dt; raf.y += wy * v * dt; resolver(raf); empurrarRafael();
+    const vm = v * fatorMelhoria('vel'); raf.x += wx * vm * dt; raf.y += wy * vm * dt; resolver(raf); empurrarRafael();   // +VELOCIDADE (melhorias.js)
     const andou = Math.hypot(raf.x - ax, raf.y - ay);
     escolherDirecao(e.x, e.y);
     raf.correndo = corre && !!FOL.correndo;
@@ -608,7 +609,7 @@ function quadro(t) {
   if (raf.soco && raf.soco.indo) investir(dt);
   if (raf.soco && raf.soco.indo) raf.quadro = raf.soco.corre ? 1 + Math.floor(raf.dist / (raf.agachado ? CFG.passoAgachado : CFG.passoCorrida)) % 4 : 0;
   else if (raf.soco) {
-    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1) * (personagem === 'leo' && raf.soco.arma.nome === 'soco' ? SOCO_LEO : 1); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
+    const antesSoco = raf.soco.t; raf.soco.t += dt * ataqueZumbi() * (furia() ? ESP_CFG.leo.ritmo : 1) * (personagem === 'leo' && raf.soco.arma.nome === 'soco' ? SOCO_LEO : 1) * fatorMelhoria('ritmo'); const T = raf.soco.arma.tempo;   // Carlos 15/12: golpe/tiro/arremesso acelera junto com o ataque dos zumbis da onda (andar não)
     if (raf.soco.granada) soltarGranada(antesSoco, raf.soco.t, T);   // granada sai da mão (granada.js)
     else if (!raf.soco.arma.tiro && antesSoco < T * 0.5 && raf.soco.t >= T * 0.5) {   // braço esticado: acertou zumbi na frente?
       const [fx, fy] = frenteDoRafael(); if (raf.soco.arma.aoGolpe) raf.soco.arma.aoGolpe(raf.soco.alvo); else golpearZumbis(fx, fy, raf.soco.alvo, raf.soco.arma);   // aoGolpe: choque e soco laser do Lucca (lucca.js)

@@ -278,7 +278,7 @@ function chegarZumbis(dt) {
     if (D9.doChao && !D9.doChao.aos && typeof soltarDoChao === 'function') soltarDoChao(D9.doChao, mult);   // chao.js: começa junto com a 1ª grávida (se não tiver hora marcada)
     return;
   }
-  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); }   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
+  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); oferecerMelhoria(); }   // Carlos 30/12: quadro com 2 melhorias (melhorias.js)   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
 }
 // TÁBUA ARRANCADA (Carlos 08/12): é a MESMA da cerca (madeira, cor e tamanho), na mão e voando. Vale pra todo zumbi, de agora e do futuro.
 const soltas = [];   // tábuas voando ou caídas no chão
@@ -518,7 +518,7 @@ function golpearUm(fx, fy, mirado, arma) {
   }
   const R = regraDoGolpe(arma), T = ZTIPOS[alvo.tipo], insta = raf.instaT > 0 && !T.chefe, critico = insta || criticoDoEspecial(arma) || Math.random() < R.chance;   // passivas.js
   golpeAgora = { critico };   // fase.js: o tipo do golpe no placar de dano
-  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * (arma.mult || 1) * (combo ? (furia() ? (T.chefe ? ESP_CFG.leo.danoChefe : ESP_CFG.leo.dano) : CB.roberto && alvo.tipo === 'gordo' ? 1 : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
+  const normal = (T.chefe ? arma.danoChefe / (T.vida * CFG.vida) : 1 / Math.max(1, Math.ceil((R.tiros ? R.tiros[alvo.tipo] ?? R.tiros.outro : T.golpes[arma.golpesComo || arma.como || arma.nome]) / (arma.golpesDiv || 1)))) * R.forca * fatorMelhoria('ataque') * (arma.mult || 1) * (combo ? (furia() ? (T.chefe ? ESP_CFG.leo.danoChefe : ESP_CFG.leo.dano) : CB.roberto && alvo.tipo === 'gordo' ? 1 : CB.dano) : 1);   // mult: calibre 12, dano pela distância (armas.js)
   alvo.dano += critico ? ((R.mata || insta || T.poder && !arma.laser || arma.laser && arma.doEspecial) && !T.chefe ? 1 : normal * (arma.vezes || 3)) : normal;   // Roberto e Magrelo: crítico mata (o do laser do Lucca não: só dano triplo; Carlos 23/12); no especial do Lucca, os 40% matam com 1
   pagarGolpe(alvo, critico ? CFG.moedasCritico : 0);   // moedas por golpe; crítico = valor único (poderes.js)
   // Carlos 15/12: o Roberto morre SEM explodir com crítico/headshot, calibre 12 colado (até 1,2 m) ou 30% das vezes no 3º soco do Léo (granada: granada.js)

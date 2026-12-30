@@ -173,7 +173,7 @@ function aplicarEstado(est) {
   }
   for (let i = zumbis.length - 1; i >= 0; i--) { const z = zumbis[i]; if (!vistos.has(z.id) && !(z.local > agora)) { zumbis.splice(i, 1); juntos.porId.delete(z.id); } }
   onda.parte2 = !!est.p;   // onda 9: já está na 2ª parte (se eu assumir, não solta as grávidas de novo)
-  if (est.n !== onda.n) { onda.n = est.n; sortearKits(onda.n, 20); }
+  if (est.n !== onda.n) { const passou = est.n === onda.n + 1; onda.n = est.n; sortearKits(onda.n, 20); if (passou) oferecerMelhoria(); }   // a onda acabou: cada um escolhe a sua melhoria (melhorias.js)
   const comecou = !!est.c; if (comecou && !onda.comecou) { if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); }
   onda.comecou = comecou; onda.t = est.t;
   (est.b || []).forEach((f, i) => { const b = BAR[i]; if (b && !(b.local > agora) && b.feitas !== f) { if (f > b.feitas) b.novo = 0.5; b.feitas = f; } });

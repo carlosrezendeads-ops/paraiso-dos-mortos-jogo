@@ -53,7 +53,7 @@ function atualizarOndasChefe(dt) {
     const w = ondasChefe[i]; w.t += dt;
     if (!w.bateu && !raf.morto) { const dx = raf.x - w.x, dy = raf.y - w.y, d = Math.hypot(dx, dy);
       if (w.t * O.vel >= d) { w.bateu = true;   // o primeiro anel chegou nele
-        if (d <= O.fere && (dx * w.fx + dy * w.fy) / (d || 1) >= Math.cos(O.abre / 2 * Math.PI / 180)) { perderVida(CFG.vida * O.tira); vibrar(800); tocarSom('grito', 0.75); tremor = Math.max(tremor, 0.6); }
+        if (d <= O.fere && (dx * w.fx + dy * w.fy) / (d || 1) >= Math.cos(O.abre / 2 * Math.PI / 180)) { perderVida(CFG.vida * O.tira / fatorMelhoria('defesa')); vibrar(800); tocarSom('grito', 0.75); tremor = Math.max(tremor, 0.6); }
       } }
     if (w.t > O.alcance / O.vel + O.entre * O.aneis) ondasChefe.splice(i, 1);
   }
