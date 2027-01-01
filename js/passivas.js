@@ -91,7 +91,7 @@ function contarMorteCombo(z) {   // poderes.js morrerZumbi: toda morte
   C.mortes = C.mortes.filter(t => C.relogio - t <= COMBO.em); C.mortes.push(C.relogio);
   if (C.mortes.length < COMBO.mortes) return;
   C.mortes.length = 0; C.pronto = true;
-  popups.push({ x: raf.x, y: raf.y, txt: 'COMBO PRONTO!', t: -0.4, cor: COMBO.cor[personagem] }); tocarSom('pegar', 0.6, null, 1.3);
+  popups.push({ x: raf.x, y: raf.y, txt: 'COMBO PRONTO!', t: 0, cor: COMBO.cor[personagem], rapido: true }); tocarSom('pegar', 0.6, null, 1.3);
 }
 function golpeDeCombo() {   // jogo.js atacar: o golpe que vem depois das 2 mortes
   if (!comboMortes.pronto) return false;

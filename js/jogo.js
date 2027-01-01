@@ -429,6 +429,7 @@ function mostrarTempo() {
   const novo = cronometro >= 1 && (!rec || Math.floor(cronometro) > Math.floor(rec.t));
   if (novo) try { localStorage.setItem(CHAVE_RECORDE, JSON.stringify({ t: cronometro, onda: onda.n })); } catch (e) {}
   document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou na onda ${onda.n}`;
+  document.getElementById('danoMorte').textContent = `💥 Dano ${milhar(danoTotal())} · 💀 ${milhar(placar.mortes)} zumbis · 🔥 ${placar.maxHits || 0} hits seguidos`;   // Carlos 01/01 (fase.js placar)
   const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
   el.textContent = novo ? '🏆 NOVO RECORDE!' : rec ? `Recorde: ${relogio(rec.t)} (onda ${rec.onda})` : '';
 }
@@ -444,7 +445,7 @@ function perderVida(n) {
 // recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; cercas como no começo (tempo e recorde justos); moedas e mochila ficam
 const elMorte = document.getElementById('morte');
 function recomecar() {
-  zerarMelhorias(); zerarAmigos();
+  zerarMelhorias(); zerarAmigos(); zerarHits();
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, tonto: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = pocas.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; torresGuardadas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
@@ -593,7 +594,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarAmigos(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarAmigos(dt); atualizarHits(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) / (furia() ? ESP_CFG.leo.resiste : 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -831,9 +832,9 @@ function desenhar(px, py) {
   // +25 subindo da cabeça
   ctx.font = `bold ${Math.round(0.55 * C.px_por_metro)}px system-ui, sans-serif`; ctx.textAlign = 'center';
   for (let i = popups.length - 1; i >= 0; i--) {
-    const p = popups[i]; p.t += 1 / 60; if (p.t > 1.1) { popups.splice(i, 1); continue; }
+    const p = popups[i]; p.t += 1 / 60; if (p.t > (p.rapido ? 1 : 1.1)) { popups.splice(i, 1); continue; }
     const [x, y] = telaDe(p.x, p.y, 2.5 + p.t * 0.9);
-    ctx.globalAlpha = Math.min(1, 2.2 - p.t * 2); ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(p.txt, x, y);
+    ctx.globalAlpha = p.rapido ? Math.max(0, Math.min(1, (p.t + 0.001) / 0.2, (1 - p.t) / 0.6)) : Math.min(1, 2.2 - p.t * 2);   // rapido: aparece e some com fade em 1 s (COMBO, Carlos 01/01) ctx.lineWidth = 4; ctx.strokeStyle = '#000a'; ctx.strokeText(p.txt, x, y);
     ctx.fillStyle = p.cor || '#ffd34a'; ctx.fillText(p.txt, x, y);
   }
   ctx.globalAlpha = 1;

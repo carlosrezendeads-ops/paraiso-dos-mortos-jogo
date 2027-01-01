@@ -55,9 +55,10 @@ function chamarAmigos() {
 function acabarAmigos() { amigos.ativo = null; amigos.tiros.length = 0; mostrarAmigos(); }
 function zerarAmigos() { amigos.carga = 0; acabarAmigos(); }
 // golpe dado por um amigo: o golpe normal do jogo (zumbis.js golpearUm), só que saindo de onde o amigo está
+let golpeDeAmigo = false;   // enquanto um amigo golpeia: não conta hit (hits.js)
 function golpeDoAmigo(A, z, arma) {
-  const [x, y] = [raf.x, raf.y]; raf.x = A.x; raf.y = A.y; z.doAmigo = true;   // doAmigo: não conta pro combo (passivas.js) e o Roberto não pega no jogador (poderes.js)
-  try { return golpearUm(z.x - A.x, z.y - A.y, z, arma); } finally { raf.x = x; raf.y = y; }
+  const [x, y] = [raf.x, raf.y]; raf.x = A.x; raf.y = A.y; z.doAmigo = true; golpeDeAmigo = true;   // doAmigo: não conta pro combo (passivas.js) e o Roberto não pega no jogador (poderes.js)
+  try { return golpearUm(z.x - A.x, z.y - A.y, z, arma); } finally { raf.x = x; raf.y = y; golpeDeAmigo = false; }
 }
 function atualizarAmigos(dt) {
   encherAmigos(dt);

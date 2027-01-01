@@ -526,7 +526,7 @@ function golpearUm(fx, fy, mirado, arma) {
   const limpo = T.poder && !T.chefe && !alvo.correndo && (critico && !(arma.laser && !arma.doEspecial) ||   // crítico do laser do Lucca não mata na hora (Carlos 23/12)
     (arma.mult || 0) >= 3 || (T.poder === 'explode' && combo && Math.random() < (CB.robertoLimpo || 0)));
   if (limpo) alvo.dano = 1;
-  if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a' }); tremor = Math.max(tremor, 0.25); }
+  if (combo && !critico) { popups.push({ x: alvo.x, y: alvo.y, txt: 'COMBO!', t: 0, cor: '#ffd34a', rapido: true }); tremor = Math.max(tremor, 0.25); }
   if (critico) { popups.push({ x: alvo.x, y: alvo.y, txt: insta ? 'INSTA KILL!' : R.texto, t: 0, cor: insta ? '#ffffff' : '#ff8a1f' }); sangrar(alvo.x, alvo.y, -nx, -ny); tremor = Math.max(tremor, 0.3); }
   if (arma.som) tocarSom(arma.som, critico ? 1 : 0.95, null, critico ? 0.8 : 1); tocarSom(alvo.dano > 0.999 ? 'zmorte' : 'zdor', 0.5, alvo);
   if (alvo.dano > 0.999 && (critico && R.recuo || voa) && (!ZTIPOS[alvo.tipo].poder || voa && voa.limpo) && !T.chefe) {   // soco crítico / 3º soco do Léo: recua bem longe e SÓ DEPOIS morre

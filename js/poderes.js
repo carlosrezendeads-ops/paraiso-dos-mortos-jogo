@@ -42,13 +42,16 @@ function comecarPoder(z) {
 // apanhado do jogador (granada, metralhadora, explosão do Roberto, nuke) paga uma vez na morte, pra ninguém morrer de graça
 // especial = valor único (crítico, fogo: CFG.moedasCritico/moedasFogo). Vários acertos no mesmo zumbi juntos (chumbos da 12) viram UM número só:
 // somam no mesmo "+N"; se um deles foi especial, o zumbi paga só o valor único dele
-function pagarGolpe(z, especial = 0) {
+// Carlos 01/01: golpe do jogador não mostra mais o "+N": conta um HIT (hits.js). Só a morte sem golpe (morte = true) mostra o "+N".
+function pagarGolpe(z, especial = 0, morte = false) {
   const dobro = raf.dobroT > 0 ? 2 : 1, n = (especial || CFG.moedasPorGolpe[z.tipo] || CFG.moedasPorGolpe.outro) * dobro; z.pago = true;   // Double Points (suprimentos.js): dobro
-  const P = z.popMoeda, junto = P && P.t < 0.3 && popups.includes(P);
+  const agora = performance.now() / 1000; if (!morte && !(agora - (z.hitT ?? -9) < 0.02)) contarHit(); z.hitT = agora;   // vários chumbos no mesmo zumbi no mesmo instante = 1 hit
+  const P = z.popMoeda, junto = P && agora - P.quando < 0.3;
   const ganha = !junto ? n : P.especial ? 0 : especial ? n - P.n : n;
   moedas += ganha; elMoedas.textContent = moedas; placar.pontos += ganha;   // pontos da partida (fase.js)
-  if (junto) { if (!P.especial) { P.n = especial ? n : P.n + n; P.especial = !!especial; P.txt = '+' + P.n; } return; }
-  if (!matandoTudo) popups.push(z.popMoeda = { x: z.x, y: z.y, txt: '+' + n, t: 0, n, especial: !!especial });
+  if (junto) { if (!P.especial) { P.n = especial ? n : P.n + n; P.especial = !!especial; if (P.pop) P.pop.txt = '+' + P.n; } return; }
+  z.popMoeda = { quando: agora, n, especial: !!especial };
+  if (morte && !matandoTudo) popups.push(z.popMoeda.pop = { x: z.x, y: z.y, txt: '+' + n, t: 0 });
 }
 // Carlos 22/12 (noite): o chefão caiu: todo zumbi do mapa cai morto junto (sem explodir), e quem ia entrar não entra mais
 function matarTodosComOChefe(c) {
@@ -75,7 +78,7 @@ function jogarVirandoEsqueleto(z, cx, cy, P) {
   z.dano = 0.999; z.quadro = 0; z.acao = { tipo: 'apanha', empurra: P.joga / ZCFG.empurrao, dura: P.voa / ZCFG.tempoApanha, sobe: P.sobe, morteDepois: true, viraEsq: true, t: 0, nx: -dx / d, ny: -dy / d };
 }
 function morrerZumbi(z, t = 0) {
-  if (z.estado !== 'morto' && !z.pago) pagarGolpe(z);
+  if (z.estado !== 'morto' && !z.pago) pagarGolpe(z, 0, true);
   if (z.estado !== 'morto') { placar.mortes++; contarMorteCombo(z); if (ehChefe(z)) { chefaoMorreu(z); matarTodosComOChefe(z); } }   // fase.js
   if (z.chao) { t = Math.max(t, ZTIPOS[z.tipo].tempoMorre || ZCFG.tempoMorre); z.chao = null; }   // derrubado (zumbis.js): já está deitado, não levanta pra cair de novo
   talvezSoltarKit(z); talvezSoltarPoder(z); contarMorte(); Object.assign(z, { estado: 'morto', t, quadro: 0, acao: null, encarando: false, pisca: 0 }); }

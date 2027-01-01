@@ -13,7 +13,7 @@ const VIDA_PTS = { gordo: 300, magro: 200, gravida: 150, bebe: 60, menino: 80, c
 const TIPOS_DANO = ['Corpo a corpo', 'Tiro', 'Headshot', 'Crítico', 'Calibre 12', '12 de perto', 'Especial', 'Explosão', 'Fogo', 'Torre'];
 const placar = { mortes: 0, pontos: 0, dano: {}, concluida: false };
 const vidaPts = z => VIDA_PTS[z.tipo] || VIDA_PTS.outro;
-function zerarPlacar(p) { Object.assign(placar, { mortes: 0, pontos: 0, dano: {}, concluida: false }, p || {}); placar.dano = { ...(p && p.dano) }; }
+function zerarPlacar(p) { Object.assign(placar, { mortes: 0, pontos: 0, dano: {}, concluida: false, maxHits: 0 }, p || {}); placar.dano = { ...(p && p.dano) }; }
 const danoTotal = () => Object.values(placar.dano).reduce((a, b) => a + b, 0);
 function somarDano(pts, tipo) { if (pts > 0) placar.dano[tipo] = (placar.dano[tipo] || 0) + pts; }
 // golpe meu (golpearZumbis): de que tipo foi
@@ -62,7 +62,7 @@ function mostrarFase() {
   perfil.ouro = (perfil.ouro || 0) + O.total; perfil.fases = (perfil.fases || 0) + 1; salvarPerfil();
   el.querySelector('h1').innerHTML = `${FASE.nome} - ${FASE.zona}<small>CONCLUÍDA!</small>`;
   const tipos = TIPOS_DANO.filter(t => placar.dano[t] > 0), max = Math.max(1, ...tipos.map(t => placar.dano[t]));
-  el.querySelector('.numeros').innerHTML = [['⏱ TEMPO', relogio(placar.tempo)], ['💀 ZUMBIS', milhar(placar.mortes)], ['★ PONTOS', milhar(placar.pontos)], ['💥 DANO', milhar(danoTotal())]]
+  el.querySelector('.numeros').innerHTML = [['⏱ TEMPO', relogio(placar.tempo)], ['💀 ZUMBIS', milhar(placar.mortes)], ['★ PONTOS', milhar(placar.pontos)], ['💥 DANO', milhar(danoTotal())], ['🔥 HITS SEGUIDOS', milhar(placar.maxHits || 0)]]
     .map(([n, v]) => `<div><span>${n}</span><b>${v}</b></div>`).join('');
   el.querySelector('.danos').innerHTML = tipos.map(t => `<div><span>${t}</span><i><u style="width:${(placar.dano[t] / max * 100).toFixed(1)}%"></u></i><em>${milhar(placar.dano[t])}</em></div>`).join('') || '<p>sem dano registrado</p>';
   el.querySelector('.ouro').innerHTML = O.linhas.map(([n, v]) => `<div><span>${n}</span><em>+${v}</em></div>`).join('') + `<div class="total"><span>TOTAL</span><img src="assets/ui/moeda.${EXT_DESENHO}" alt=""><b>+0</b></div>`;
