@@ -4,7 +4,7 @@
 // Todo mundo manda a própria posição e pose 10 vezes por segundo. Ninguém machuca ninguém (fogo, tiro e granada só pegam zumbi).
 // Na tela: amigo visível = nick na cor dele em cima da cabeça com uma setinha apontando pra ela; fora da tela = nick + setinha na beirada, do lado onde ele está.
 // No mapa: bolinha na cor de cada um. CAIU (sem vida): cronômetro de 30 s (com centésimos) em cima da cabeça e alerta vermelho piscando no mapa;
-// um amigo vivo com caixinha de remédio chega perto, aparece REANIMAR do lado do botão de atacar: SEGURA 5 s (soltou, recomeça) e ele levanta com 20% da vida e tudo o que tinha.
+// um amigo vivo chega perto (não precisa de kit, Carlos 01/01), aparece REANIMAR do lado do botão de atacar: SEGURA 5 s enchendo a barra (soltou, recomeça) e ele levanta com 20% da vida e tudo o que tinha.
 // Não reanimado em 30 s: fica fora até o fim (a câmera mostra um amigo). Ninguém vivo: fim da partida pra todos.
 // O MUNDO É UM SÓ (Carlos 16/12): caixa aberta e item pego somem pra todos; kit, Insta Kill, Nuke e Double Points caem pra todos, quem chega primeiro pega,
 // e os poderes valem pro time todo (o kit vai pra mochila de quem pegou); loja destrancada, caixa do céu, barricada e metralhadora: as mesmas pra todos.
@@ -399,7 +399,7 @@ function reanimado() {
 }
 // amigo caído perto (pra reanimar)
 function caidoPerto() {
-  if (juntos.estado !== 0 || raf.morto || !kitsGuardados) return null;
+  if (juntos.estado !== 0 || raf.morto) return null;   // Carlos 01/01: não precisa de kit, é só segurar 5 s
   let melhor = JUNTOS.perto, alvo = null;
   for (const o of Object.values(juntos.outros)) if (o.visto && !o.saiu && o.s === 1) { const d = Math.hypot(o.x - raf.x, o.y - raf.y); if (d < melhor) { melhor = d; alvo = o; } }
   return alvo;
@@ -417,7 +417,7 @@ function atualizarReanimar(dt) {
   if (!juntos.reanimando || juntos.reanimando.uid !== alvo.uid) juntos.reanimando = { uid: alvo.uid, t: 0 };
   juntos.reanimando.t += dt; btReanimar.style.setProperty('--p', Math.min(1, juntos.reanimando.t / JUNTOS.reanimar));
   if (juntos.reanimando.t >= JUNTOS.reanimar) {
-    kitsGuardados--; mostrarKits(); enviarRecado(alvo.uid, { t: 'r' }); tocarSom('cura', 1);
+    enviarRecado(alvo.uid, { t: 'r' }); tocarSom('cura', 1);
     popups.push({ x: alvo.x, y: alvo.y, txt: 'REANIMADO!', t: 0, cor: '#7dff8a' }); juntos.reanimando = null; segurandoReanimar = false;
   }
 }

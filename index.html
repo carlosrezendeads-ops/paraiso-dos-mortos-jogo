@@ -101,7 +101,10 @@
   @keyframes espChama { from { inset: -12px; filter: brightness(1); } to { inset: -20px; filter: brightness(1.5); } }
   /* REANIMAR (multiplayer, juntos.js): do lado do botão de atacar; o anel enche enquanto segura */
   #btReanimar { width: 84px; height: 84px; right: calc(206px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: center;
-    border-color: #7dff8a; background: conic-gradient(#7dff8acc calc(var(--p, 0) * 360deg), #0009 0); }
+    border-color: #7dff8a; background: #0009; }
+  #btReanimar::before, #btReanimar::after { content: ''; position: absolute; left: 50%; top: -22px; height: 12px; border-radius: 6px; transform: translateX(-50%); }   /* barra de 5 s (Carlos 01/01) */
+  #btReanimar::before { width: 140px; background: #000b; border: 1.5px solid #7dff8a; box-sizing: border-box; }
+  #btReanimar::after { left: calc(50% - 70px); transform: none; width: calc(var(--p, 0) * 140px); background: #7dff8a; }
   #btReanimar[hidden] { display: none; } #btReanimar img { width: 66%; } #btReanimar span { font: 900 10px system-ui, sans-serif; color: #fff; letter-spacing: .5px; text-shadow: 0 1px 2px #000; }
   #atacar.comer img { display: none; } #atacar.comer::after { content: 'COMER'; color: #fff; font: 900 19px system-ui, sans-serif; letter-spacing: 1px; text-shadow: 0 2px 3px #000; }
   #atacar.comer { background: #2e7d32aa; border-color: #9be28f; }
