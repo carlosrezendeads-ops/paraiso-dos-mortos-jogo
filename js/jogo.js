@@ -64,7 +64,7 @@ async function trocarPersonagem(quem) {
   // folha que esse personagem ainda não tem (Lucca: as das armas ainda vão ser desenhadas): fica a do Carlos no lugar, pra não travar a entrada
   const novas = await Promise.all(nomes.map(n => folhaTeimosa(quem, n).catch(e => { if (n === 'andando' || (FOLHAS_DE[quem] || []).includes(n)) throw e; return folhaTeimosa('carlos', n); })));
   if (escolhido !== quem) return;
-  for (const l of [...Object.values(FOLHAS_DE), ...Object.values(FOLHAS_EXTRAS)]) for (const n of l) delete FOL[n];   // as próprias do personagem anterior saem
+  for (const n in FOL) if (!nomes.includes(n)) delete FOL[n];   // Carlos 01/01: TODAS as do personagem anterior saem (antes ficava o 'especial2' do Rafael e o Léo gigante virava Rafael em algumas direções); as do novo baixam de novo
   personagem = quem; nomes.forEach((n, i) => { FOL[n] = novas[i]; }); carregarExtras(quem); prepararLucca(); SPR = SPR_ANDA = FOL.andando.spr;
   FOLHAS_TACO.forEach(n => { delete FOL[n]; folhaTeimosa(quem, n).then(f => { if (personagem === quem) FOL[n] = f; }, () => {}); });   // as do taco do outro personagem saem; as dele chegam depois
   document.getElementById('retrato').src = `assets/ui/retrato-${quem}.${EXT_DESENHO}`; document.getElementById('retrato').alt = NOMES[quem];
@@ -882,6 +882,11 @@ function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha)
     ctx.save(); if (brilho) { ctx.globalAlpha = brilho; ctx.globalCompositeOperation = 'lighter'; }
     if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
     ctx.drawImage(f.img, sx, sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); ctx.restore();
+  }
+  const O = f.corpo; if (O) {   // por cima, mesmo quadro (ajuda dos amigos, amigos.js: o fogo das duas pistolas do Carlos), com um brilho somado
+    ctx.save(); if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
+    for (const [op, a] of [['source-over', 1], ['lighter', 0.6]]) { ctx.globalCompositeOperation = op; ctx.globalAlpha = (f.alfa ?? 1) * a; ctx.drawImage(O.img, O.quadro * q[0], sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); }
+    ctx.restore();
   }
   ctx.globalAlpha = 1;
 }

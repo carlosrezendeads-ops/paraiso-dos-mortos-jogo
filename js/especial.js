@@ -59,7 +59,7 @@ function mostrarEspecial() {
 function creditarMorte(z) { z.creditado = true; }
 // a cada quadro: cada borda enche sozinha com o tempo de jogo (parado = não enche); a que está em uso não enche. +ESPECIAL (melhorias.js): enche mais rápido
 function encherEspeciais(dt) {
-  if (raf.morto) return;
+  if (raf.morto || !(onda.comecou || onda.n > 1)) return;   // Carlos 01/01: começa a contar quando a onda 1 começa
   const k = dt * fatorMelhoria('especial'), a1 = esp.carga, a2 = esp.carga2;
   if (!esp.ativo) esp.carga = Math.min(ESP_CFG.acertos, esp.carga + k);
   if (!especial2Ativo()) esp.carga2 = Math.min(ESP_CFG.acertos2, esp.carga2 + k);
@@ -148,9 +148,9 @@ function atualizarEspecial(dt) {
 const criticoDoEspecial = arma => golpeDoEspecial(arma) && arma.headshot !== undefined && Math.random() < arma.headshot;   // rajada: 50% (o giro é dano em dobro, sem crítico garantido)
 
 // por baixo do personagem: aura da fúria, anel do giro, brilho da rajada
-function desenharEspecial() {
-  const A = esp.ativo; if (!A) return;
-  const m = C.px_por_metro, [x, y] = telaDe(raf.x, raf.y), T = performance.now() / 1000;
+function desenharEspecial() { const A = esp.ativo; if (A) auraDoEspecial(A, raf.x, raf.y); }
+function auraDoEspecial(A, wx, wy) {   // A = { quem, g, gira }: também a ajuda dos amigos (amigos.js) usa, cada um com a aura do especial 1 dele
+  const m = C.px_por_metro, [x, y] = telaDe(wx, wy), T = performance.now() / 1000;
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   if (A.quem === 'leo') {
     const r = (0.75 + 0.08 * Math.sin(T * 14)) * m, g = ctx.createRadialGradient(x, y - 0.9 * m, 0, x, y - 0.9 * m, r * 1.6);

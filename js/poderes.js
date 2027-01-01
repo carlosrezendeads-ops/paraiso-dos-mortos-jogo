@@ -130,7 +130,7 @@ function explodir(z, d, exceto) {   // exceto: multiplayer, quem já levou a exp
     if (T.poder === 'explode') { if (o.incha === null || o.incha === undefined) Object.assign(o, { estado: 'furioso', incha: 0, quadro: 0, t: P.raiva, correndo: false, acao: null }); continue; }
     sangrar(o.x, o.y, dx, dy); o.dano = 1; o.porta = null; o.esqueleto = T.poder === 'cabeca' || !T.esqueleto ? ZTIPOS.lento.esqueleto : T.esqueleto; morrerZumbi(o, ZCFG.esqueleto + ZCFG.viraEsqueleto);
   }
-  if (d <= P.raio && !z.semDano) rafaelApanha(z, P.tira, true);
+  if (d <= P.raio && !z.semDano && !z.doAmigo) rafaelApanha(z, P.tira, true);   // doAmigo: Roberto que a ajuda dos amigos estourou não machuca o jogador (amigos.js)
   if (!z.semDano) explosaoNosAmigos(z, P.raio, P.tira, exceto);   // multiplayer: os amigos perto também (juntos.js)
 }
 
