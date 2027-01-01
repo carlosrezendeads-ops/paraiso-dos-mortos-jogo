@@ -435,7 +435,7 @@ function mostrarTempo() {
 function perderVida(n) {
   if (raf.morto) return;
   if (raf.invulneravel > 0 || bloqueouDano() || luccaTravado() || carlosTravado() || leoTravado() || rafaelTravado() || gigante() || raioVermelho() || geiser()) return;   // Lucca na finalização do especial: não leva dano (lucca.js)   // bloqueouDano: campo de força ligado (escudo.js)
-  raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra * fatorMelhoria('vida'));   // +VIDA (melhorias.js) if (raf.vida > 0.01) return;
+  raf.vida -= n / ((passiva().vida || 1) * CFG.vidaExtra * fatorMelhoria('vida')); if (raf.vida > 0.01) return;   // +VIDA (melhorias.js)
   const volta = gastarSegundaVida();   // coração 2 (suprimentos.js): cai morto, depois levanta e continua
   if (!volta && juntos.ativo) return cair();   // multiplayer: cai e espera um amigo reanimar (juntos.js)
   raf.vida = 0; raf.veneno = 0; raf.morto = { t: 0, volta }; raf.soco = raf.apanha = raf.martelo = null; raf.guarda = 0; abrirMochila(false); if (!volta) { mostrarTempo(); perfil.perdidas++; salvarPerfil(); }
@@ -444,7 +444,7 @@ function perderVida(n) {
 // recomeçar depois de morrer: volta pro início com a vida cheia e os zumbis de volta; cercas como no começo (tempo e recorde justos); moedas e mochila ficam
 const elMorte = document.getElementById('morte');
 function recomecar() {
-  zerarMelhorias();
+  zerarMelhorias(); zerarAmigos();
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, tonto: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = pocas.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; torresGuardadas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
@@ -593,7 +593,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarAmigos(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) / (furia() ? ESP_CFG.leo.resiste : 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -730,7 +730,7 @@ function desenhar(px, py) {
     const zDentro = noComodo && lojaDe(z) === noComodo; if (zDentro) zp = noComodo.idx;
     figs.push({ f, r, pos: zp, dentro: zDentro, chave: z.estado === 'morto' && z.t >= (z.queimado ? LANCA.morte.tempos[0] : ZCFG.tempoMorre) ? -1e9 : z.y - z.x, deitado: z.estado === 'morto' || deitado(z) });
   }
-  for (const f of figurasDosOutros()) {   // multiplayer: os amigos (juntos.js), como os zumbis
+  for (const f of [...figurasDosOutros(), ...figurasDosAmigos()]) {   // multiplayer: os amigos (juntos.js), como os zumbis; e a ajuda dos amigos (amigos.js)
     const [zx, zy] = telaDe(f.x, f.y), q = f.spr.quadro, ke = kz * f.escala, r = [zx - f.spr.pe[0] * ke, zy - f.spr.pe[1] * ke, q[0] * ke, q[1] * ke];
     if (r[0] > vx1 || r[1] > vy1 || r[0] + r[2] < vx0 || r[1] + r[3] < vy0) continue;
     let zp = C.objetos.length; for (let i = 0; i < C.objetos.length; i++) { const o = C.objetos[i]; if (sobrepoe(o, r) && rafaelAtras(o, f)) { zp = i; break; } }
@@ -819,7 +819,7 @@ function desenhar(px, py) {
   desenharEspecial();      // aura/rastro do especial (especial.js)
   desenharClarao();        // fogo do cano da pistola
   desenharLucca();         // laser, drone, bola e cúpula do Lucca (lucca.js)
-  desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharPersonagemArdendo(); desenharOndasChefe(); desenharExplosoesCarlos(); desenharCabecasCarlos(); desenharSemtex(); desenharMisseis(); desenharGigante(); desenharPedacosNoAr(); desenharGeiser(); desenharSerra();   // cabeças estourando e Semtex (carlos-golpes.js); faíscas do pavio e explosão do barril do Carlos (carlos.js)
+  desenharTirosAmigos(); desenharFaiscasCarlos(); desenharCacosLeo(); desenharTonto(); desenharPersonagemArdendo(); desenharOndasChefe(); desenharExplosoesCarlos(); desenharCabecasCarlos(); desenharSemtex(); desenharMisseis(); desenharGigante(); desenharPedacosNoAr(); desenharGeiser(); desenharSerra();   // cabeças estourando e Semtex (carlos-golpes.js); faíscas do pavio e explosão do barril do Carlos (carlos.js)
   desenharPoderes();   // Insta Kill e Nuke boiando (suprimentos.js)
   desenharArenaNoAr();   // fumaça e faíscas da arena do chefão (arena.js)
   for (const b of baus) if (b.queda > 0) desenharBau(b);   // caixa do céu caindo: por cima de tudo (suprimentos.js)

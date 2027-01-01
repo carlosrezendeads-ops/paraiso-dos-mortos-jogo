@@ -86,7 +86,7 @@ function zerarComboMortes() { comboMortes.mortes.length = 0; comboMortes.pronto 
 function atualizarComboMortes(dt) { comboMortes.relogio += dt; }
 function contarMorteCombo(z) {   // poderes.js morrerZumbi: toda morte
   const C = comboMortes;
-  if (!COMBO.quem.includes(personagem) || C.pronto || z.doCombo || z.doChoque || z.decap || z.partido || z.daSerra) return;
+  if (!COMBO.quem.includes(personagem) || C.pronto || z.doCombo || z.doAmigo || z.doChoque || z.decap || z.partido || z.daSerra) return;
   if (esp.ativo || misseisAtivo() || carlosFim.ativo || lucca.fim || rafaelFim.ativo || carlosCombo.ativo || choque.ativo || serra.voo || raf.soco && (raf.soco.arma === ARMA_CHOQUE || raf.soco.arma === ARMA_SERRA)) return;
   C.mortes = C.mortes.filter(t => C.relogio - t <= COMBO.em); C.mortes.push(C.relogio);
   if (C.mortes.length < COMBO.mortes) return;
