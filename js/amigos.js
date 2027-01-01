@@ -3,11 +3,11 @@
 // aparecem num RAIO DE LUZ BRANCA da largura deles (Carlos 01/01; e somem do mesmo jeito) e lutam sozinhos por AMIGOS.dura s, cada um COM O
 // ESPECIAL 1 DELE, com as cores e a aura de verdade (especial.js auraDoEspecial): Léo FÚRIA, Rafael TORNADO (gira o cano), Carlos VELHO OESTE
 // (duas pistolas com fogo), Lucca SOBRECARGA (laser laranja).
-// Bem ativos: correm atrás do zumbi mais perto (sem dois no mesmo, se der), sempre DENTRO DA TELA; sem zumbi, ficam perto do jogador.
+// Bem ativos: correm atrás do zumbi mais perto (sem dois no mesmo, se der), sempre DENTRO DA TELA; sem zumbi na tela, cada um procura sozinho (pontoDePasseio).
 // Ninguém machuca eles, e eles nunca machucam o jogador (o Roberto que eles estouram não pega nele: poderes.js explodir, z.doAmigo).
 // As mortes deles não contam pro combo (passivas.js). No multiplayer não tem (cada um já tem amigos de verdade).
 'use strict';
-const AMIGOS = { tempo: 40, dura: 10, luz: 0.45, cor: '#7ae0ff', perto: 2.2,
+const AMIGOS = { tempo: 40, dura: 10, luz: 0.45, cor: '#7ae0ff', procura: 30, espaco: 2,   // espaco: distância mínima entre um amigo e outro (m, Carlos 01/01: não ficam juntos); procura: até onde vão atrás de zumbi fora da tela (m)
   leo: { folha: 'soco', alcance: 1.2, cada: 0.34, vel: 6.6, arma: () => ({ ...ARMAS.soco, mult: ESP_CFG.leo.dano, doEspecial: true, semCombo: true, voa3: true }) },
   rafael: { folha: 'girando-cano', alcance: ESP_CFG.rafael.raio, cada: ESP_CFG.rafael.golpeCada, vel: 6.2, gira: true, arma: () => ({ ...ARMAS.cano, mult: ESP_CFG.rafael.dano, doEspecial: true, semCombo: true }) },
   carlos: { folha: 'duas-pistolas', fogo: 'duas-pistolas-fogo', alcance: 8, cada: ESP_CFG.carlos.cada, vel: 6.2, tiro: 'ouro', arma: () => ({ ...ARMAS.pistola, alcance: 8.5, doEspecial: true, semCombo: true, chance: ESP_CFG.carlos.headshot }) },
@@ -78,9 +78,17 @@ function atualizarAmigos(dt) {
     let mx = 0, my = 0, quer = 0;
     if (!naTela(A.x, A.y)) { const d = Math.hypot(raf.x - A.x, raf.y - A.y) || 1; quer = d; mx = (raf.x - A.x) / d; my = (raf.y - A.y) / d; }   // saindo da tela: volta pro lado do jogador
     else if (alvo) { const d = Math.hypot(alvo.x - A.x, alvo.y - A.y); quer = d > P.alcance * 0.8 ? d - P.alcance * 0.5 : 0; mx = (alvo.x - A.x) / (d || 1); my = (alvo.y - A.y) / (d || 1); }
-    else { const d = Math.hypot(raf.x - A.x, raf.y - A.y); if (d > AMIGOS.perto) { quer = d - AMIGOS.perto; mx = (raf.x - A.x) / d; my = (raf.y - A.y) / d; } }
+    else {   // sem zumbi na tela: cada um com personalidade própria (Carlos 01/01), não segue o jogador. Vai na direção do zumbi mais perto fora da
+      // tela (parando na beirada) ou, sem nenhum, passeia: escolhe um ponto da tela, anda até lá, olha em volta um pouco e escolhe outro
+      const longe = zumbis.filter(apanhavel).reduce((m, z) => { const d = Math.hypot(z.x - A.x, z.y - A.y); return d < m[0] ? [d, z] : m; }, [AMIGOS.procura, null])[1];
+      if (longe) A.passeio = { x: longe.x, y: longe.y, espera: 0 };
+      else if (!A.passeio || (A.passeio.espera -= dt) < -9) A.passeio = pontoDePasseio(A);
+      const P2 = A.passeio, d = Math.hypot(P2.x - A.x, P2.y - A.y);
+      if (d > 0.3) { quer = d; mx = (P2.x - A.x) / d; my = (P2.y - A.y) / d; }
+      else if (P2.espera > 0) P2.espera -= dt; else A.passeio = pontoDePasseio(A);
+    }
     const anda = Math.min(quer, P.vel * dt);
-    if (anda > 0.001) { const ax = A.x, ay = A.y; A.x += mx * anda; A.y += my * anda; resolver(A); if (!naTela(A.x, A.y) && naTela(ax, ay)) { A.x = ax; A.y = ay; } A.passo += Math.hypot(A.x - ax, A.y - ay); A.andando = true; }
+    if (anda > 0.001) { const ax = A.x, ay = A.y; A.x += mx * anda; A.y += my * anda; resolver(A); if (!naTela(A.x, A.y) && naTela(ax, ay)) { A.x = ax; A.y = ay; if (A.passeio) A.passeio = pontoDePasseio(A); } A.passo += Math.hypot(A.x - ax, A.y - ay); A.andando = true; }   // na beirada da tela: troca de rumo
     if (alvo || A.andando) [A.dir, A.espelho] = direcaoDoMundo(alvo ? alvo.x - A.x : mx, alvo ? alvo.y - A.y : my);
     A.gira = P.gira && alvo && Math.hypot(alvo.x - A.x, alvo.y - A.y) < P.alcance + 0.6 ? A.gira + dt : 0;
     if ((A.prox -= dt) > 0 || !alvo) continue;
@@ -90,6 +98,24 @@ function atualizarAmigos(dt) {
     else golpeDoAmigo(A, alvo, P.arma());
     if (P.tiro) { amigos.tiros.push({ x0: A.x, y0: A.y, x1: alvo.x, y1: alvo.y, cor: P.tiro, t: 0 }); A.fogoT = 0; }
   }
+  if (lutando) afastarAmigos(dt);
+}
+// sempre um pouco de distância entre eles: quem está perto demais de outro é empurrado pro lado, devagar (sem sair da tela)
+function afastarAmigos(dt) {
+  const L = amigos.ativo.lista, k = Math.min(1, dt * 5);
+  for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+    const a = L[i], b = L[j]; let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d >= AMIGOS.espaco) continue;
+    if (d < 0.01) { dx = Math.cos(i + j); dy = Math.sin(i + j); d = 1; }
+    const e = (AMIGOS.espaco - d) / 2 * k, ux = dx / d * e, uy = dy / d * e;
+    for (const [p, s] of [[a, -1], [b, 1]]) { const ox = p.x, oy = p.y; p.x += ux * s; p.y += uy * s; resolver(p); if (!naTela(p.x, p.y)) { p.x = ox; p.y = oy; } }
+  }
+}
+// um lugar pra passear: dentro da tela, livre, a 3-8 m de onde ele está, longe dos outros amigos; chegando, fica 0,3-1 s olhando em volta
+function pontoDePasseio(A) {
+  for (let k = 0; k < 12; k++) { const a = Math.random() * 6.283, r = 3 + Math.random() * 5, x = A.x + Math.cos(a) * r, y = A.y + Math.sin(a) * r;
+    if (naTela(x, y) && !dentroDeSolido(x, y) && linhaLivre(A.x, A.y, x, y) && amigos.ativo.lista.every(o => o === A || Math.hypot(o.x - x, o.y - y) > AMIGOS.espaco * 1.5)) return { x, y, espera: 0.3 + Math.random() * 0.7 }; }
+  return { x: raf.x + (Math.random() - 0.5) * 4, y: raf.y + (Math.random() - 0.5) * 4, espera: 0.5 };
 }
 // desenho: entra na fila de figuras igual aos amigos do multiplayer (jogo.js)
 function figurasDosAmigos() {
