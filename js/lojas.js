@@ -63,9 +63,9 @@ function solidosDasLojas() {   // 4 paredes (a da fachada com o vão da porta) +
   }
 }
 // trancada até o jogador pagar na porta (depois de concluir a onda dela); morreu: tranca de novo (salvar.js)
-const trancada = l => !!LOJA.libera[l.nome] && !l.aberta;
+const trancada = l => apocalipse() || (!!LOJA.libera[l.nome] && !l.aberta);   // MODO APOCALIPSE (Carlos 01/01): todas fechadas, sem cadeado e sem abrir
 const elDestrancar = document.getElementById('btDestrancar');
-const portaPerto = () => LOJAS.find(l => { const [fora, ao] = relPorta(l, raf); return trancada(l) && Math.abs(ao) < l.porta.largura / 2 + 1 && fora > 0 && fora < LOJA.aviso; });
+const portaPerto = () => !apocalipse() && LOJAS.find(l => { const [fora, ao] = relPorta(l, raf); return trancada(l) && Math.abs(ao) < l.porta.largura / 2 + 1 && fora > 0 && fora < LOJA.aviso; });
 const podeAbrir = l => { const [n, custo] = LOJA.libera[l.nome]; return onda.n > n && moedas >= custo; };
 function trancarLojas() {   // a cada quadro (jogo.js): a parede do vão e o botão de abrir
   for (const l of LOJAS) {
@@ -115,10 +115,11 @@ function figurasDaLoja(l, pos) {
 // GP (porta embaixo da cobertura solar) e farmácia (porta do lado que a câmera não vê): as correntes vão por cima de tudo, com o jogador perto
 const portaEscondida = l => l.grupo || l.porta.lado === 'leste' || l.porta.lado === 'norte';
 function correntesPorCima() {   // depois de todos os objetos (jogo.js)
+  if (apocalipse()) return;
   for (const l of LOJAS) if (portaEscondida(l) && trancada(l) && Math.hypot(raf.x - pontoDaPorta(l, 0)[0], raf.y - pontoDaPorta(l, 0)[1]) < 10) { ctx.globalAlpha = 1; desenharPorta(l, true); }
 }
 function desenharPorta(l, porCima = false) {
-  if (!LOJA.libera[l.nome] || (portaEscondida(l) && !porCima)) return;   // loja sem cadeado; porta escondida: só pelo correntesPorCima
+  if (apocalipse() || !LOJA.libera[l.nome] || (portaEscondida(l) && !porCima)) return;   // loja sem cadeado; porta escondida: só pelo correntesPorCima
   const w = l.porta.largura, A = pontoDaPorta(l, 0.05, -w / 2), B = pontoDaPorta(l, 0.05, w / 2), H = LOJA.alturaCorrente;
   if (!trancada(l)) {
     const q = [telaDe(...A, 0), telaDe(...B, 0), telaDe(...B, H), telaDe(...A, H)];

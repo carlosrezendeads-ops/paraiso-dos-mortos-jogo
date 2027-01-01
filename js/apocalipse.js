@@ -2,7 +2,7 @@
 // e vai crescendo até vir muitos o tempo todo (ritmo do Carlos, 01/01: veja APOC.degrau). O placar é quantos zumbis você mata (recorde por personagem). O outro modo é o HISTÓRIA (as ondas).
 // Por dentro usa a mesma chegada das ondas (zumbis.js chegarZumbis: onda.fila), só que a fila é alimentada aqui a cada quadro, e a onda nunca "acaba".
 // A cada APOC.nivel s sobe um NÍVEL: zumbis um pouco mais rápidos (onda.n = nível, até 9; o chefão não vem), quadro de melhoria (melhorias.js) e 2 kits
-// espalhados nas próximas mortes. Caixa do céu a cada APOC.ceu s. Não tem "continuar" (não salva).
+// espalhados nas próximas mortes. Caixa do céu a cada APOC.ceu s. Lojas todas fechadas, sem cadeado (lojas.js trancada). Não tem "continuar" (não salva).
 // MULTIPLAYER (Carlos 01/01): o anfitrião solta os zumbis (em dobro, APOC.multi) e manda o nível e o relógio pros outros (juntos.js).
 'use strict';
 const APOC = {
@@ -11,7 +11,7 @@ const APOC = {
   ritmo: [1 / 4, 1 / 3, 1 / 2, 1],   // zumbis por segundo nos primeiros degraus (1 a cada 4 s, 3 s, 2 s, 1 s); depois 2, 3, 4, 5... por segundo, sem parar
   multi: 2,                  // multiplayer: o dobro
   vivos: 80, vivosMulti: 120,   // no máximo tantos vivos ao mesmo tempo (pro jogo não pesar)
-  ceu: 120,                  // s entre as caixas do céu
+  ceu: 30,                   // s entre as caixas do céu (Carlos 01/01)
   tipos: [[0, 'joao', 6], [0, 'maria', 4], [40, 'menino', 2], [70, 'magro', 2], [120, 'gordo', 1], [180, 'gravida', 1]],   // [a partir de s, tipo (TIPOS_ONDA), peso no sorteio]
 };
 let modoJogo = 'historia';
