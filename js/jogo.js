@@ -429,7 +429,7 @@ function mostrarTempo() {
   const novo = cronometro >= 1 && (!rec || Math.floor(cronometro) > Math.floor(rec.t));
   if (novo) try { localStorage.setItem(CHAVE_RECORDE, JSON.stringify({ t: cronometro, onda: onda.n })); } catch (e) {}
   document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou na onda ${onda.n}`;
-  document.getElementById('danoMorte').textContent = `💥 Dano ${milhar(danoTotal())} · 💀 ${milhar(placar.mortes)} zumbis · 🔥 ${placar.maxHits || 0} hits seguidos`;   // Carlos 01/01 (fase.js placar)
+  document.getElementById('danoMorte').textContent = `💀 ${milhar(placar.mortes)} zumbis · 💥 Dano ${milhar(danoTotal())}`;   // Carlos 01/01 (fase.js placar)
   const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
   el.textContent = novo ? '🏆 NOVO RECORDE!' : rec ? `Recorde: ${relogio(rec.t)} (onda ${rec.onda})` : '';
 }

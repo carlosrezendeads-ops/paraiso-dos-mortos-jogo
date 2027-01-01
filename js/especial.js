@@ -64,7 +64,7 @@ function encherEspeciais(dt) {
   if (!esp.ativo) esp.carga = Math.min(ESP_CFG.acertos, esp.carga + k);
   if (!especial2Ativo()) esp.carga2 = Math.min(ESP_CFG.acertos2, esp.carga2 + k);
   const p1 = a1 < ESP_CFG.acertos && esp.carga >= ESP_CFG.acertos, p2 = a2 < ESP_CFG.acertos2 && esp.carga2 >= ESP_CFG.acertos2;
-  if (p1 || p2) { tocarSom('cura', 0.9, null, 0.7); popups.push({ x: raf.x, y: raf.y, txt: p2 ? 'ESPECIAL 2 PRONTO!' : 'ESPECIAL 1 PRONTO!', t: -0.6, cor: ESP_CFG.cor[personagem] }); }
+  if (p1 || p2) tocarSom('cura', 0.9, null, 0.7);   // pronto: só o som e a borda do botão (sem texto na tela, Carlos 01/01)
   if (a1 !== esp.carga || a2 !== esp.carga2) mostrarEspecial();
 }
 // um especial interrompe o outro (Carlos 30/12): apertou o 1 no meio do 2 (ou da finalização do 1), o outro para na hora

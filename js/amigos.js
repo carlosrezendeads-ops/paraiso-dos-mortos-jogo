@@ -8,10 +8,10 @@
 // As mortes deles não contam pro combo (passivas.js). No multiplayer não tem (cada um já tem amigos de verdade).
 'use strict';
 const AMIGOS = { tempo: 40, dura: 10, luz: 0.45, cor: '#7ae0ff', perto: 2.2,
-  leo: { folha: 'soco', alcance: 1.2, cada: 0.34, vel: 6.6, arma: () => ({ ...ARMAS.soco, mult: ESP_CFG.leo.dano, doEspecial: true, semCombo: true, voa3: true }), nome: 'FÚRIA!' },
-  rafael: { folha: 'girando-cano', alcance: ESP_CFG.rafael.raio, cada: ESP_CFG.rafael.golpeCada, vel: 6.2, gira: true, arma: () => ({ ...ARMAS.cano, mult: ESP_CFG.rafael.dano, doEspecial: true, semCombo: true }), nome: 'TORNADO!' },
-  carlos: { folha: 'duas-pistolas', fogo: 'duas-pistolas-fogo', alcance: 8, cada: ESP_CFG.carlos.cada, vel: 6.2, tiro: 'ouro', arma: () => ({ ...ARMAS.pistola, alcance: 8.5, doEspecial: true, semCombo: true, chance: ESP_CFG.carlos.headshot }), nome: 'VELHO OESTE!' },
-  lucca: { folha: 'atirando-laser', alcance: 8, cada: 0.16, vel: 6.2, tiro: 'laranja', arma: () => ({ ...ARMAS.laser, alcance: 8.5, doEspecial: true, semCombo: true }), nome: 'SOBRECARGA!' } };
+  leo: { folha: 'soco', alcance: 1.2, cada: 0.34, vel: 6.6, arma: () => ({ ...ARMAS.soco, mult: ESP_CFG.leo.dano, doEspecial: true, semCombo: true, voa3: true }) },
+  rafael: { folha: 'girando-cano', alcance: ESP_CFG.rafael.raio, cada: ESP_CFG.rafael.golpeCada, vel: 6.2, gira: true, arma: () => ({ ...ARMAS.cano, mult: ESP_CFG.rafael.dano, doEspecial: true, semCombo: true }) },
+  carlos: { folha: 'duas-pistolas', fogo: 'duas-pistolas-fogo', alcance: 8, cada: ESP_CFG.carlos.cada, vel: 6.2, tiro: 'ouro', arma: () => ({ ...ARMAS.pistola, alcance: 8.5, doEspecial: true, semCombo: true, chance: ESP_CFG.carlos.headshot }) },
+  lucca: { folha: 'atirando-laser', alcance: 8, cada: 0.16, vel: 6.2, tiro: 'laranja', arma: () => ({ ...ARMAS.laser, alcance: 8.5, doEspecial: true, semCombo: true }) } };
 const QUEM_AMIGOS = ['leo', 'rafael', 'carlos', 'lucca'];
 const amigos = { carga: 0, ativo: null, tiros: [] };   // ativo = { t, lista: [{ quem, x, y, ... }] }
 const amigosAtivo = () => !!amigos.ativo;
@@ -30,7 +30,7 @@ function encherAmigos(dt) {   // a cada quadro (atualizarAmigos): enche com o te
   if (amigos.ativo || amigosCheio() || raf.morto || !(onda.comecou || onda.n > 1) || (typeof juntos !== 'undefined' && juntos.ativo)) return;
   amigos.carga = Math.min(AMIGOS.tempo, amigos.carga + dt * fatorMelhoria('especial'));   // +ESPECIAL (melhorias.js) vale aqui também
   if (amigos.carga >= AMIGOS.tempo * 0.6) folhasDosAmigos();   // perto de encher: já baixa os desenhos dos outros
-  if (amigosCheio()) { popups.push({ x: raf.x, y: raf.y, txt: 'AMIGOS PRONTOS!', t: -0.6, cor: AMIGOS.cor }); tocarSom('cura', 0.9, null, 0.8); }
+  if (amigosCheio()) tocarSom('cura', 0.9, null, 0.8);   // pronto: só o som e a borda do botão (sem texto na tela, Carlos 01/01)
   mostrarAmigos();
 }
 // está dentro da tela? (margem em m: dos lados, em cima pra caber a cabeça, embaixo)
@@ -48,8 +48,7 @@ function chamarAmigos() {
   });
   amigos.ativo = { t: 0, lista };
   tremor = Math.max(tremor, 0.3); tocarSom('grito', 1, null, 1.1);
-  popups.push({ x: raf.x, y: raf.y, txt: 'AMIGOS!', t: -0.8, cor: AMIGOS.cor });
-  lista.forEach((A, i) => popups.push({ x: A.x, y: A.y, txt: AMIGOS[A.quem].nome, t: -0.8 - i * 0.15, cor: ESP_CFG.cor[A.quem] }));
+  popups.push({ x: raf.x, y: raf.y, txt: 'AMIGOS!', t: -0.8, cor: AMIGOS.cor });   // sem o nome do especial em cima de cada um (Carlos 01/01)
   mostrarAmigos();
 }
 function acabarAmigos() { amigos.ativo = null; amigos.tiros.length = 0; mostrarAmigos(); }

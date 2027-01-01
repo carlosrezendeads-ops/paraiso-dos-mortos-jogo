@@ -9,7 +9,7 @@ const elHits = document.getElementById('hits'), elHitsN = elHits.querySelector('
 const corDoHit = n => HITS.cores.reduce((c, [de, cor]) => n >= de ? cor : c, HITS.cores[0][1]);
 function contarHit() {
   if (typeof golpeDeAmigo !== 'undefined' && golpeDeAmigo) return;
-  hits.n++; hits.t = 0; elHitsN.textContent = hits.n; placar.maxHits = Math.max(placar.maxHits || 0, hits.n);   // maior sequência: vai pro resultado (fase.js) e pra tela de morte
+  hits.n++; hits.t = 0; elHitsN.textContent = hits.n;
   elHits.style.setProperty('--cor', corDoHit(hits.n)); elHits.classList.toggle('quente', hits.n >= 80);
   elHits.classList.remove('some', 'bate'); void elHits.offsetWidth; elHits.classList.add('bate'); elHits.hidden = false;   // pulinho a cada acerto
 }
