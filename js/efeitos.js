@@ -9,7 +9,8 @@ const EFE = {
   venenoCada: 3,         // s entre uma perda de vida e outra
   venenoTira: 2,         // vida (de 100) que perde a cada vez: veneno inteiro = 20
   pingos: 12,            // pingos de sangue por golpe
-  manchaDura: 5,         // s que a mancha fica no chão até sumir (no máximo 500 manchas: a mais antiga some, pelos 60 quadros)
+  manchaDura: 5,         // s que a mancha fica no chão até sumir
+  maxManchas: 250,       // mais que isso, a mais antiga some (Carlos 01/01: no minuto 3 do Apocalipse eram 500 e travava)
   forteVezes: 3, manchaForte: 10, manchaSome: 3,   // especiais (Carlos 18/12): 3x os pingos; a mancha fica 10 s inteira e some em 3 s
   fumacaCada: 0.07,      // s entre uma fumacinha e outra
   fumacaDura: 1.6,       // s de vida de cada fumacinha
@@ -35,7 +36,7 @@ function atualizarEfeitos(dt) {
   relogioEfe += dt;
   for (let i = pingos.length - 1; i >= 0; i--) {
     const p = pingos[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vz -= 9.8 * dt;
-    if (p.z <= 0) { manchas.push({ x: p.x, y: p.y, r: p.r * (1.4 + Math.random()), t: 0, fica: p.fica }); if (manchas.length > 500) manchas.shift(); pingos.splice(i, 1); }
+    if (p.z <= 0) { manchas.push({ x: p.x, y: p.y, r: p.r * (1.4 + Math.random()), t: 0, fica: p.fica }); if (manchas.length > EFE.maxManchas) manchas.shift(); pingos.splice(i, 1); }
   }
   for (let i = manchas.length - 1; i >= 0; i--) if ((manchas[i].t += dt) > (manchas[i].fica ? manchas[i].fica + EFE.manchaSome : EFE.manchaDura)) manchas.splice(i, 1);
   if (!(raf.veneno > 0)) raf.venenoVezes = 0;   // curou (kit) ou acabou
@@ -61,8 +62,10 @@ function atualizarEfeitos(dt) {
 // manchas: no chão, antes das figuras
 function desenharManchas() {
   const ppm = C.px_por_metro;
+  const [vx0, vy0, vx1, vy1] = areaNaTela(1);
   for (const m of manchas) {
-    const [x, y] = telaDe(m.x, m.y), s = m.fica ? 1 - Math.max(0, m.t - m.fica) / EFE.manchaSome : 1 - Math.max(0, m.t - EFE.manchaDura * 0.6) / (EFE.manchaDura * 0.4);
+    const [x, y] = telaDe(m.x, m.y); if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;   // fora da tela: não desenha
+    const s = m.fica ? 1 - Math.max(0, m.t - m.fica) / EFE.manchaSome : 1 - Math.max(0, m.t - EFE.manchaDura * 0.6) / (EFE.manchaDura * 0.4);
     ctx.globalAlpha = 0.75 * s;
     const g = m.cresce ? Math.min(1, 0.3 + m.t / m.cresce) : 1;   // cresce: a poça da voadora se espalhando
     elipse(x, y, m.r * g * ppm, m.r * g * ppm * 0.5, '#5a0a08');   // jogo.js: bolinha pronta
@@ -73,8 +76,9 @@ function desenharManchas() {
 // pingos no ar e fumaça: por cima de tudo
 function desenharEfeitosNoAr() {
   const ppm = C.px_por_metro;
+  const [vx0, vy0, vx1, vy1] = areaNaTela(1);
   for (const p of pingos) {
-    const [x, y] = telaDe(p.x, p.y, p.z);
+    const [x, y] = telaDe(p.x, p.y, p.z); if (x < vx0 || x > vx1 || y < vy0 || y > vy1) continue;
     elipse(x, y, p.r * ppm, p.r * ppm * 1.4, '#9a1410');
   }
   for (const f of fumacas) {

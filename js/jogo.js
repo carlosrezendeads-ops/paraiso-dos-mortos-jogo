@@ -699,12 +699,13 @@ function quadro(t) {
 // golpes mais rápidos de um personagem: Léo (Carlos 29/12) só os socos, 15% (arma, chute e voadora não); Rafael (Carlos 01/01) todo golpe de perto, 15% (tiro não)
 const RITMO_DE = { leo: a => a.nome === 'soco' ? 1.15 : 1, rafael: a => a.tiro ? 1 : 1.15 };
 const ritmoDoPersonagem = a => RITMO_DE[personagem] ? RITMO_DE[personagem](a) : 1;
+const areaNaTela = (m = 0) => { const a = m * C.px_por_metro, w = W / zoom / 2, h = H / zoom / 2; return [cam.x - w - a, cam.y - h - a, cam.x + w + a, cam.y + h + a]; };   // pedaço do mundo que aparece (m = folga em metros)
 function desenhar(px, py) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a1c1e'; ctx.fillRect(0, 0, W, H);
   const treme = () => tremor * (Math.random() - 0.5) * 0.35 * C.px_por_metro * zoom;   // explosão perto
   const ox = Math.round(W / 2 - cam.x * zoom + treme()), oy = Math.round(H / 2 - cam.y * zoom + treme());
   ctx.setTransform(zoom, 0, 0, zoom, ox, oy);
-  const vx0 = cam.x - W / zoom / 2, vy0 = cam.y - H / zoom / 2, vx1 = vx0 + W / zoom, vy1 = vy0 + H / zoom;
+  const [vx0, vy0, vx1, vy1] = areaNaTela();
   // chão
   const B = C.bloco, [nx, ny] = C.blocos;
   for (let j = Math.max(0, Math.floor(vy0 / B)); j <= Math.min(ny - 1, Math.floor(vy1 / B)); j++)
@@ -803,17 +804,19 @@ function desenhar(px, py) {
     }
   }
   const desenharZ = g => { if (g.isca) return desenharIsca(); if (g.voaLeo) return desenharVoandoLeo(g.voaLeo); if (g.fogo) return desenharPedacoFogo(g.fogo); if (g.movel) return desenharParte(g.movel); if (g.muro) return desenharMuro(g.muro); if (g.torre) return desenharTorre(g.torre); if (g.solta) return g.solta.quebrada ? desenharQuebrada(g.solta) : g.solta.balas !== undefined ? desenharBalasSoltas(g.solta) : g.solta.bau ? desenharBau(g.solta) : g.solta.kit ? desenharKit(g.solta) : g.solta.ux === undefined ? desenharTabuaSolta(g.solta) : g.solta.lado ? desenharCabeca(g.solta) : desenharAcido(g.solta); if (g.f.segura) return desenharSegurando(g.f, g.r, kz * (g.f.escala || 1)); const ke = kz * (g.f.escala || 1); desenharFigura(g.f, g.r, ke, !g.deitado); if (g.f.outro) propulsorDoAmigo(g.f, g.r, ke); if (g.f.golpe) brilhoGolpe(g.f, g.r, ke); if (g.f.corpo) desenharFigura(g.f.corpo, g.r, ke); };   // corpo = zumbi sumindo por cima do esqueleto
+  const porPos = []; for (const g of figs) (porPos[g.pos] || (porPos[g.pos] = [])).push(g);   // cada peça só olha as suas figuras (Carlos 01/01: com muitos zumbis pesava)
   for (let i = 0; i <= C.objetos.length; i++) {
+    const fi = porPos[i] || SEM_FIGURAS;
     if (noComodo && i === noComodo.idx) {   // estacionamento (fora da loja), chão e paredes do fundo; paredes da frente a 15%
       if (noComodo.resto) desenharParte(noComodo.resto); desenharParte(noComodo.casca);
       if (noComodo.paredes) desenharParte(noComodo.paredes, LOJA.paredes);
       else for (const j of noComodo.fantasmas) if (imgsObj[j]) { const q = C.objetos[j]; ctx.globalAlpha = LOJA.paredes; ctx.drawImage(imgsObj[j], q.x, q.y, q.w, q.h); ctx.globalAlpha = 1; }
     }   // chão e paredes do fundo; paredes da frente a 15% por baixo dos móveis (Carlos 09/12: gôndolas 100%)
-    for (const g of figs) if (g.pos === i && g.lado === -1) desenharZ(g);
+    for (const g of fi) if (g.lado === -1) desenharZ(g);
     for (const [j, b] of antes) if (j === i) desenharBarricada(b, b === perto);
-    for (const g of figs) if (g.pos === i && !g.lado) { if (g.raf) desenharRafael(rr, k, 1); else desenharZ(g); }
+    for (const g of fi) if (!g.lado) { if (g.raf) desenharRafael(rr, k, 1); else desenharZ(g); }
     for (const [j, b] of depois) if (j === i) desenharBarricada(b, b === perto);
-    for (const g of figs) if (g.pos === i && g.lado === 1) desenharZ(g);
+    for (const g of fi) if (g.lado === 1) desenharZ(g);
     const o = C.objetos[i]; if (!o) continue;
     if (noComodo && i === noComodo.idx) { escuroDaLoja(noComodo); continue; }   // sem telhado
     if (noComodo && noComodo.pecas && noComodo.pecas.has(i)) continue;          // GP: as outras peças do prédio (telhado some; a frente já foi a 15%)
@@ -881,11 +884,12 @@ function desenharRafael(rr, k, alfa, semSombra) {
 }
 
 // elipse cheia de uma cor (sombra, mancha, pingo): uma bolinha pronta só copiada e esticada (Carlos 01/01: desenhar a forma a cada vez pesava com muitos zumbis)
-const ELIPSES = {};
-function elipse(x, y, rx, ry, cor) {
-  let im = ELIPSES[cor];
-  if (!im) { im = ELIPSES[cor] = document.createElement('canvas'); im.width = im.height = 128; const g = im.getContext('2d'); g.fillStyle = cor; g.beginPath(); g.arc(64, 64, 63, 0, Math.PI * 2); g.fill(); }
-  ctx.drawImage(im, x - rx, y - ry, rx * 2, ry * 2);
+const ELIPSES = {}, SEM_FIGURAS = [];
+function elipse(x, y, rx, ry, cor) {   // a bolinha vem no tamanho mais perto do que vai aparecer (encolher uma grande pra um pingo pesava)
+  const t = Math.max(rx, ry) * 2 * zoom, n = t <= 8 ? 8 : t <= 16 ? 16 : t <= 32 ? 32 : t <= 64 ? 64 : 128, c = cor + n;
+  let im = ELIPSES[c];
+  if (!im) { im = ELIPSES[c] = document.createElement('canvas'); im.width = im.height = n; const g = im.getContext('2d'); g.fillStyle = cor; g.beginPath(); g.arc(n / 2, n / 2, n / 2 - n / 128, 0, Math.PI * 2); g.fill(); }
+  ctx.imageSmoothingQuality = 'low'; ctx.drawImage(im, x - rx, y - ry, rx * 2, ry * 2); ctx.imageSmoothingQuality = 'high';   // a bolinha já está quase no tamanho: o filtro simples fica igual e não refaz o filtro caro a cada uma
 }
 function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha): f = {spr, img, quadro, linha, espelhar}
   let [x, y, w, h] = r; const fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
