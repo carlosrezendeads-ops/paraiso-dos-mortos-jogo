@@ -77,13 +77,13 @@ function voltarZumbis(s) {   // continuar: os zumbis exatamente onde estavam (no
   for (const b of N.caixasCeu || []) baus.push({ ...b, roda: null, fecha: 0 });   // caixa do céu no chão (ou caindo)
 }
 function salvarJogo() {
-  if (!jogando || raf.morto || juntos.ativo) return;   // multiplayer não salva
+  if (!jogando || raf.morto || juntos.ativo || apocalipse()) return;   // multiplayer e APOCALIPSE não salvam
   gravar(SALVO.chave, fotoDoJogo());
   perfil.melhorOnda = Math.max(perfil.melhorOnda, onda.n); salvarPerfil();
 }
 let salvoOnda = 1;
 function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js): o jogo NÃO se salva sozinho; só o perfil guarda a melhor onda
-  if (!jogando || raf.morto || onda.n === salvoOnda) return;
+  if (!jogando || raf.morto || apocalipse() || onda.n === salvoOnda) return;
   salvoOnda = onda.n; perfil.melhorOnda = Math.max(perfil.melhorOnda, onda.n); salvarPerfil();
 }
 // o jogo salvo do modo ('1' ou 'multi'), ou nada; nome dele: RAFAEL · 14/12/26 · Onda 3 · 12:40

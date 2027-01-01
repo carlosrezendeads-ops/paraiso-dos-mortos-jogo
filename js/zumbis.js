@@ -253,7 +253,8 @@ function chegarZumbis(dt) {
   if (!onda.comecou) { if ((onda.t -= dt) > 0) return; onda.comecou = true; if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); return; }
   onda.tempo += dt;
   reforcarChefao(dt);
-  const DC = dadosDaOnda(onda.n).doChao;   // Carlos 23/12: os do chão saem 'aos' s depois do começo da onda (não esperam a 2ª parte)
+  if (apocalipse()) alimentarApocalipse(dt);   // modo APOCALIPSE (apocalipse.js): a fila nunca acaba
+  const DC = !apocalipse() && dadosDaOnda(onda.n).doChao;   // Carlos 23/12: os do chão saem 'aos' s depois do começo da onda (não esperam a 2ª parte)
   if (DC && DC.aos && !onda.chao9 && onda.tempo >= DC.aos && typeof soltarDoChao === 'function') { onda.chao9 = true; soltarDoChao(DC, multZumbis()); }
   const chaoFalta = DC && DC.aos && !onda.chao9;   // a onda não acaba antes deles saírem
   // zumbi da onda preso atrás de algo fora da tela chega de novo pela passagem mais perto (senão a onda nunca acabaria)
@@ -271,6 +272,7 @@ function chegarZumbis(dt) {
     zumbis.push({ x, y, tipo: tipoPronto(tipo) ? tipo : 'lento', dir: 0, espelho: false, estado: 'chegando', porta: b, u, deFora: true, nasceu: 0, t: 0, quadro: 0, dist: 0, ultimo: null, dano });
     if (correndo && tipoPronto(tipo)) Object.assign(zumbis[zumbis.length - 1], { estado: 'furioso', correndo: true, t: POD.explode.raiva, incha: null, pisca: 0, acao: null });
   }
+  if (apocalipse()) return;   // sem fim de onda
   const D9 = dadosDaOnda(onda.n);
   if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta && D9.depois && !onda.parte2) {   // 2ª parte da onda: todas juntas, uma passagem pra cada
     onda.parte2 = true; const mult = multZumbis(); let i = 0; const bs = embaralhar(BAR);

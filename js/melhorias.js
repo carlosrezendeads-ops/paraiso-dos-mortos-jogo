@@ -13,7 +13,7 @@ function oferecerMelhoria() {   // zumbis.js: onda concluída
   setTimeout(() => {
     if (!jogando || raf.morto || placar.concluida) return;
     const el = document.getElementById('melhoria'), [a, b] = embaralhar(Object.keys(MELHORIA.opcoes));
-    el.querySelector('h2').textContent = `ONDA ${onda.n - 1} CONCLUÍDA`;
+    el.querySelector('h2').textContent = apocalipse() ? `NÍVEL ${apoc.nivel}` : `ONDA ${onda.n - 1} CONCLUÍDA`;
     el.querySelectorAll('button').forEach((bt, i) => { const k = i ? b : a; bt.textContent = MELHORIA.opcoes[k]; bt.onclick = () => escolherMelhoria(k); });
     el.hidden = false; document.body.classList.add('escolhendo');
   }, MELHORIA.espera * 1000);

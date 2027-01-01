@@ -413,10 +413,10 @@ function investir(dt) {
 }
 // letreiro das ondas
 const elOnda = document.getElementById('onda'), elAviso = document.getElementById('avisoOnda');
-const anunciarOnda = n => anunciar('ONDA ' + n);
+const anunciarOnda = n => anunciar(apocalipse() ? 'APOCALIPSE' : 'ONDA ' + n);
 function anunciar(txt) { elAviso.textContent = txt; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
-  const txt = (onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
+  const txt = (apocalipse() ? `NÍVEL ${apoc.nivel} · 💀 ${placar.mortes}` : onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
     + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
   mostrarChefe();
@@ -425,6 +425,7 @@ function mostrarOnda() {
 let cronometro = 0; const CHAVE_RECORDE = 'paraiso-dos-mortos-recorde';
 const relogio = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function mostrarTempo() {
+  if (apocalipse()) return mostrarFimApocalipse();
   let rec = null; try { rec = JSON.parse(localStorage.getItem(CHAVE_RECORDE)); } catch (e) {}
   const novo = cronometro >= 1 && (!rec || Math.floor(cronometro) > Math.floor(rec.t));
   if (novo) try { localStorage.setItem(CHAVE_RECORDE, JSON.stringify({ t: cronometro, onda: onda.n })); } catch (e) {}
@@ -432,6 +433,13 @@ function mostrarTempo() {
   document.getElementById('danoMorte').textContent = `💀 ${milhar(placar.mortes)} zumbis · 💥 Dano ${milhar(danoTotal())}`;   // Carlos 01/01 (fase.js placar)
   const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
   el.textContent = novo ? '🏆 NOVO RECORDE!' : rec ? `Recorde: ${relogio(rec.t)} (onda ${rec.onda})` : '';
+}
+function mostrarFimApocalipse() {   // APOCALIPSE (apocalipse.js): o placar é quantos zumbis matou; recorde de cada personagem
+  const { novo, antes } = recordeApocalipse();
+  document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou no nível ${apoc.nivel}`;
+  document.getElementById('danoMorte').textContent = `💀 ${milhar(placar.mortes)} zumbis · 💥 Dano ${milhar(danoTotal())}`;
+  const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
+  el.textContent = novo ? '🏆 NOVO RECORDE!' : antes ? `Recorde do ${NOMES[personagem]}: ${milhar(antes.mortes)} zumbis` : '';
 }
 function perderVida(n) {
   if (raf.morto) return;
@@ -449,7 +457,7 @@ function recomecar() {
   Object.assign(raf, { x: INICIO[0], y: INICIO[1], dir: 0, espelho: false, vida: CFG.vida, morto: null, veneno: 0, tonto: 0, estamina: CFG.estamina.max, cansado: false });
   if (raf.agachado) alternarAgachar();
   zerarPlacar(); cronometro = tremor = soltas.length = cabecas.length = acidos.length = pocas.length = kits.length = zumbis.length = pingos.length = manchas.length = fumacas.length = fumacasTiro.length = chumbos.length = bombas.length = estouros.length = itensChao.length = fila9.length = buracos.length = 0; Object.assign(estadoPoder, { onda: 0, mortes: 0, insta: 0, nuke: 0, dobro: 0, jaInsta: false, jaNuke: false, jaDobro: false, ultimoForte: '', ultimaForte: -9 }); restaurarMuros([]); barreiras = 0; restaurarTorres([]); metralhadoras = 0; torresGuardadas.length = 0; for (const b of BAR) b.feitas = Math.min(CFG.tabuasNoInicio, b.tabuas.length); for (const m of ZUMBIS_MAPA) m.morto = false; criarZumbis(); prepararOnda(1);
-  reiniciarCeu(); continuarJogo(ZERO); zerarEspecial(); prepararLucca();   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
+  reiniciarCeu(); continuarJogo(ZERO); zerarEspecial(); prepararLucca(); if (apocalipse()) zerarApocalipse();   // morreu: começa tudo de novo, sem as armas, itens e moedas que pegou (Carlos 09/12)
   quadro.iniciado = false; elMorte.classList.remove('aberto');
 }
 document.getElementById('deNovo').addEventListener('click', e => { e.currentTarget.blur(); if (juntos.ativo) { sairDosJuntos(); return location.reload(); } recomecar(); });   // multiplayer: volta pro menu
@@ -957,6 +965,7 @@ async function iniciar() {
       const r = tc && tc.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(Promise.all([trocarPersonagem(quem).catch(() => {}), botoesDoPersonagem(quem)]), () => {   // com a tela preta: monta o jogo por trás
+      modoJogo = !salvo && !capa.multi && capa.tipo === 'apocalipse' ? 'apocalipse' : 'historia'; if (apocalipse()) zerarApocalipse(); document.getElementById('salvarSair').textContent = apocalipse() ? 'Sair' : 'Salvar e sair';   // modo (capa.js; apocalipse.js): o APOCALIPSE não salva
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');

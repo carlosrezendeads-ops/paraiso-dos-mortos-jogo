@@ -8,8 +8,8 @@
 const CAPA = { pxPorVolta: 336, parado: 3000, sozinho: 0.05, atrito: 0.92, arte: 5000, preto: 1500, clarear: 3000 };
 const ALTURA_CAPA = { rafael: 1, carlos: 0.94, leo: 0.94, lucca: 0.9 };   // Carlos 29/12: um pouco mais alto (era 0,81; depois 0,87), ainda menor que os outros. Carlos 22/12: o Lucca (1,50 m) bem menor   // Carlos 17/12: o Rafael um pouco maior que o Carlos e o Léo no giro
 const NOMES = { carlos: 'CARLOS', rafael: 'RAFAEL', leo: 'LÉO', lucca: 'LUCCA' };
-const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', personagem: 'ESCOLHA SEU PERSONAGEM', online: 'JOGADORES ONLINE', sala: 'SALA MULTIPLAYER' };
-const capa = { artes: {}, previas: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1' };
+const TITULOS = { inicio: '', modo: 'COMO VOCÊ QUER JOGAR?', tipo: 'ESCOLHA O MODO', personagem: 'ESCOLHA SEU PERSONAGEM', online: 'JOGADORES ONLINE', sala: 'SALA MULTIPLAYER' };
+const capa = { artes: {}, previas: {}, prontas: {}, quem: null, pose: 0, vel: 0, dedo: null, modo: '1', tipo: 'historia' };   // tipo: HISTÓRIA (ondas) ou APOCALIPSE (apocalipse.js), Carlos 01/01
 capa.capaNaTela = new Promise(ok => { capa.abriu = () => { capa.aberta = true; ok(); }; });
 
 function mostrarCarga(p) {   // 0 a 100
@@ -36,11 +36,11 @@ const carregarCapa = () => { arteDoGiro(personagemDaCapa()); return Promise.all(
 // menu principal (Carlos 15/12): CONTINUAR (se tem jogo salvo), NOVO JOGO (modo -> personagem -> jogo), PERSONAGENS (ver e trocar o do menu),
 // RECORDES, OPÇÕES (as do ☰) e COMO JOGAR. aoJogar(quem, salvo): salvo = jogo salvo pra continuar (ou nada = partida nova)
 function abrirCapa(aoJogar) {
-  const $ = id => document.getElementById(id), cartoes = document.querySelectorAll('.modo'), retratos = document.querySelectorAll('.retrato');
+  const $ = id => document.getElementById(id), cartoes = document.querySelectorAll('.modo[data-modo]'), tipos = document.querySelectorAll('.modo[data-tipo]'), retratos = document.querySelectorAll('.retrato');
   const arte = $('arte').querySelector('img');
   capa.abriu();   // agora baixa o giro liso inteiro (arteDoGiro)
   // desenhos das próximas telas: baixam já com a capa na tela (fora da fila do cenário, pra não demorar)
-  document.querySelectorAll('#pgModo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
+  document.querySelectorAll('#pgModo img[data-ui], #pgTipo img[data-ui]').forEach(i => { i.src = desenhoUi(i.dataset.ui); });
   retratos.forEach(b => { b.querySelector('img').src = desenhoUi(`retrato-${b.dataset.quem}`); });
   const ARTES = ['arte-carregando', 'arte-carregando-leo', 'arte-carregando-carlos', 'arte-carregando-rafael', 'arte-carregando-chefao', 'arte-carregando-lucca', 'arte-carregando-lucca-carlos'];   // Carlos 22/12: as duas do Lucca   // Carlos 15/12: uma sorteada a cada partida
   arte.src = desenhoUi(ARTES[Math.floor(Math.random() * ARTES.length)]);
@@ -75,7 +75,7 @@ function abrirCapa(aoJogar) {
     const antes = $('capa').dataset.pg;
     $('capa').dataset.pg = pg; $('titulo').textContent = TITULOS[pg]; $('aviso').textContent = ''; $('caixaInfo').hidden = true;
     $('voltar').hidden = $('proximo').hidden = pg === 'inicio'; $('proximo').disabled = false;
-    $('pgModo').hidden = pg !== 'modo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; if (pg !== 'personagem') $('cJogo').querySelector('video').pause(); $('giro').hidden = pg === 'modo' || pg === 'online' || pg === 'sala';
+    $('pgModo').hidden = pg !== 'modo'; $('pgTipo').hidden = pg !== 'tipo'; $('retratos').hidden = $('ficha').hidden = pg !== 'personagem'; if (pg !== 'personagem') $('cJogo').querySelector('video').pause(); $('giro').hidden = pg === 'modo' || pg === 'tipo' || pg === 'online' || pg === 'sala';
     $('pgOnline').hidden = pg !== 'online'; $('pgSala').hidden = pg !== 'sala';
     const multi = !soVer && capa.modo === 'multi';   // multiplayer (sala.js): personagem -> JOGADORES ONLINE -> SALA
     $('proximo').textContent = pg === 'personagem' ? (soVer ? 'ESCOLHER' : !multi ? 'JOGAR' : sala.convite ? 'ENTRAR NA SALA' : 'PRÓXIMO') : pg === 'online' ? 'CONVIDAR' : 'PRÓXIMO';
@@ -101,7 +101,7 @@ function abrirCapa(aoJogar) {
     personagens: () => { soVer = true; irPara('personagem'); },
     opcoes: () => window.__menu && __menu.mostrar('inicio'),
     recordes: () => mostrarNumeros(),   // os números do perfil (conta.js)
-    ajuda: () => info('COMO JOGAR', `<h3>OBJETIVO</h3><p>Sobreviva às ondas de zumbis o máximo que puder. A cada 10 ondas vem um chefão.</p>
+    ajuda: () => info('COMO JOGAR', `<h3>MODOS</h3><p><b>História:</b> sobreviva às ondas de zumbis. A cada 10 ondas vem um chefão.<br><b>Apocalipse:</b> sem ondas, os zumbis vêm sem parar e cada vez mais. Bata o seu recorde de zumbis mortos.</p>
       <h3>NO CELULAR</h3><p>Direcional à esquerda anda. Botão grande ataca (segure para mirar a granada e a calibre 12). Os outros: correr, agachar, mochila e kit.</p>
       <h3>NO PC</h3><p>WASD ou setas anda, Shift corre, C agacha, Espaço ataca (segure para mirar), 1 a 8 usa item, M abre a mochila.</p>
       <h3>DICAS</h3><p>Abra as caixas das lojas e a caixa que cai do céu. Lojas trancadas abrem com moedas a partir de certa onda. Barulho atrai zumbi.</p>`),
@@ -112,15 +112,17 @@ function abrirCapa(aoJogar) {
     if (pg === 'sala') { sairDaSala(); return irPara('inicio'); }
     if (pg === 'online') return irPara(sala.dentro ? 'sala' : 'personagem');
     if (pg === 'personagem' && sala.convite?.aceito) { sala.convite = null; return irPara('inicio'); }   // desistiu do convite
-    irPara(pg === 'personagem' && !soVer ? 'modo' : 'inicio');
+    irPara(pg === 'personagem' && !soVer ? (capa.modo === 'multi' ? 'modo' : 'tipo') : pg === 'tipo' ? 'modo' : 'inicio');
   };
   cartoes.forEach(b => { b.onclick = () => {
     capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
   }; });
+  tipos.forEach(b => { b.onclick = () => { capa.tipo = b.dataset.tipo; tipos.forEach(c => c.classList.toggle('sel', c === b)); }; });
   retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
   $('proximo').onclick = () => {
     const pg = $('capa').dataset.pg;
-    if (pg === 'modo') return irPara('personagem');
+    if (pg === 'modo') return irPara(capa.modo === 'multi' ? 'personagem' : 'tipo');   // 1 jogador: escolhe o modo (o multiplayer é só HISTÓRIA)
+    if (pg === 'tipo') return irPara('personagem');
     if (pg === 'online') return convidar();
     if (pg === 'sala') return comecarSala();
     if (!soVer && capa.modo === 'multi') return sala.convite?.aceito ? entrarNaSala() : irPara('online');

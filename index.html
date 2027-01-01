@@ -367,8 +367,9 @@
   #inicio #proximo { flex: none; }
   #voltar { position: absolute; top: calc(8px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); z-index: 1;
     font-size: 15px; font-weight: 700; padding: 8px 14px; border: 1px solid var(--borda); border-radius: 9px; background: #0c100ed0; color: var(--osso); }
-  #pgModo { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-  #cartoes { flex: 1; min-height: 0; max-height: 360px; display: flex; justify-content: center; gap: 18px; }
+  #pgModo, #pgTipo { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+  .modo small { display: block; font-size: 11px; line-height: 1.25; color: var(--osso2); padding: 0 8px 7px; margin-top: -3px; letter-spacing: .3px; font-weight: 600; }
+  #cartoes, #pgTipo .cartoes { flex: 1; min-height: 0; max-height: 360px; display: flex; justify-content: center; gap: 18px; }
   .modo { display: flex; flex-direction: column; height: 100%; width: min(42vw, 260px); padding: 0; overflow: hidden; border: 3px solid var(--borda);
     border-radius: 12px; background: #000a; color: var(--osso2); filter: brightness(.55) saturate(.7); }
   .modo img { flex: 1; min-height: 0; width: 100%; object-fit: cover; object-position: 50% 8%; }
@@ -578,6 +579,12 @@
         </div>
         <div id="aviso"></div>
       </div>
+      <div id="pgTipo" hidden>   <!-- HISTÓRIA (ondas) ou APOCALIPSE (capa.js, apocalipse.js) -->
+        <div class="cartoes">
+          <button class="modo sel" data-tipo="historia"><img data-ui="modo-historia" alt=""><b>MODO HISTÓRIA</b><small>Aguente as ondas e derrote o chefão</small></button>
+          <button class="modo" data-tipo="apocalipse"><img data-ui="modo-apocalipse" alt=""><b>MODO APOCALIPSE</b><small>Zumbis sem parar. Quantos você mata?</small></button>
+        </div>
+      </div>
       <div id="pgOnline" hidden><div id="listaOnline"></div></div>   <!-- multiplayer (sala.js) -->
       <div id="pgSala" hidden><div id="lugares"></div><div id="salaAviso"></div></div>
     </div>
@@ -635,6 +642,7 @@ addEventListener('appinstalled', () => { const b = document.getElementById('inst
 <script src="js/melhorias.js"></script>
 <script src="js/amigos.js"></script>
 <script src="js/hits.js"></script>
+<script src="js/apocalipse.js"></script>
 <script src="js/lucca.js"></script>
 <script src="js/carlos.js"></script><script src="js/carlos-golpes.js"></script><script src="js/rafael-golpes.js"></script><script src="js/leo.js"></script><script src="js/leo-gigante.js"></script><script src="js/lucca-raio.js"></script><script src="js/rafael-geiser.js"></script>
 <script src="js/menu.js"></script>
