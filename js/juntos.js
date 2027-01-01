@@ -34,7 +34,7 @@ function iniciarJuntos(m) {
   }
   const nJog = Object.keys(jogs).length;   // Carlos 18/12: um mapa pra cada jogador na caixa (cada um só pega 1, bau.js); igual em todos os aparelhos
   for (const b of baus) if (b.itens.includes('mapa')) for (let k = 1; k < nJog; k++) b.itens.push('mapa');
-  if (juntos.dono) prepararOnda(1);   // de novo, agora com mais zumbis (juntos.mult)
+  if (juntos.dono) { if (apocalipse()) zerarApocalipse(); else prepararOnda(1); }   // de novo, agora com mais zumbis (juntos.mult; no APOCALIPSE, apocalipse.js APOC.multi)
   else { zumbis.length = 0; }         // convidado: os zumbis vêm do anfitrião
   document.body.classList.add('juntos'); document.getElementById('salvarSair').hidden = true;
   const f = rede.f;
@@ -154,6 +154,7 @@ function enviarZumbis(comFila) {
   const lista = [];
   for (const z of zumbis) { if (!z.id) { z.id = ++juntos.proxId; juntos.porId.set(z.id, z); } lista.push(codificarZumbi(z)); }
   const est = { z: lista, n: onda.n, c: onda.comecou ? 1 : 0, p: onda.parte2 ? 1 : 0, t: Math.ceil(Math.max(0, onda.t)), b: BAR.map(b => b.feitas) };
+  if (apocalipse()) { est.a = apoc.nivel; est.r = Math.round(onda.tempo * 10); est.ce = Math.round(apoc.ceu); }   // APOCALIPSE: nível e relógio (pra subir de nível junto e pra quem assumir)
   if (comFila || ++juntos.nZ % JUNTOS.filaCada === 0) est.f = onda.fila.map(f => [TIPOS_Z.indexOf(f.tipo), Math.round(Math.max(0, f.t - onda.tempo) * 10), BAR.indexOf(f.b), f.correndo ? 1 : 0, Math.round((f.dano || 0) * 100)]);   // quem ainda vai chegar (pra quem assumir)
   return rede.f.set(R(caminhoSala('est')), est).catch(() => {});
 }
@@ -173,7 +174,8 @@ function aplicarEstado(est) {
   }
   for (let i = zumbis.length - 1; i >= 0; i--) { const z = zumbis[i]; if (!vistos.has(z.id) && !(z.local > agora)) { zumbis.splice(i, 1); juntos.porId.delete(z.id); } }
   onda.parte2 = !!est.p;   // onda 9: já está na 2ª parte (se eu assumir, não solta as grávidas de novo)
-  if (est.n !== onda.n) { const passou = est.n === onda.n + 1; onda.n = est.n; sortearKits(onda.n, 20); if (passou) oferecerMelhoria(); }   // a onda acabou: cada um escolhe a sua melhoria (melhorias.js)
+  if (apocalipse()) { onda.tempo = (est.r || 0) / 10; if (est.a > apoc.nivel) subirNivel(est.a); }   // APOCALIPSE: cada um escolhe a sua melhoria a cada nível
+  else if (est.n !== onda.n) { const passou = est.n === onda.n + 1; onda.n = est.n; sortearKits(onda.n, 20); if (passou) oferecerMelhoria(); }   // a onda acabou: cada um escolhe a sua melhoria (melhorias.js)
   const comecou = !!est.c; if (comecou && !onda.comecou) { if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); }
   onda.comecou = comecou; onda.t = est.t;
   (est.b || []).forEach((f, i) => { const b = BAR[i]; if (b && !(b.local > agora) && b.feitas !== f) { if (f > b.feitas) b.novo = 0.5; b.feitas = f; } });
@@ -374,7 +376,8 @@ function virarDono() {
     const passou = (performance.now() - juntos.filaT) / 1000;
     Object.assign(onda, { n: est.n, comecou: !!est.c, t: est.t || 0, tempo: 0, reforco: 0,
       fila: (juntos.fila || []).map(f => ({ tipo: TIPOS_Z[f[0]] || 'lento', t: Math.max(0, f[1] / 10 - passou), b: BAR[f[2]] || BAR[0], correndo: !!f[3], dano: f[4] / 100 })) });
-    sortearKits(onda.n, onda.fila.length + vivosDaOnda());
+    if (apocalipse()) { onda.tempo = (est.r || 0) / 10; apoc.nivel = est.a || apoc.nivel; apoc.ceu = est.ce ?? apoc.ceu; apoc.falta = 0; kitsDoNivel(); }   // APOCALIPSE: continua o ritmo de onde estava
+    else sortearKits(onda.n, onda.fila.length + vivosDaOnda());
   }
   enviarZumbis(true);
 }

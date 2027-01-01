@@ -131,7 +131,7 @@ function desenharSala(d) {
 function comecarSala() {
   if (!sala.dono || !sala.dados) return;
   $s('proximo').disabled = true;
-  rede.f.update(R('salas/' + sala.id), { estado: 'jogo', semente: Math.floor(Math.random() * 1e9), comeco: rede.f.serverTimestamp() }).catch(() => { $s('proximo').disabled = false; });
+  rede.f.update(R('salas/' + sala.id), { estado: 'jogo', tipo: capa.tipo, semente: Math.floor(Math.random() * 1e9), comeco: rede.f.serverTimestamp() }).catch(() => { $s('proximo').disabled = false; });
 }
 function sairDaSala() {
   if (!sala.id) return;
@@ -148,7 +148,7 @@ function salaFechou() {
 function comecarJuntos(d) {   // todos ao mesmo tempo: a partida juntos (juntos.js)
   if (sala.comecou) return; sala.comecou = true;
   fecharOnline(); atualizarPresenca({ estado: 'jogando' });
-  capa.multi = { sala: sala.id, dono: d.dono, eu: rede.uid, semente: d.semente, jogadores: d.jogadores };
+  capa.multi = { sala: sala.id, dono: d.dono, eu: rede.uid, semente: d.semente, jogadores: d.jogadores, tipo: d.tipo === 'apocalipse' ? 'apocalipse' : 'historia' };   // o modo é o que o anfitrião escolheu
   capa.entrar(d.jogadores[rede.uid].quem, null);
 }
 document.getElementById('aceitar').onclick = aceitarConvite;

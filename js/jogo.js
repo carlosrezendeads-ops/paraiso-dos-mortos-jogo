@@ -439,7 +439,7 @@ function mostrarFimApocalipse() {   // APOCALIPSE (apocalipse.js): o placar é q
   document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou no nível ${apoc.nivel}`;
   document.getElementById('danoMorte').textContent = `💀 ${milhar(placar.mortes)} zumbis · 💥 Dano ${milhar(danoTotal())}`;
   const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
-  el.textContent = novo ? '🏆 NOVO RECORDE!' : antes ? `Recorde do ${NOMES[personagem]}: ${milhar(antes.mortes)} zumbis` : '';
+  el.textContent = novo ? '🏆 NOVO RECORDE!' : antes && !juntos.ativo ? `Recorde do ${NOMES[personagem]}: ${milhar(antes.mortes)} zumbis` : '';
 }
 function perderVida(n) {
   if (raf.morto) return;
@@ -965,7 +965,7 @@ async function iniciar() {
       const r = tc && tc.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(Promise.all([trocarPersonagem(quem).catch(() => {}), botoesDoPersonagem(quem)]), () => {   // com a tela preta: monta o jogo por trás
-      modoJogo = !salvo && !capa.multi && capa.tipo === 'apocalipse' ? 'apocalipse' : 'historia'; if (apocalipse()) zerarApocalipse(); document.getElementById('salvarSair').textContent = apocalipse() ? 'Sair' : 'Salvar e sair';   // modo (capa.js; apocalipse.js): o APOCALIPSE não salva
+      modoJogo = !salvo && (capa.multi ? capa.multi.tipo : capa.tipo) === 'apocalipse' ? 'apocalipse' : 'historia'; if (apocalipse()) zerarApocalipse(); document.getElementById('salvarSair').textContent = apocalipse() ? 'Sair' : 'Salvar e sair';   // modo (capa.js; apocalipse.js): o APOCALIPSE não salva
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');

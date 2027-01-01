@@ -101,7 +101,7 @@ function abrirCapa(aoJogar) {
     personagens: () => { soVer = true; irPara('personagem'); },
     opcoes: () => window.__menu && __menu.mostrar('inicio'),
     recordes: () => mostrarNumeros(),   // os números do perfil (conta.js)
-    ajuda: () => info('COMO JOGAR', `<h3>MODOS</h3><p><b>História:</b> sobreviva às ondas de zumbis. A cada 10 ondas vem um chefão.<br><b>Apocalipse:</b> sem ondas, os zumbis vêm sem parar e cada vez mais. Bata o seu recorde de zumbis mortos.</p>
+    ajuda: () => info('COMO JOGAR', `<h3>MODOS</h3><p><b>História:</b> sobreviva às ondas de zumbis. A cada 10 ondas vem um chefão.<br><b>Apocalipse:</b> sem ondas, os zumbis vêm sem parar e cada vez mais. Bata o seu recorde de zumbis mortos. No multiplayer vêm o dobro de zumbis.</p>
       <h3>NO CELULAR</h3><p>Direcional à esquerda anda. Botão grande ataca (segure para mirar a granada e a calibre 12). Os outros: correr, agachar, mochila e kit.</p>
       <h3>NO PC</h3><p>WASD ou setas anda, Shift corre, C agacha, Espaço ataca (segure para mirar), 1 a 8 usa item, M abre a mochila.</p>
       <h3>DICAS</h3><p>Abra as caixas das lojas e a caixa que cai do céu. Lojas trancadas abrem com moedas a partir de certa onda. Barulho atrai zumbi.</p>`),
@@ -112,7 +112,7 @@ function abrirCapa(aoJogar) {
     if (pg === 'sala') { sairDaSala(); return irPara('inicio'); }
     if (pg === 'online') return irPara(sala.dentro ? 'sala' : 'personagem');
     if (pg === 'personagem' && sala.convite?.aceito) { sala.convite = null; return irPara('inicio'); }   // desistiu do convite
-    irPara(pg === 'personagem' && !soVer ? (capa.modo === 'multi' ? 'modo' : 'tipo') : pg === 'tipo' ? 'modo' : 'inicio');
+    irPara(pg === 'personagem' && !soVer ? 'tipo' : pg === 'tipo' ? 'modo' : 'inicio');
   };
   cartoes.forEach(b => { b.onclick = () => {
     capa.modo = b.dataset.modo; cartoes.forEach(c => c.classList.toggle('sel', c === b));
@@ -121,7 +121,7 @@ function abrirCapa(aoJogar) {
   retratos.forEach(b => { b.onclick = () => escolher(b.dataset.quem); });
   $('proximo').onclick = () => {
     const pg = $('capa').dataset.pg;
-    if (pg === 'modo') return irPara(capa.modo === 'multi' ? 'personagem' : 'tipo');   // 1 jogador: escolhe o modo (o multiplayer é só HISTÓRIA)
+    if (pg === 'modo') return irPara('tipo');   // escolhe o modo (no multiplayer vale o do anfitrião, sala.js)
     if (pg === 'tipo') return irPara('personagem');
     if (pg === 'online') return convidar();
     if (pg === 'sala') return comecarSala();
