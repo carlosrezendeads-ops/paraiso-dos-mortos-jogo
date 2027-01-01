@@ -15,6 +15,7 @@
 // Usa rede.js (R, rede), sala.js (corDe, SALA), jogo.js, zumbis.js, poderes.js.
 'use strict';
 const JUNTOS = { envio: 0.1, envioZ: 0.16, suave: 12, caido: 30, reanimar: 5, perto: 1.6, vidaVolta: 0.2, maisZumbis: 1, golpeLocal: 1200, mortoLocal: 3000, cercaLocal: 1000,
+  corpo: 1.5, corpoFica: 20000,   // s depois de cair que o corpo para de ir pela internet; ms que o convidado ainda mostra o corpo parado
   sumiu: 4000, filaCada: 6, barulho: 400, voltaDono: 1500 };   // ms sem notícia = saiu; a fila da onda vai a cada 6 envios; ms entre barulhos mandados; ms parado ao voltar (esperando saber quem manda)
 const juntos = { ativo: false, dono: false, donoAtual: null, original: null, eu: null, ordem: 0, sala: null, mult: 1, cor: SALA.cores[0], outros: {}, tP: 0, tZ: 0, nZ: 0, nP: 0, proxId: 0, proxItem: 0, porId: new Map(),
   estado: 0, caidoT: 0, reanimando: null, alvo: null, minhaExplosao: null, fim: false, tiros: 0, armaTiro: '', ultimoEst: null, fila: null, filaT: 0, barulhoT: 0, calado: 0 };   // estado: 0 vivo, 1 caído, 2 fora
@@ -149,10 +150,11 @@ function codificarZumbi(z) {
     (z.correndo ? 1 : 0) | (z.incha !== null && z.incha !== undefined ? 2 : 0) | (z.emPe ? 4 : 0) | (z.deFora ? 8 : 0), z.dir || 0, z.espelho ? 1 : 0,
     ni, f ? f.quadro : 0, f ? f.linha : 0, f && f.espelhar ? 1 : 0, pct(f && f.escala), pct(f && f.alfa), pct(f && f.pisca || 0), pct(f && f.sobe || 0), c, c >= 0 ? pct(f.corpo.alfa) : 0, f && f.golpe ? pct(f.golpe.forca) : 0, cm(z.u || 0)];
 }
+const corpoParado = z => z.estado === 'morto' && z.t > ZCFG.tempoMorre + JUNTOS.corpo && !z.queimado;
 function enviarZumbis(comFila) {
   nomesDasFolhas();
   const lista = [];
-  for (const z of zumbis) { if (!z.id) { z.id = ++juntos.proxId; juntos.porId.set(z.id, z); } lista.push(codificarZumbi(z)); }
+  for (const z of zumbis) { if (!z.id) { z.id = ++juntos.proxId; juntos.porId.set(z.id, z); } if (corpoParado(z)) continue; lista.push(codificarZumbi(z)); }   // corpo já caído e parado: o convidado guarda o dele (menos coisa pela internet, Carlos 01/01)
   const est = { z: lista, n: onda.n, c: onda.comecou ? 1 : 0, p: onda.parte2 ? 1 : 0, t: Math.ceil(Math.max(0, onda.t)), b: BAR.map(b => b.feitas) };
   if (apocalipse()) { est.a = apoc.nivel; est.r = Math.round(onda.tempo * 10); est.ce = Math.round(apoc.ceu); }   // APOCALIPSE: nível e relógio (pra subir de nível junto e pra quem assumir)
   if (comFila || ++juntos.nZ % JUNTOS.filaCada === 0) est.f = onda.fila.map(f => [TIPOS_Z.indexOf(f.tipo), Math.round(Math.max(0, f.t - onda.tempo) * 10), BAR.indexOf(f.b), f.correndo ? 1 : 0, Math.round((f.dano || 0) * 100)]);   // quem ainda vai chegar (pra quem assumir)
@@ -172,10 +174,11 @@ function aplicarEstado(est) {
     marcarBase(z);
     z.fig = a[10] >= 0 ? { nome: N[a[10]], quadro: a[11], linha: a[12], espelhar: !!a[13], escala: a[14] / 100, alfa: a[15] / 100, pisca: a[16] / 100, sobe: a[17] / 100, corpo: a[18] >= 0 ? { nome: N[a[18]], alfa: a[19] / 100 } : null, golpe: a[20] ? a[20] / 100 : 0 } : null;
   }
-  for (let i = zumbis.length - 1; i >= 0; i--) { const z = zumbis[i]; if (!vistos.has(z.id) && !(z.local > agora)) { zumbis.splice(i, 1); juntos.porId.delete(z.id); } }
+  for (const id of vistos) juntos.porId.get(id).visto = agora;
+  for (let i = zumbis.length - 1; i >= 0; i--) { const z = zumbis[i]; if (!vistos.has(z.id) && !(z.local > agora) && !(z.estado === 'morto' && agora - (z.visto || 0) < JUNTOS.corpoFica)) { zumbis.splice(i, 1); juntos.porId.delete(z.id); } }   // corpo parado (corpoParado): fica um tempo
   onda.parte2 = !!est.p;   // onda 9: já está na 2ª parte (se eu assumir, não solta as grávidas de novo)
-  if (apocalipse()) { onda.tempo = (est.r || 0) / 10; if (est.a > apoc.nivel) subirNivel(est.a); }   // APOCALIPSE: cada um escolhe a sua melhoria a cada nível
-  else if (est.n !== onda.n) { const passou = est.n === onda.n + 1; onda.n = est.n; sortearKits(onda.n, 20); if (passou) oferecerMelhoria(); }   // a onda acabou: cada um escolhe a sua melhoria (melhorias.js)
+  if (apocalipse()) { onda.tempo = (est.r || 0) / 10; if (est.a > apoc.nivel) subirNivel(est.a); }   // APOCALIPSE: zumbis mais rápidos junto com o anfitrião
+  else if (est.n !== onda.n) { onda.n = est.n; sortearKits(onda.n, 20); }   // a onda acabou (a melhoria agora é só do APOCALIPSE: apocalipse.js relogioDaMelhoria)   // melhoria (melhorias.js)
   const comecou = !!est.c; if (comecou && !onda.comecou) { if (dadosDaOnda(onda.n).chefoes) abrirCenaChefao(); else anunciarOnda(onda.n); }
   onda.comecou = comecou; onda.t = est.t;
   (est.b || []).forEach((f, i) => { const b = BAR[i]; if (b && !(b.local > agora) && b.feitas !== f) { if (f > b.feitas) b.novo = 0.5; b.feitas = f; } });

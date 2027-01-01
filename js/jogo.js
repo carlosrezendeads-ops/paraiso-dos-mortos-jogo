@@ -99,7 +99,7 @@ async function buscar(src, tipo = 'blob') {
 const imagensBaixadas = {};   // Organizer 17/12: a mesma imagem pedida de novo (móveis repetidos nas lojas) não baixa outra vez
 function carregar(src) {
   return imagensBaixadas[src] || (imagensBaixadas[src] = buscar(src).then(blob => new Promise((ok, erro) => {
-    const i = new Image(); i.onload = () => ok(i); i.onerror = () => erro(src); i.src = URL.createObjectURL(blob);
+    const i = new Image(); i.onload = () => (i.decode ? i.decode().catch(() => {}) : Promise.resolve()).then(() => ok(i)); i.onerror = () => erro(src); i.src = URL.createObjectURL(blob);   // decode: abre a imagem fora do quadro (antes travava na 1ª vez que um zumbi novo aparecia)
   })).catch(e => { delete imagensBaixadas[src]; throw e; }));
 }
 
@@ -416,7 +416,7 @@ const elOnda = document.getElementById('onda'), elAviso = document.getElementByI
 const anunciarOnda = n => anunciar(apocalipse() ? 'APOCALIPSE' : 'ONDA ' + n);
 function anunciar(txt) { elAviso.textContent = txt; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
-  const txt = (apocalipse() ? `NÍVEL ${apoc.nivel} · 💀 ${placar.mortes}` : onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
+  const txt = (apocalipse() ? `💀 ${placar.mortes}` : onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
     + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
   mostrarChefe();
@@ -436,7 +436,7 @@ function mostrarTempo() {
 }
 function mostrarFimApocalipse() {   // APOCALIPSE (apocalipse.js): o placar é quantos zumbis matou; recorde de cada personagem
   const { novo, antes } = recordeApocalipse();
-  document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)} · chegou no nível ${apoc.nivel}`;
+  document.getElementById('tempoMorte').textContent = `Você aguentou ${relogio(cronometro)}`;
   document.getElementById('danoMorte').textContent = `💀 ${milhar(placar.mortes)} zumbis · 💥 Dano ${milhar(danoTotal())}`;
   const el = document.getElementById('recorde'); el.classList.toggle('novo', novo);
   el.textContent = novo ? '🏆 NOVO RECORDE!' : antes && !juntos.ativo ? `Recorde do ${NOMES[personagem]}: ${milhar(antes.mortes)} zumbis` : '';
@@ -602,7 +602,7 @@ function quadro(t) {
   raf.barulho = !raf.andando || raf.quadro === 0 ? 0 : raf.correndo ? B.correr : raf.agachado || m < ZCFG.devagar ? 0 : B.andar;
   fazerBarulho(raf.x, raf.y, raf.barulho * (passiva().barulho || 1));
   if (jogando && (!raf.morto || juntos.ativo)) { chegarZumbis(dt); trancarLojas(); mostrarCompra(); atualizarEscudo(dt); if (onda.comecou || onda.n > 1) cronometro += dt; mostrarOnda(); }
-  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarAmigos(dt); atualizarHits(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
+  atualizarZumbis(dt); atualizarChao(dt); atualizarEspecial(dt); atualizarAmigos(dt); atualizarHits(dt); relogioDaMelhoria(dt); atualizarLucca(dt); atualizarFimCarlos(dt); atualizarCarlosGolpes(dt); atualizarComboMortes(dt); atualizarSemtex(dt); atualizarMisseis(dt); atualizarGigante(dt); atualizarRaioVermelho(dt); atualizarGeiser(dt); atualizarSerra(dt); atualizarTerremoto(dt); atualizarStrike(dt); atualizarVoadora(dt); atualizarTonto(dt); atualizarQueimando(dt); atualizarOndasChefe(dt); contarDanoDoQuadro(); atualizarJuntos(dt); empurrarRafael(); atualizarEfeitos(dt); atualizarGranadas(dt); atualizarMuros(dt); atualizarTorres(dt);
   // estamina: correr gasta; parado volta; andando volta um pouco mais rápido (Carlos 09/12); agachado, mais ainda
   const ES = CFG.estamina;
   raf.estamina += (raf.correndo ? -ES.gastoCorrendo * (passiva().cansaco || 1) / (furia() ? ESP_CFG.leo.resiste : 1) : raf.agachado ? ES.voltaAgachado : raf.andando ? ES.voltaAndando : ES.volta) * dt;
@@ -854,8 +854,8 @@ function desenharRafael(rr, k, alfa, semSombra) {
   const [x, y, w, h] = rr, fx = x + SPR.pe[0] * k, fy = y + SPR.pe[1] * k;
   if (!semSombra) raf.tela = { fx, fy, k, esp: raf.espelhar };   // onde ele está na tela (o laser do Lucca sai da ponta do braço desenhado: lucca.js)
   if (!semSombra && !(raf.morto && raf.quadro > 2)) {
-    ctx.globalAlpha = 0.32; ctx.fillStyle = '#000';
-    const gs = escalaGigante(); ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1 + (raf.sobe || 0) * C.px_por_metro, 0.42 * gs * C.px_por_metro, 0.2 * gs * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 0.32;
+    const gs = escalaGigante(); elipse(fx + 2, fy - 1 + (raf.sobe || 0) * C.px_por_metro, 0.42 * gs * C.px_por_metro, 0.2 * gs * C.px_por_metro, '#000');
   }
   if (raf.folhaReal === 'girando-cano') for (const [d, a] of [[3, 0.12], [2, 0.22], [1, 0.38]])   // giro (especial.js): as poses de antes, transparentes por cima = rastro do giro
     { ctx.globalAlpha = alfa * a; ctx.drawImage(imgRafael, ((raf.quadro + d) % 8) * SPR.quadro[0], 0, SPR.quadro[0], SPR.quadro[1], x, y, w, h); }
@@ -880,20 +880,26 @@ function desenharRafael(rr, k, alfa, semSombra) {
   if (!semSombra) brilhoVeneno(imgRafael, sx, sy, SPR.quadro[0], SPR.quadro[1], x, y, w, h, raf.espelhar, fx);   // envenenado: pisca verde
 }
 
+// elipse cheia de uma cor (sombra, mancha, pingo): uma bolinha pronta só copiada e esticada (Carlos 01/01: desenhar a forma a cada vez pesava com muitos zumbis)
+const ELIPSES = {};
+function elipse(x, y, rx, ry, cor) {
+  let im = ELIPSES[cor];
+  if (!im) { im = ELIPSES[cor] = document.createElement('canvas'); im.width = im.height = 128; const g = im.getContext('2d'); g.fillStyle = cor; g.beginPath(); g.arc(64, 64, 63, 0, Math.PI * 2); g.fill(); }
+  ctx.drawImage(im, x - rx, y - ry, rx * 2, ry * 2);
+}
 function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha): f = {spr, img, quadro, linha, espelhar}
   let [x, y, w, h] = r; const fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
   if (sombra) {
-    ctx.globalAlpha = 0.3; ctx.fillStyle = '#000';
-    ctx.beginPath(); ctx.ellipse(fx + 2, fy - 1, 0.4 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0.19 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.globalAlpha = 0.3; elipse(fx + 2, fy - 1, 0.4 * (f.escala ** 1.6 || 1) * C.px_por_metro, 0.19 * (f.escala ** 1.6 || 1) * C.px_por_metro, '#000'); ctx.globalAlpha = 1;
   }
   if (f.alfa !== undefined) ctx.globalAlpha = f.alfa;
   const sx = f.quadro * q[0], sy = f.linha * q[1];
   if (f.sobe) y -= f.sobe * C.px_por_metro;   // no ar (3º soco do Léo): o desenho sobe, a sombra fica no chão
-  for (const brilho of f.pisca > 0 ? [0, f.pisca] : [0]) {   // pisca = desenha de novo por cima, somando luz (Roberto quase explodindo)
-    ctx.save(); if (brilho) { ctx.globalAlpha = brilho; ctx.globalCompositeOperation = 'lighter'; }
-    if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
-    ctx.drawImage(f.img, sx, sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); ctx.restore();
-  }
+  if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }   // sem save/restore por zumbi (pesava com muitos, Carlos 01/01): desfaz na mão
+  const dx = f.espelhar ? -f.spr.pe[0] * k : x;
+  ctx.drawImage(f.img, sx, sy, q[0], q[1], dx, y, w, h);
+  if (f.pisca > 0) { ctx.globalAlpha = f.pisca; ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(f.img, sx, sy, q[0], q[1], dx, y, w, h); ctx.globalCompositeOperation = 'source-over'; }   // pisca = desenha de novo por cima, somando luz (Roberto quase explodindo)
+  if (f.espelhar) { ctx.scale(-1, 1); ctx.translate(-fx, 0); }
   const O = f.corpo; if (O) {   // por cima, mesmo quadro (ajuda dos amigos, amigos.js: o fogo das duas pistolas do Carlos), com um brilho somado
     ctx.save(); if (f.espelhar) { ctx.translate(fx, 0); ctx.scale(-1, 1); }
     for (const [op, a] of [['source-over', 1], ['lighter', 0.6]]) { ctx.globalCompositeOperation = op; ctx.globalAlpha = (f.alfa ?? 1) * a; ctx.drawImage(O.img, O.quadro * q[0], sy, q[0], q[1], f.espelhar ? -f.spr.pe[0] * k : x, y, w, h); }
@@ -965,7 +971,7 @@ async function iniciar() {
       const r = tc && tc.call(el, { navigationUI: 'hide' }); if (r && r.then) r.then(() => screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape')).catch(() => {}); } catch (e) {}
     document.body.classList.add('entrando');   // jogo parado até a tela clarear
     abertura(Promise.all([trocarPersonagem(quem).catch(() => {}), botoesDoPersonagem(quem)]), () => {   // com a tela preta: monta o jogo por trás
-      modoJogo = !salvo && (capa.multi ? capa.multi.tipo : capa.tipo) === 'apocalipse' ? 'apocalipse' : 'historia'; if (apocalipse()) zerarApocalipse(); document.getElementById('salvarSair').textContent = apocalipse() ? 'Sair' : 'Salvar e sair';   // modo (capa.js; apocalipse.js): o APOCALIPSE não salva
+      modoJogo = (salvo ? salvo.tipo : capa.multi ? capa.multi.tipo : capa.tipo) === 'apocalipse' ? 'apocalipse' : 'historia'; if (apocalipse()) zerarApocalipse();    // modo (capa.js; apocalipse.js); jogo salvo: o modo dele
       if (salvo) usarSalvo(salvo); aplicarPassivas(); if (capa.multi) iniciarJuntos(capa.multi);   // multiplayer (juntos.js)
       perfil.partidas++; perfil.personagem = personagem; salvarPerfil();
       document.getElementById('inicio').style.display = 'none'; document.body.classList.remove('na-capa');

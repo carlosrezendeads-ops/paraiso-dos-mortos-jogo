@@ -1,8 +1,8 @@
 // Paraíso dos Mortos — MODO APOCALIPSE (Carlos 01/01): sem ondas. Os zumbis vão chegando sem parar, cada vez mais: começa com 1 de vez em quando
 // e vai crescendo até vir muitos o tempo todo (ritmo do Carlos, 01/01: veja APOC.degrau). O placar é quantos zumbis você mata (recorde por personagem). O outro modo é o HISTÓRIA (as ondas).
 // Por dentro usa a mesma chegada das ondas (zumbis.js chegarZumbis: onda.fila), só que a fila é alimentada aqui a cada quadro, e a onda nunca "acaba".
-// A cada APOC.nivel s sobe um NÍVEL: zumbis um pouco mais rápidos (onda.n = nível, até 9; o chefão não vem), quadro de melhoria (melhorias.js) e 2 kits
-// espalhados nas próximas mortes. Caixa do céu a cada APOC.ceu s. Lojas todas fechadas, sem cadeado (lojas.js trancada). Não tem "continuar" (não salva).
+// A cada APOC.nivel s, sem aparecer nada na tela (Carlos 01/01: sem "nível 1, nível 2"): zumbis um pouco mais rápidos (onda.n, até 9; o chefão não vem) e 2 kits
+// espalhados nas próximas mortes. A cada APOC.melhoria s: o quadro de melhoria (melhorias.js; só existe no APOCALIPSE). Salva no "Salvar e sair" (salvar.js). Caixa do céu a cada APOC.ceu s. Lojas todas fechadas, sem cadeado (lojas.js trancada). Não tem "continuar" (não salva).
 // MULTIPLAYER (Carlos 01/01): o anfitrião solta os zumbis (em dobro, APOC.multi) e manda o nível e o relógio pros outros (juntos.js).
 'use strict';
 const APOC = {
@@ -10,15 +10,16 @@ const APOC = {
   degrau: 20,                // s: a cada 20 s o ritmo sobe um degrau
   ritmo: [1 / 4, 1 / 3, 1 / 2, 1],   // zumbis por segundo nos primeiros degraus (1 a cada 4 s, 3 s, 2 s, 1 s); depois 2, 3, 4, 5... por segundo, sem parar
   multi: 2,                  // multiplayer: o dobro
-  vivos: 80, vivosMulti: 120,   // no máximo tantos vivos ao mesmo tempo (pro jogo não pesar)
+  vivos: 60, vivosMulti: 80,    // no máximo tantos vivos ao mesmo tempo (Carlos 01/01: travava com muitos)
+  melhoria: 30,              // s entre os quadros de melhoria (Carlos 01/01)
   ceu: 30,                   // s entre as caixas do céu (Carlos 01/01)
   tipos: [[0, 'joao', 6], [0, 'maria', 4], [40, 'menino', 2], [70, 'magro', 2], [120, 'gordo', 1], [180, 'gravida', 1]],   // [a partir de s, tipo (TIPOS_ONDA), peso no sorteio]
 };
 let modoJogo = 'historia';
 const apocalipse = () => modoJogo === 'apocalipse';
-const apoc = { nivel: 1, falta: 0, ceu: 0 };
+const apoc = { nivel: 1, falta: 0, ceu: 0, melhoria: 0 };
 function zerarApocalipse() {   // começo da partida e "tentar de novo"
-  Object.assign(apoc, { nivel: 1, falta: 0, ceu: APOC.ceu });
+  Object.assign(apoc, { nivel: 1, falta: 0, ceu: APOC.ceu, melhoria: APOC.melhoria });
   Object.assign(onda, { n: 1, fila: [], t: 0, tempo: 0, reforco: 0, comecou: false, parte2: false, chao9: false });
   kitsDoNivel();
 }
@@ -29,7 +30,11 @@ function sortearTipo(t) {
   return 'lento';
 }
 function subirNivel(nivel) {   // aqui e no convidado do multiplayer (juntos.js)
-  apoc.nivel = nivel; onda.n = Math.min(9, nivel); kitsDoNivel(); oferecerMelhoria(); anunciar('NÍVEL ' + nivel);
+  apoc.nivel = nivel; onda.n = Math.min(9, nivel); kitsDoNivel();
+}
+function relogioDaMelhoria(dt) {   // a cada quadro (jogo.js), de cada jogador (no multiplayer cada um escolhe a sua): dt = 0 com o jogo pausado
+  if (!apocalipse() || !onda.comecou || raf.morto || document.body.classList.contains('escolhendo')) return;
+  if ((apoc.melhoria -= dt) <= 0) { apoc.melhoria = APOC.melhoria; oferecerMelhoria(); }
 }
 const ritmoApocalipse = t => { const d = Math.floor(t / APOC.degrau), R = APOC.ritmo; return (d < R.length ? R[d] : d - R.length + 2) * (juntos.ativo ? APOC.multi : 1); };   // zumbis por segundo
 // a cada quadro (zumbis.js chegarZumbis, no lugar do fim de onda): põe na fila os próximos zumbis, cada um por uma passagem sorteada

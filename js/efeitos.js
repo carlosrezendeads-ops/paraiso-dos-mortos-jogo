@@ -63,9 +63,9 @@ function desenharManchas() {
   const ppm = C.px_por_metro;
   for (const m of manchas) {
     const [x, y] = telaDe(m.x, m.y), s = m.fica ? 1 - Math.max(0, m.t - m.fica) / EFE.manchaSome : 1 - Math.max(0, m.t - EFE.manchaDura * 0.6) / (EFE.manchaDura * 0.4);
-    ctx.globalAlpha = 0.75 * s; ctx.fillStyle = '#5a0a08';
+    ctx.globalAlpha = 0.75 * s;
     const g = m.cresce ? Math.min(1, 0.3 + m.t / m.cresce) : 1;   // cresce: a poça da voadora se espalhando
-    ctx.beginPath(); ctx.ellipse(x, y, m.r * g * ppm, m.r * g * ppm * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+    elipse(x, y, m.r * g * ppm, m.r * g * ppm * 0.5, '#5a0a08');   // jogo.js: bolinha pronta
   }
   ctx.globalAlpha = 1;
 }
@@ -75,7 +75,7 @@ function desenharEfeitosNoAr() {
   const ppm = C.px_por_metro;
   for (const p of pingos) {
     const [x, y] = telaDe(p.x, p.y, p.z);
-    ctx.fillStyle = '#9a1410'; ctx.beginPath(); ctx.ellipse(x, y, p.r * ppm, p.r * ppm * 1.4, 0, 0, Math.PI * 2); ctx.fill();
+    elipse(x, y, p.r * ppm, p.r * ppm * 1.4, '#9a1410');
   }
   for (const f of fumacas) {
     const [x, y] = telaDe(f.x, f.y, f.z), u = f.t / EFE.fumacaDura;

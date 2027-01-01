@@ -280,7 +280,7 @@ function chegarZumbis(dt) {
     if (D9.doChao && !D9.doChao.aos && typeof soltarDoChao === 'function') soltarDoChao(D9.doChao, mult);   // chao.js: começa junto com a 1ª grávida (se não tiver hora marcada)
     return;
   }
-  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); oferecerMelhoria(); }   // Carlos 30/12: quadro com 2 melhorias (melhorias.js)   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
+  if (!onda.fila.length && !vivosDaOnda() && !chaoPendente() && !chaoFalta) { if (onda.n % CEU.ondas === 0) soltarCaixaDoCeu(); prepararOnda(onda.n + 1); }   // Carlos 30/12: quadro com 2 melhorias (melhorias.js)   // de 2 em 2 ondas cai a caixa do céu (suprimentos.js)
 }
 // TÁBUA ARRANCADA (Carlos 08/12): é a MESMA da cerca (madeira, cor e tamanho), na mão e voando. Vale pra todo zumbi, de agora e do futuro.
 const soltas = [];   // tábuas voando ou caídas no chão

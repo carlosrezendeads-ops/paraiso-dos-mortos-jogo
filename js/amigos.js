@@ -19,7 +19,7 @@ const amigosCheio = () => amigos.carga >= AMIGOS.tempo;
 const elAmigos = document.getElementById('btAmigos');
 if (elAmigos) elAmigos.querySelector('img').src = `assets/ui/especial-amigos.${EXT_DESENHO}`;   // no site vira WebP (desenhos_leves.py)
 const outrosPersonagens = () => QUEM_AMIGOS.filter(q => q !== personagem);   // o escolhido nunca aparece duplicado
-function folhasDosAmigos() { for (const q of outrosPersonagens()) for (const n of ['andando', 'correndo', AMIGOS[q].folha, AMIGOS[q].fogo]) if (n) folhaDoOutro(q, n); }   // juntos.js: baixa a folha de outro personagem
+function folhasDosAmigos() { if (folhasDosAmigos.de === personagem) return; folhasDosAmigos.de = personagem; for (const q of outrosPersonagens()) for (const n of ['andando', 'correndo', AMIGOS[q].folha, AMIGOS[q].fogo]) if (n) folhaDoOutro(q, n); }   // juntos.js: baixa a folha de outro personagem
 function mostrarAmigos() {
   if (!elAmigos) return;
   elAmigos.hidden = typeof juntos !== 'undefined' && juntos.ativo;

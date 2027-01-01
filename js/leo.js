@@ -146,7 +146,7 @@ function voar(V, dt) {
     sangrar(V.x, V.y, V.ux, V.uy, true); tocarSom('explosao', 0.5, V, 1.3); tremor = Math.max(tremor, 0.6);
     if (!V.copia) { popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' }); anunciar('STRIKE!'); }
   } else {   // o concreto se espatifa: quem estiver em volta morre, o chefão perde 8%
-    if (!V.copia) for (const o of zumbis) if (o.estado !== 'morto' && !o.porta && !o.levado && Math.hypot(o.x - V.x, o.y - V.y) <= P.raioPedra + (ZTIPOS[o.tipo].chefe ? 1.5 : 0)) jogarVirandoEsqueleto(o, V.x, V.y, P);
+    if (!V.copia) for (const o of zumbis) if (o.estado !== 'morto' && !o.porta && !o.levado && Math.hypot(o.x - V.x, o.y - V.y) <= P.raioPedra + (ZTIPOS[o.tipo].chefe ? 1.5 : 0)) jogarVirandoEsqueleto(o, V.x - V.ux * 3, V.y - V.uy * 3, P);   // voam pra frente, no sentido da pedra (Carlos 01/01: antes o do alvo voltava pro Léo)
     tocarSom('explosao', 0.9, V, 0.8); tocarSom('chute', 1, V, 0.5); tremor = Math.max(tremor, 1); sangrarPoeira(V.x, V.y);
     despedacar(V.x, V.y, 24, 0.8, [1, 3.5]);
     if (!V.copia) popups.push({ x: V.x, y: V.y, txt: 'STRIKE!', t: 0, cor: '#ff6a1a' });

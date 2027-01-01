@@ -43,7 +43,7 @@ const ZERO = {
 function fotoDoJogo() {
   if (raf.morto) return { ...ZERO, quando: Date.now() };
   return {
-    versao: SALVO.versao, quando: Date.now(), modo: capa.modo, personagem, onda: onda.n, cronometro, moedas, placar: { ...placar, dano: { ...placar.dano } },
+    versao: SALVO.versao, quando: Date.now(), modo: capa.modo, tipo: modoJogo, apoc: { ...apoc }, personagem, onda: onda.n, cronometro, moedas, placar: { ...placar, dano: { ...placar.dano } },
     vida: raf.vida, pos: [raf.x, raf.y], naMao: raf.naMao,
     inv: [...inv], usoSlot: [...usoSlot], pilha: { ...pilha }, usoArma: { ...usoArma }, balas: { ...balas }, lancas: sorteLanca.saiu, granadas, barreiras, muros: muros.map(m => ({ x: m.x, y: m.y, eixo: m.eixo, vida: m.vida })), metralhadoras, guardadas: torresGuardadas.flat(), torres: torres.map(t => ({ x: t.x, y: t.y, balas: t.balas, vida: t.vida, ang: t.ang })), kits: kitsGuardados,
     cercas: BAR.map(b => b.feitas),
@@ -77,8 +77,8 @@ function voltarZumbis(s) {   // continuar: os zumbis exatamente onde estavam (no
   for (const b of N.caixasCeu || []) baus.push({ ...b, roda: null, fecha: 0 });   // caixa do céu no chão (ou caindo)
 }
 function salvarJogo() {
-  if (!jogando || raf.morto || juntos.ativo || apocalipse()) return;   // multiplayer e APOCALIPSE não salvam
-  gravar(SALVO.chave, fotoDoJogo());
+  if (!jogando || raf.morto || juntos.ativo) return;   // multiplayer não salva (o APOCALIPSE salva desde 01/01: um jogo só, o último)
+  gravar(SALVO.chave, fotoDoJogo()); if (apocalipse()) return;
   perfil.melhorOnda = Math.max(perfil.melhorOnda, onda.n); salvarPerfil();
 }
 let salvoOnda = 1;
@@ -89,7 +89,8 @@ function salvarSozinho(dt) {   // chamado a cada quadro (jogo.js): o jogo NÃO s
 // o jogo salvo do modo ('1' ou 'multi'), ou nada; nome dele: RAFAEL · 14/12/26 · Onda 3 · 12:40
 const jogoSalvo = modo => { const s = lerSalvo(SALVO.chave); return s && s.versao === SALVO.versao && (s.modo || '1') === modo ? s : null; };
 const nomeDoSalvo = s => { const d = new Date(s.quando), dd = n => String(n).padStart(2, '0');
-  return `${NOMES[s.personagem] || 'RAFAEL'} · ${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${dd(d.getFullYear() % 100)} · Onda ${s.onda} · ${relogio(s.cronometro)}`; };
+  return `${NOMES[s.personagem] || 'RAFAEL'} · ${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${dd(d.getFullYear() % 100)} · ${ondaDoSalvo(s)} · ${relogio(s.cronometro)}`; };
+const ondaDoSalvo = s => s.tipo === 'apocalipse' ? 'Apocalipse' : `Onda ${s.onda}`;
 
 // ---------- continuar ----------
 function continuarJogo(s) {
@@ -106,6 +107,7 @@ function continuarJogo(s) {
   if (s.ceu) { caixasDoCeu = s.ceu.caixas; metralhadorasDoCeu = s.ceu.metralhadoras || 0; coracaoJaVeio = s.ceu.coracao; segundaVida = s.ceu.segundaVida; }
   prepararOnda(s.onda); salvoOnda = s.onda;   // jogo salvo antigo (sem zumbis): a onda recomeça do começo
   if (s.zumbis && s.ondaAgora) voltarZumbis(s);   // Carlos 21/12: volta exatamente onde estava
+  if (s.apoc) Object.assign(apoc, s.apoc);   // APOCALIPSE: ritmo, caixa do céu e melhoria de onde parou
   desenharMochila(); mostrarMapa();
 }
 const usarSalvo = s => { try { localStorage.removeItem(SALVO.chave); } catch (e) {} continuarJogo(s); };   // continuou: o salvo foi usado

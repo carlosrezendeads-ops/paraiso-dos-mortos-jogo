@@ -89,7 +89,7 @@ function abrirCapa(aoJogar) {
   capa.avisar = txt => { const a = $('avisoCapa'); a.textContent = txt; a.hidden = false; clearTimeout(capa.avisar.t); capa.avisar.t = setTimeout(() => { a.hidden = true; }, 4000); };
   const mostrarSalvo = () => {   // CONTINUAR só aparece com jogo salvo: "RAFAEL · Onda 6"
     const s = jogoSalvo('1'); $('btSeguir').hidden = !s;
-    if (s) { $('subSeguir').textContent = `${NOMES[s.personagem] || 'RAFAEL'} · Onda ${s.onda}`; $('btSeguir').onclick = () => entrar(s.personagem || 'rafael', s); }
+    if (s) { $('subSeguir').textContent = `${NOMES[s.personagem] || 'RAFAEL'} · ${ondaDoSalvo(s)}`; $('btSeguir').onclick = () => entrar(s.personagem || 'rafael', s); }
   };
   let entrou = false;
   const entrar = (quem, salvo) => { if (entrou) return; entrou = true; $('proximo').onclick = null; aoJogar(quem, salvo); };
