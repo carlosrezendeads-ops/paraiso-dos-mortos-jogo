@@ -13,10 +13,10 @@ const GIGANTE = {
   injecao: [[0, 0.35], [1, 0.4], [2, 0.45]],   // [quadro, s] da folha leo-especial2: tira a seringa, aplica, empurra
   transforma: 0.21,   // s de cada uma das 10 poses da transformação (folha leo-especial2-transforma, Carlos 28/12): cresce um pouco a cada pose
   encolhe: 1.6,        // s voltando ao normal (Carlos 28/12): as poses da transformação ao contrário, desinchando, soltando vapor
-  vel: 1.25,          // x a velocidade da fúria andando/correndo (Carlos 29/12: um pouco mais rápido)
+  vel: 1.25 * 0.8,    // x a velocidade da fúria andando/correndo (Carlos 29/12: um pouco mais rápido; Carlos 01/01: 20% mais devagar)
   passo: 0.7,          // m andados por quadro da caminhada (passo pesado)
   pisada: 0.3,         // tremor de cada pisada
-  ritmo: () => ataqueZumbi() * ESP_CFG.leo.ritmo,   // golpes mais rápidos que os normais (Carlos 28/12), como na fúria
+  ritmo: () => ataqueZumbi() * ESP_CFG.leo.ritmo * 0.85,   // golpes mais rápidos que os normais (Carlos 28/12), como na fúria; Carlos 01/01: 15% mais devagar que isso
   chute: { passos: [[0, 0.12], [1, 0.16, 'bate'], [2, 0.12]], alcance: 3.4, frente: 0.2 },   // frente: cos do ângulo (cone largo, é um pé gigante)
   palma: { passos: [[3, 0.16], [4, 0.26, 'bate']], raio: 4.2,
            baixa: [[0, 0.14], [1, 0.1], [2, 0.2, 'bate'], [3, 0.12], [4, 0.08]] },   // Carlos 28/12: nos zumbis a palma é BAIXA, esmagando no chão (folha especial2-palma 0-4); a alta (5-9) é pro chefão
