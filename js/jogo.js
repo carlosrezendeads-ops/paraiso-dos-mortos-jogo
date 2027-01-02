@@ -413,11 +413,12 @@ function investir(dt) {
 }
 // letreiro das ondas
 const elOnda = document.getElementById('onda'), elAviso = document.getElementById('avisoOnda');
+elOnda.addEventListener('pointerdown', () => { verQuadros = !verQuadros; mostrarOnda(); });   // mostra/esconde os quadros por segundo (e o degrau do modo leve)
 const anunciarOnda = n => anunciar(apocalipse() ? 'APOCALIPSE' : 'ONDA ' + n);
 function anunciar(txt) { elAviso.textContent = txt; elAviso.classList.remove('mostra'); void elAviso.offsetWidth; elAviso.classList.add('mostra'); }
 function mostrarOnda() {
   const txt = (apocalipse() ? `💀 ${placar.mortes}` : onda.comecou ? `ONDA ${onda.n}` : `ONDA ${onda.n} em ${Math.ceil(Math.max(0, onda.t))} s`)   // sem a conta de zumbis (Carlos 09/12)
-    + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '');
+    + (cronometro ? ' · ⏱ ' + relogio(cronometro) : '') + (verQuadros ? ` · ${fps} q/s` + (nivelLeve ? ` · leve ${nivelLeve}` : '') : '');   // contador escondido: toca no placar de cima
   if (elOnda.textContent !== txt) elOnda.textContent = txt;
   mostrarChefe();
 }
@@ -522,12 +523,29 @@ function lerEntrada() {
 
 // ---------- câmera e tamanho ----------
 let W = 0, H = 0, dpr = 1, zoom = 1; const cam = { x: 0, y: 0 };
+// MODO LEVE automático (Carlos 02/01: "ainda está travando muito"): se o celular engasga, desenha a tela com menos nitidez e filtro simples; quando alivia, volta ao normal.
+// Cada degrau: [nitidez máxima (pixels do aparelho por pixel da tela), filtro das imagens]. Os desenhos continuam os mesmos, só a tela é que muda.
+const LEVE = { degraus: [[2, 'high'], [2, 'low'], [1.5, 'low'], [1, 'low']], lento: 22, rapido: 13, subir: 1.5, descer: 10 };   // ms por quadro (médio); s seguidos pra subir / descer um degrau
+let nivelLeve = 0, msMedio = 16, tempoLento = 0, tempoRapido = 0, esperaDescer = LEVE.descer, filtro = 'high', verQuadros = false;
+function medirLeve(ms, rodando) {
+  if (!rodando || ms > 250) return;   // pausado ou aba escondida: não conta
+  msMedio += (ms - msMedio) * 0.05;
+  tempoLento = msMedio > LEVE.lento ? tempoLento + ms / 1000 : 0;
+  tempoRapido = msMedio < LEVE.rapido ? tempoRapido + ms / 1000 : 0;
+  if (tempoLento > LEVE.subir && nivelLeve < LEVE.degraus.length - 1) mudarLeve(1);
+  else if (tempoRapido > esperaDescer && nivelLeve > 0) mudarLeve(-1);
+}
+function mudarLeve(d) {
+  if (d > 0 && tempoRapido === 0 && nivelLeve > 0 && mudarLeve.desceu) esperaDescer = Math.min(120, esperaDescer * 2);   // desceu e engasgou de novo: espera mais pra tentar descer
+  mudarLeve.desceu = d < 0; nivelLeve += d; tempoLento = tempoRapido = 0; msMedio = 16; redimensionar();
+}
 function redimensionar() {
-  dpr = Math.min(devicePixelRatio || 1, 2);
+  const [nitidez, f] = LEVE.degraus[nivelLeve]; filtro = f;
+  dpr = Math.min(devicePixelRatio || 1, nitidez);
   W = Math.round(innerWidth * dpr); H = Math.round(innerHeight * dpr);
   tela.width = W; tela.height = H;
   zoom = Math.max(W, H) / (CFG.metrosNaTela * (1 + (window.ajusteCamera || 0) / 100) * C.px_por_metro);   // ajusteCamera: -25 (perto) a +25 (longe), menu.js
-  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = filtro;
 }
 
 // ---------- quem fica na frente ----------
@@ -547,7 +565,8 @@ const sobrepoe = (o, r) => o.x < r[0] + r[2] && o.x + o.w > r[0] && o.y < r[1] +
 let tAnt = 0, fpsN = 0, fpsT = 0, fps = 0;
 function quadro(t) {
   requestAnimationFrame(quadro);
-  let dt = Math.max(0, Math.min(0.05, (t - tAnt) / 1000 || 0)); tAnt = t;
+  const ms = t - tAnt; let dt = Math.max(0, Math.min(0.05, ms / 1000 || 0)); tAnt = t;
+  medirLeve(ms, jogando && !pausado() && !raf.morto);   // modo leve automático
   fpsN++; fpsT += dt; if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
   if (cenaChefao > 0) { cenaChefao -= dt; dt = 0; }   // letreiro do chefão na tela: o jogo espera
   if (pausado()) dt = 0; else salvarSozinho(dt);      // pausa e progresso salvo: salvar.js
@@ -889,7 +908,7 @@ function elipse(x, y, rx, ry, cor) {   // a bolinha vem no tamanho mais perto do
   const t = Math.max(rx, ry) * 2 * zoom, n = t <= 8 ? 8 : t <= 16 ? 16 : t <= 32 ? 32 : t <= 64 ? 64 : 128, c = cor + n;
   let im = ELIPSES[c];
   if (!im) { im = ELIPSES[c] = document.createElement('canvas'); im.width = im.height = n; const g = im.getContext('2d'); g.fillStyle = cor; g.beginPath(); g.arc(n / 2, n / 2, n / 2 - n / 128, 0, Math.PI * 2); g.fill(); }
-  ctx.imageSmoothingQuality = 'low'; ctx.drawImage(im, x - rx, y - ry, rx * 2, ry * 2); ctx.imageSmoothingQuality = 'high';   // a bolinha já está quase no tamanho: o filtro simples fica igual e não refaz o filtro caro a cada uma
+  ctx.imageSmoothingQuality = 'low'; ctx.drawImage(im, x - rx, y - ry, rx * 2, ry * 2); ctx.imageSmoothingQuality = filtro;   // a bolinha já está quase no tamanho: o filtro simples fica igual e não refaz o filtro caro a cada uma
 }
 function desenharFigura(f, r, k, sombra) {   // zumbi (ou outra figura de folha): f = {spr, img, quadro, linha, espelhar}
   let [x, y, w, h] = r; const fx = x + f.spr.pe[0] * k, fy = y + f.spr.pe[1] * k, q = f.spr.quadro;
