@@ -68,6 +68,11 @@ function aquecerMortes() {
   for (const z of zumbis) { const T = ZTIPOS[z.tipo]; if (T && z.estado !== 'morto') for (const v of Object.values(T)) if (typeof v === 'string' && ZFOL[v]) nomes.add(v); }
   for (const n of nomes) { const F = ZFOL[n]; if (!F || !F.img || _aquecido.has(n)) continue; _aquecido.add(n); (F.img.decode ? F.img.decode() : Promise.resolve()).then(() => _tela1.drawImage(F.img, 0, 0, 1, 1, 0, 0, 1, 1)).catch(() => {}); }
 }
+// especial ficou pronto (especial.js): deixa as folhas do personagem (finalização, zumbi agarrado) e as mortes já abertas antes de usar (Carlos 01/01: a 1ª finalização do Léo travava abrindo as imagens no meio da horda)
+function aquecerFolhas() {
+  for (const n in FOL) { const F = FOL[n], c = 'p:' + n; if (!F || !F.img || _aquecido.has(c)) continue; _aquecido.add(c); (F.img.decode ? F.img.decode() : Promise.resolve()).then(() => _tela1.drawImage(F.img, 0, 0, 1, 1, 0, 0, 1, 1)).catch(() => {}); }
+  aquecerMortes();
+}
 function jogarVirandoEsqueleto(z, cx, cy, P) {
   z.creditado = true; marcarFonte(z, 'Especial'); const T = ZTIPOS[z.tipo];
   if (T.chefe) { z.dano += P.chefao; z.brilho = CHEFE.brilho; z.ladoBrilho = Math.random() - 0.5; if (z.dano > 0.999) { creditarMorte(z); morrerZumbi(z); } return; }

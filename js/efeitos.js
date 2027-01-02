@@ -9,6 +9,7 @@ const EFE = {
   venenoCada: 3,         // s entre uma perda de vida e outra
   venenoTira: 2,         // vida (de 100) que perde a cada vez: veneno inteiro = 20
   pingos: 12,            // pingos de sangue por golpe
+  maxPingos: 300,        // no ar ao mesmo tempo; passou disso, cada golpe solta só uns poucos (Carlos 01/01: a finalização do Léo no meio da horda soltava 1.200 e travava)
   manchaDura: 5,         // s que a mancha fica no chão até sumir
   maxManchas: 250,       // mais que isso, a mais antiga some (Carlos 01/01: no minuto 3 do Apocalipse eram 500 e travava)
   forteVezes: 3, manchaForte: 10, manchaSome: 3,   // especiais (Carlos 18/12): 3x os pingos; a mancha fica 10 s inteira e some em 3 s
@@ -23,7 +24,8 @@ let relogioEfe = 0, proximaFumaca = 0;
 // forte (Carlos 18/12, golpes dos especiais): bem mais pingos, voando mais longe, e a mancha fica EFE.manchaForte s antes de ir sumindo
 function sangrar(x, y, dx, dy, forte = false) {
   const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
-  for (let i = 0; i < EFE.pingos * (forte ? EFE.forteVezes : 1); i++) {
+  const n = Math.min(EFE.pingos * (forte ? EFE.forteVezes : 1), Math.max(2, EFE.maxPingos - pingos.length));
+  for (let i = 0; i < n; i++) {
     const a = (Math.random() - 0.5) * (forte ? 2.8 : 2.2), v = (1.2 + Math.random() * 1.8) * (forte ? 1.5 : 1);
     const ux = dx * Math.cos(a) - dy * Math.sin(a), uy = dx * Math.sin(a) + dy * Math.cos(a);
     pingos.push({ x: x - dx * 0.15, y: y - dy * 0.15, z: 1.15 + Math.random() * 0.35,
